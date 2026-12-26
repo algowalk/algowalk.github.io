@@ -2324,7 +2324,15 @@ textarea.up-input{min-height:66px; resize:vertical}
         del.className = 'memo-del';
         del.textContent = '지우기';
         del.setAttribute('aria-label', '이 메모 지우기');
+        var armed = false, armT = null;
         del.addEventListener('click', function(){
+          if(!armed){
+            armed = true;
+            del.textContent = '정말 지우기?';
+            armT = setTimeout(function(){ armed = false; del.textContent = '지우기'; }, 3000);
+            return;
+          }
+          clearTimeout(armT);
           try{ localStorage.removeItem(k); }catch(e){}
           if(editKey === k){ ta.value = ''; setEditing(null); }
           render();
