@@ -370,6 +370,10 @@ svg.glyph{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stro
 #lab .memo-empty{font-size:14px; color:var(--quiet); margin:10px 0 0}
 #lab .memo-msg{font-size:13.5px; font-weight:600; color:var(--green); margin:8px 0 0}
 #lab .memo-msg[hidden]{display:none}
+#lab .memo-cancel{min-height:44px; border-radius:12px; font-size:13.5px; font-weight:600; color:var(--quiet)}
+#lab .memo-cancel[hidden]{display:none}
+#lab .memo-text-btn{display:block; width:100%; text-align:left; background:none; border:0; padding:0; font:inherit; font-size:15.5px; line-height:1.6; white-space:pre-wrap; word-break:break-word; color:var(--text); cursor:pointer}
+#lab .memo-text-btn:active{opacity:.6}
 #lab .hero{background:var(--deep);
   color:var(--on-deep);
   border-radius:var(--radius);
@@ -929,6 +933,7 @@ textarea.up-input{min-height:66px; resize:vertical}
       <div class="memo-write">
         <textarea class="memo-input" id="memoText" rows="3" maxlength="2000" placeholder="떠오른 아이디어, 작업할 것, 연구 메모를 적어 두세요"></textarea>
         <button class="memo-save" id="memoSave" type="button">메모 저장</button>
+        <button class="memo-cancel" id="memoCancel" type="button" hidden>고치기 취소</button>
       </div>
       <ul class="memo-list" id="memoList"></ul>
       <p class="memo-empty" id="memoEmpty">아직 적어 둔 메모가 없어요.</p>
@@ -2254,10 +2259,10 @@ textarea.up-input{min-height:66px; resize:vertical}
 
   /* ---------- 연구 메모 ---------- */
   (function(){
-    var ta = $('memoText'), saveBtn = $('memoSave'), list = $('memoList'), empty = $('memoEmpty'), msg = $('memoMsg');
+    var ta = $('memoText'), saveBtn = $('memoSave'), cancelBtn = $('memoCancel'), list = $('memoList'), empty = $('memoEmpty'), msg = $('memoMsg');
     if(!ta || !list) return;
     var PREFIX = 'memo.';
-    var msgT = null;
+    var msgT = null, editKey = null;
 
     function keys(){
       var out = [];
@@ -2282,6 +2287,18 @@ textarea.up-input{min-height:66px; resize:vertical}
       clearTimeout(msgT);
       if(t) msgT = setTimeout(function(){ msg.hidden = true; }, 2000);
     }
+    function setEditing(k){
+      editKey = k || null;
+      if(saveBtn) saveBtn.textContent = editKey ? '고친 내용 저장' : '메모 저장';
+      if(cancelBtn) cancelBtn.hidden = !editKey;
+    }
+    function startEdit(k){
+      ta.value = localStorage.getItem(k) || '';
+      setEditing(k);
+      flash('');
+      try{ ta.scrollIntoView({block: 'center', behavior: 'smooth'}); }catch(e){}
+      ta.focus();
+    }
     function render(){
       list.textContent = '';
       var ks = keys();
@@ -2289,9 +2306,12 @@ textarea.up-input{min-height:66px; resize:vertical}
       ks.forEach(function(k){
         var li = document.createElement('li');
         li.className = 'memo-item';
-        var p = document.createElement('p');
-        p.className = 'memo-text';
-        p.textContent = localStorage.getItem(k) || '';
+        var txt = document.createElement('button');
+        txt.type = 'button';
+        txt.className = 'memo-text-btn';
+        txt.textContent = localStorage.getItem(k) || '';
+        txt.setAttribute('aria-label', '이 메모 고치기');
+        txt.addEventListener('click', function(){ startEdit(k); });
         var foot = document.createElement('div');
         foot.className = 'memo-foot';
         var time = document.createElement('span');
@@ -2301,15 +2321,15 @@ textarea.up-input{min-height:66px; resize:vertical}
         del.type = 'button';
         del.className = 'memo-del';
         del.textContent = '지우기';
-        del.textContent = '지우기';
         del.setAttribute('aria-label', '이 메모 지우기');
         del.addEventListener('click', function(){
           try{ localStorage.removeItem(k); }catch(e){}
+          if(editKey === k){ ta.value = ''; setEditing(null); }
           render();
         });
         foot.appendChild(time);
         foot.appendChild(del);
-        li.appendChild(p);
+        li.appendChild(txt);
         li.appendChild(foot);
         list.appendChild(li);
       });
@@ -2317,20 +2337,27 @@ textarea.up-input{min-height:66px; resize:vertical}
     function save(){
       var v = (ta.value || '').trim();
       if(!v){ ta.focus(); return; }
+      if(editKey){
+        try{ localStorage.setItem(editKey, v); }catch(e){ flash('저장하지 못했어요.'); return; }
+        ta.value = '';
+        setEditing(null);
+        render();
+        flash('고쳤어요.');
+        return;
+      }
       var id = Date.now();
       var ks = keys();
       if(ks.length){
         var top = Number(ks[0].slice(PREFIX.length)) || 0;
         if(top >= id) id = top + 1;
       }
-      try{
-        localStorage.setItem(PREFIX + id, v);
-      }catch(e){ flash('저장하지 못했어요.'); return; }
+      try{ localStorage.setItem(PREFIX + id, v); }catch(e){ flash('저장하지 못했어요.'); return; }
       ta.value = '';
       render();
       flash('저장했어요.');
     }
     saveBtn.addEventListener('click', save);
+    if(cancelBtn) cancelBtn.addEventListener('click', function(){ ta.value = ''; setEditing(null); flash(''); });
     ta.addEventListener('keydown', function(e){
       if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); save(); }
     });
