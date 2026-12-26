@@ -1,0 +1,2237 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>알고걷자 윤남훈의 보행 연구소</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+:root{
+  --ground:#F6F7F9; --card:#FFFFFF; --fill:#F3F4F6;
+  --text:#111214; --quiet:#6B7078; --faint:#9AA0A8;
+  --key:#000000; --on-key:#FFFFFF;
+  --green:#1E8E5A; --amber:#B26A00; --red:#C4372B;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --ground:#101114; --card:#1B1D22; --fill:rgb(255 255 255 / .07);
+    --text:#F4F5F7; --quiet:#B6BAC4; --faint:#7E8490;
+    --key:#F4F5F7; --on-key:#111214;
+    --green:#4CC38A; --amber:#E0A100; --red:#F07167;
+  }
+}
+html,body{margin:0;padding:0}
+body{
+  background:var(--ground); color:var(--text);
+  font-family:Pretendard, system-ui, -apple-system, sans-serif;
+  font-size:15px; line-height:1.6;
+  font-variant-numeric:tabular-nums;
+  word-break:keep-all; overflow-wrap:break-word;
+  -webkit-tap-highlight-color:transparent;
+}
+[hidden]{display:none !important}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+.glyph{width:20px;height:20px;flex:none;display:block}
+svg.glyph{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- list view ---------- */
+.top{
+  position:sticky; top:0; z-index:5;
+  background:var(--ground);
+  padding:calc(10px + env(safe-area-inset-top)) 16px 6px;
+}
+.top-in{max-width:980px; margin:0 auto}
+.topline{display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:0 2px 8px}
+.topline h1{margin:0; font-size:20px; font-weight:700; letter-spacing:-.01em; line-height:1.3}
+.count{font-size:13px; font-weight:500; color:var(--quiet); white-space:nowrap}
+.searchrow{display:flex; gap:8px}
+.search{
+  flex:1; min-width:0; display:flex; align-items:center; gap:8px;
+  height:46px; padding:0 2px 0 14px;
+  background:var(--card); border-radius:14px; color:var(--quiet);
+}
+.search:focus-within{box-shadow:0 0 0 2px var(--key)}
+.search input{
+  flex:1; min-width:0; height:44px; border:0; outline:0; background:transparent;
+  font:inherit; font-style:normal; font-size:16px; color:var(--text); padding:0;
+}
+.search input::placeholder{color:var(--faint)}
+.search input::-webkit-search-cancel-button,.search input::-webkit-search-decoration{-webkit-appearance:none;display:none}
+.search .clr{
+  width:44px; height:44px; flex:none; display:none; align-items:center; justify-content:center;
+  color:var(--quiet); border-radius:12px;
+}
+.search.has .clr{display:flex}
+.iconbtn{
+  width:46px; height:46px; flex:none; display:flex; align-items:center; justify-content:center;
+  background:var(--card); border-radius:14px; color:var(--text);
+  transition:transform .12s ease-out;
+}
+.iconbtn.on{background:var(--key); color:var(--on-key)}
+.chips{
+  display:flex; gap:8px; overflow-x:auto; min-width:0;
+  padding:8px 0 2px; scrollbar-width:none; -webkit-overflow-scrolling:touch;
+}
+.chips::-webkit-scrollbar{display:none}
+.chip{
+  flex:none; height:44px; display:inline-flex; align-items:center; gap:6px;
+  padding:0 14px; border-radius:999px; background:var(--card);
+  font-size:14px; font-weight:500; color:var(--text); white-space:nowrap;
+  transition:transform .12s ease-out;
+}
+.chip .n{font-size:12.5px; font-weight:500; color:var(--quiet)}
+.chip.on{background:var(--key); color:var(--on-key)}
+.chip.on .n{color:var(--on-key); opacity:.72}
+.chip.more{color:var(--quiet); gap:2px; padding-right:8px}
+
+.list{
+  max-width:980px; margin:0 auto;
+  padding:6px 16px calc(28px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:8px;
+}
+.item{
+  display:flex; gap:12px; align-items:flex-start; width:100%;
+  background:var(--card); border-radius:20px; padding:14px 16px;
+  transition:transform .12s ease-out;
+}
+.num{flex:none; width:28px; padding-top:2px; font-size:14px; font-weight:600; color:var(--quiet); line-height:1.55}
+.imain{flex:1; min-width:0}
+.item-title{display:block; font-size:16px; font-weight:600; line-height:1.4; letter-spacing:-.005em; text-wrap:balance}
+.item-one{
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  margin-top:3px; font-size:14px; line-height:1.5; color:var(--quiet);
+}
+.item-one.none{color:var(--quiet)}
+.item-cats{
+  display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden;
+  margin-top:5px; font-size:12.5px; line-height:1.45; color:var(--quiet);
+}
+.empty{padding:56px 16px; text-align:center; color:var(--quiet); font-size:14.5px}
+.empty p{margin:0 0 16px}
+.keybtn{
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:44px; padding:0 20px; border-radius:999px;
+  background:var(--key); color:var(--on-key); font-size:14.5px; font-weight:600;
+  transition:transform .12s ease-out;
+}
+
+/* ---------- detail view ---------- */
+.dbar{
+  position:sticky; top:0; z-index:5; background:var(--ground);
+  padding:calc(8px + env(safe-area-inset-top)) 16px 6px;
+}
+.dbar-in{max-width:720px; margin:0 auto; display:flex; align-items:center; gap:10px}
+.backbtn{
+  width:46px; height:46px; flex:none; display:flex; align-items:center; justify-content:center;
+  background:var(--card); border-radius:14px; transition:transform .12s ease-out;
+}
+.dbar-name{flex:1; min-width:0; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.dbar-pos{flex:none; font-size:13px; font-weight:500; color:var(--quiet)}
+
+.dwrap{
+  max-width:720px; margin:0 auto;
+  padding:4px 16px calc(104px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:10px;
+}
+.hero{background:var(--card); border-radius:20px; padding:18px 18px 22px}
+.hero-top{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.hero-no{font-size:13px; font-weight:600; color:var(--quiet); letter-spacing:.02em}
+.status{display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:500; color:var(--quiet)}
+.status .dot{width:7px; height:7px; border-radius:50%; background:var(--quiet)}
+.status.s-confirm .dot{background:var(--green)}
+.status.s-expand .dot{background:var(--amber)}
+.status.s-note .dot{background:var(--quiet)}
+.hero-title{margin:6px 0 0; font-size:19px; font-weight:700; line-height:1.4; letter-spacing:-.01em; text-wrap:balance}
+.hero-one{
+  margin:14px 0 0; font-family:Hahmlet, Pretendard, serif; font-weight:600;
+  font-size:24px; line-height:1.52; letter-spacing:-.005em; text-wrap:balance;
+}
+.hero-empty{margin:12px 0 0; font-size:14.5px; color:var(--quiet)}
+
+.sec{background:var(--card); border-radius:20px; padding:16px 18px 18px}
+.sec-title{margin:0 0 10px; font-size:13.5px; font-weight:700; color:var(--quiet); letter-spacing:.01em}
+.scount{font-weight:500; color:var(--quiet); margin-left:2px}
+
+.prose p{margin:0 0 12px; font-size:15px; line-height:1.72}
+.prose > :last-child{margin-bottom:0}
+.prose ol{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:12px}
+.prose li{display:flex; gap:10px; margin:0}
+.li-n{flex:none; width:22px; text-align:right; font-size:14px; font-weight:600; color:var(--quiet); line-height:1.8}
+.li-body{flex:1; min-width:0}
+.li-body p{margin:0 0 6px}
+.li-body p:last-child{margin-bottom:0}
+.li-head{font-weight:600}
+.lbl{margin-top:8px}
+.lbl:first-child{margin-top:0}
+.lab{display:block; font-size:12px; font-weight:700; color:var(--quiet); letter-spacing:.02em; margin-bottom:1px}
+.lab-p{margin:0 !important; font-size:15px; line-height:1.7}
+.prose ul.dot{margin:0 0 12px; padding:0; list-style:none; display:flex; flex-direction:column; gap:3px}
+.prose ul.dot li{display:flex; gap:9px; font-size:15px; line-height:1.7}
+.prose ul.dot li::before{content:""; flex:none; width:5px; height:5px; border-radius:50%; background:var(--faint); margin-top:10px}
+.qa{background:var(--fill); border-radius:12px; padding:12px 14px; margin:0 0 10px}
+.qa .q{margin:0; font-weight:600; font-size:15px; line-height:1.65}
+.qa .a{margin:6px 0 0; font-size:15px; line-height:1.7}
+.subhead{margin:16px 0 8px; font-size:15px; font-weight:700}
+.ref{
+  font:inherit; color:inherit; padding:0; margin:0; background:none;
+  text-decoration:underline; text-decoration-color:var(--faint); text-underline-offset:3px;
+}
+
+.tags{display:flex; flex-wrap:wrap; gap:6px}
+.tchip{
+  min-height:44px; display:inline-flex; align-items:center;
+  padding:0 13px; border-radius:999px; background:var(--fill);
+  font-size:13.5px; font-weight:500; color:var(--text);
+  transition:transform .12s ease-out;
+}
+.pchip{
+  display:inline-flex; align-items:center; min-height:32px; padding:0 10px;
+  border-radius:999px; background:var(--fill); font-size:12.5px; color:var(--quiet); line-height:1.35;
+  text-align:left;
+}
+.morebtn{
+  margin-top:8px; min-height:44px; display:inline-flex; align-items:center;
+  padding:0 14px; border-radius:999px; background:var(--fill);
+  font-size:13.5px; font-weight:600; color:var(--quiet);
+  transition:transform .12s ease-out;
+}
+.sec-toggle{
+  width:100%; min-height:44px; display:flex; align-items:center; gap:6px;
+  font-size:13.5px; font-weight:700; color:var(--quiet); letter-spacing:.01em;
+}
+.sec-toggle .scount{font-weight:500; color:var(--quiet)}
+.sec-toggle .fold-ic{margin-left:auto; transition:transform .15s ease-out}
+.sec-toggle[aria-expanded="true"] .fold-ic{transform:rotate(180deg)}
+.sec-toggle + .patbox{margin-top:6px}
+
+.rels{display:flex; flex-direction:column}
+.relrow{
+  width:100%; min-height:44px; display:flex; align-items:center; gap:8px;
+  padding:6px 0; font-size:15px; font-weight:500; line-height:1.45;
+  transition:transform .12s ease-out;
+}
+.relrow .relname{flex:1; min-width:0}
+.relrow .glyph{color:var(--quiet)}
+.relrow.off{color:var(--quiet); font-weight:400}
+
+.pager{
+  position:fixed; left:0; right:0; bottom:0; z-index:6;
+  background:var(--ground);
+  padding:6px 16px calc(8px + env(safe-area-inset-bottom));
+}
+.pager-in{max-width:720px; margin:0 auto; display:flex; gap:8px}
+.pbtn{
+  flex:1; min-width:0; min-height:56px; display:flex; flex-direction:column; justify-content:center;
+  padding:6px 14px; border-radius:16px; background:var(--card);
+  transition:transform .12s ease-out;
+}
+.pbtn .k{display:flex; align-items:center; gap:2px; font-size:12px; font-weight:500; color:var(--quiet)}
+.pbtn .t{font-size:14.5px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; width:100%}
+.pbtn.next{align-items:flex-end; text-align:right}
+.pbtn:disabled{opacity:.36; pointer-events:none}
+
+/* ---------- sheet ---------- */
+.sheet-wrap{position:fixed; inset:0; z-index:20; display:flex; flex-direction:column; justify-content:flex-end}
+.scrim{position:absolute; inset:0; background:rgb(0 0 0 / .42); opacity:0; transition:opacity .18s ease-out}
+.sheet{
+  position:relative; width:100%; max-width:560px; margin:0 auto;
+  max-height:84vh; display:flex; flex-direction:column;
+  background:var(--card); border-radius:22px 22px 0 0;
+  padding:6px 16px calc(10px + env(safe-area-inset-bottom));
+  transform:translateY(18px); opacity:.5;
+  transition:transform .18s ease-out, opacity .18s ease-out;
+}
+.sheet-wrap.open .scrim{opacity:1}
+.sheet-wrap.open .sheet{transform:none; opacity:1}
+.sheet-head{display:flex; align-items:center; gap:8px; padding:8px 0 8px}
+.sheet-title{flex:1; font-size:17px; font-weight:700}
+.sheet-close{
+  width:44px; height:44px; flex:none; display:flex; align-items:center; justify-content:center;
+  background:var(--fill); border-radius:12px; color:var(--text);
+}
+.sheet .search{background:var(--fill)}
+.sheet .search:focus-within{box-shadow:0 0 0 2px var(--key)}
+.sheet-list{overflow-y:auto; margin-top:6px; padding-bottom:6px; -webkit-overflow-scrolling:touch}
+.opt{display:flex; align-items:center; gap:8px; width:100%; min-height:48px; padding:6px 4px; font-size:15px; font-weight:500}
+.opt .chk{width:18px; height:18px; visibility:hidden; color:var(--text)}
+.opt .oname{flex:1; min-width:0}
+.opt .on{flex:none; font-size:13px; color:var(--quiet); font-weight:500}
+.opt.sel{font-weight:700}
+.opt.sel .chk{visibility:visible}
+.opt-empty{padding:24px 4px; color:var(--quiet); font-size:14px}
+
+.item:active, .chip:active, .iconbtn:active, .backbtn:active, .tchip:active,
+.morebtn:active, .relrow:active, .pbtn:active, .keybtn:active, .opt:active, .sheet-close:active, .sec-toggle:active,
+.segbtn:active, .askbtn:active, .an-clear:active{
+  transform:scale(.97);
+}
+@media (prefers-reduced-motion: reduce){
+  *{transition:none !important}
+}
+
+/* ---------- mode switch ---------- */
+.seg{display:flex; gap:4px; background:var(--card); border-radius:14px; padding:4px; margin-bottom:8px}
+.segbtn{
+  flex:1; min-width:0; min-height:42px; display:flex; align-items:center; justify-content:center;
+  border-radius:10px; font-size:14.5px; font-weight:600; color:var(--quiet);
+  transition:transform .12s ease-out;
+}
+.segbtn.on{background:var(--key); color:var(--on-key)}
+
+/* ---------- analysis ---------- */
+.an{
+  max-width:980px; margin:0 auto;
+  padding:4px 16px calc(32px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:10px;
+}
+.an-card{background:var(--card); border-radius:20px; padding:16px 18px 18px; min-width:0}
+.an-head{margin:0; font-size:14px; font-weight:700; color:var(--quiet); line-height:1.4}
+.an-head .an-stage-name{color:var(--text); margin-left:4px}
+.an-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:12px}
+.tchip.on{background:var(--key); color:var(--on-key)}
+.tchip .tcn{font-size:11.5px; font-weight:500; opacity:.58; margin-left:5px}
+.tchip.on .tcn{opacity:.72}
+.an-note{margin:12px 0 0; font-size:12.5px; color:var(--quiet); line-height:1.55}
+.an-reshead{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:8px 4px 0; min-height:44px}
+.an-restitle{font-size:13.5px; font-weight:600; color:var(--quiet)}
+.an-restitle b{color:var(--text); font-weight:700}
+.an-chosen{margin:-4px 4px 4px; font-size:12.5px; color:var(--quiet); line-height:1.5}
+.an-clear{
+  flex:none; min-height:44px; display:inline-flex; align-items:center;
+  font-size:13px; font-weight:600; color:var(--quiet);
+  text-decoration:underline; text-underline-offset:3px;
+}
+.an-list{display:flex; flex-direction:column; gap:8px}
+.item-hits{margin-top:5px; font-size:12.5px; font-weight:600; color:var(--green); line-height:1.4}
+.an-empty{background:var(--card); border-radius:20px; padding:28px 18px; text-align:center; font-size:14px; color:var(--quiet)}
+.askbtn{
+  display:flex; align-items:center; justify-content:center; min-height:50px;
+  border-radius:16px; background:var(--card); font-size:14.5px; font-weight:600; color:var(--text);
+  text-decoration:none; transition:transform .12s ease-out;
+}
+
+
+/* ---------- 연구소 ---------- */
+#lab{color:var(--text); background:var(--ground); min-height:100vh}
+#lab{--ground:#F7F5F1;
+  --card:#FFFFFF;
+  --fill:#F3EFEA;
+  --text:#1E1B24;
+  --quiet:#6A6478;
+  --line:#E2DBEC;
+  --lilac:#6C5CA8;
+  --lilac-soft:#EDE8F7;
+  --deep:#4A3F6B;
+  --on-deep:#FBF9FD;
+  --on-deep-quiet:#CFC6E6;
+  --green:#1F7A4D;
+  --amber:#9A5B00;
+  --gray:#7B7688;
+  --radius:20px;
+  --radius-s:12px;
+  --safe:env(safe-area-inset-bottom, 0px);}
+@media (prefers-color-scheme: dark){
+  #lab{--ground:#121118;
+    --card:#1C1A24;
+    --fill:#252231;
+    --text:#F3F1F8;
+    --quiet:#B4AEC4;
+    --line:#332E44;
+    --lilac:#B8A8EC;
+    --lilac-soft:#2B2540;
+    --deep:#2A2340;
+    --on-deep:#F6F3FC;
+    --on-deep-quiet:#C0B6DD;
+    --green:#63C892;
+    --amber:#E5AA4C;
+    --gray:#9A94AB;}
+}
+#lab .wrap{max-width:620px;margin:0 auto;padding:18px 16px calc(38px + var(--safe));}
+@media (min-width:760px){
+  #lab .wrap{max-width:820px;padding:28px 24px 48px;}
+  #lab .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
+}
+#lab .hero{background:var(--deep);
+  color:var(--on-deep);
+  border-radius:var(--radius);
+  padding:30px 24px 28px;
+  overflow:hidden;}
+#lab .hero .lab{font-size:14px;letter-spacing:.26em;color:var(--on-deep-quiet);font-weight:600}
+#lab .hero h1{font-family:Hahmlet, serif;
+  font-weight:700;
+  font-size:40px;
+  line-height:1.16;
+  letter-spacing:-.02em;
+  margin:12px 0 0;
+  text-wrap:balance;}
+#lab .hero .role{margin-top:14px;font-size:16px;color:var(--on-deep);font-weight:600}
+#lab .hero .role span{color:var(--on-deep-quiet);font-weight:500}
+#lab .hero p.tag{margin:18px 0 0;font-size:17px;line-height:1.55;color:var(--on-deep);font-family:Hahmlet, serif;}
+#lab .hero .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+#lab .hero .chips span{font-size:13px;font-weight:600;color:var(--on-deep);
+  background:rgba(255,255,255,.12);
+  border-radius:999px;padding:6px 12px;}
+#lab section{margin-top:26px}
+#lab h2{font-size:13px;
+  font-size:13px;
+  letter-spacing:.08em;
+  color:var(--lilac);
+  font-weight:700;
+  margin:0 0 10px 4px;}
+#lab .wsub{font-size:13.5px;font-weight:700;color:var(--lilac);margin:14px 0 6px}
+#lab .wsub:first-child{margin-top:0}
+#lab .wlist{list-style:none;margin:0;padding:0}
+#lab .wlist li+li{border-top:1px solid var(--fill)}
+#lab .wlist a{display:block;padding:10px 2px;min-height:44px;text-decoration:none;color:inherit}
+#lab .wlist a:active{opacity:.6}
+#lab .wlist .wname{display:block;font-size:15px;font-weight:700;color:var(--text)}
+#lab .wlist .wmeta{display:block;font-size:12.5px;color:var(--lilac);margin-top:1px}
+#lab .wlist .wdesc{display:block;font-size:13.5px;color:var(--quiet);line-height:1.5;margin-top:2px}
+#lab .subnote{font-size:14px;color:var(--quiet);margin:-4px 0 10px 4px;line-height:1.5}
+#lab .card{background:var(--card);
+  border-radius:var(--radius);
+  padding:20px;}
+#lab .lead{font-size:16px;line-height:1.7;margin:0}
+#lab .lead b{font-weight:700}
+#lab .intro p{font-size:16px;line-height:1.75;margin:0}
+#lab .intro p+p{margin-top:12px}
+#lab .intro p.hi{font-weight:700}
+#lab .pillars{display:flex;flex-direction:column;gap:10px}
+#lab .pillar{background:var(--fill);
+  border-radius:var(--radius-s);
+  padding:14px 16px;
+  display:flex;gap:12px;align-items:flex-start;}
+#lab .pillar .num{font-family:Hahmlet,serif;font-size:22px;font-weight:700;color:var(--lilac);min-width:22px;line-height:1.3}
+#lab .pillar .name{font-size:16px;font-weight:700;display:block}
+#lab .pillar .note{font-size:13.5px;color:var(--quiet);display:block;margin-top:1px}
+#lab .badge{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;
+  padding:1px 9px;margin-left:6px;vertical-align:2px;white-space:nowrap;}
+#lab .badge.done{color:var(--green);background:rgba(31,122,77,.10)}
+#lab .badge.now{color:var(--amber);background:rgba(154,91,0,.11)}
+#lab .badge.res{color:var(--quiet);background:rgba(120,115,140,.12)}
+@media (prefers-color-scheme: dark){
+  #lab .badge.done{background:rgba(99,200,146,.14)}
+  #lab .badge.now{background:rgba(229,170,76,.15)}
+  #lab .badge.res{background:rgba(154,148,171,.16)}
+}
+#lab .disc{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+#lab .disc li{padding-left:16px;position:relative}
+#lab .disc li::before{content:"";position:absolute;left:0;top:.66em;
+  width:6px;height:6px;border-radius:50%;background:var(--lilac);}
+#lab .disc b{font-weight:700}
+#lab .disc small{display:block;color:var(--quiet);font-size:13.5px;margin-top:1px}
+#lab .disc .task{margin-top:4px;font-size:13.5px;color:var(--quiet);background:var(--fill);border-radius:10px;padding:8px 11px}
+#lab .goal{background:var(--lilac-soft);
+  border-radius:var(--radius);
+  border-radius:var(--radius);
+  padding:20px;}
+#lab .goal .k{font-family:Hahmlet,serif;font-size:21px;font-weight:700;line-height:1.4;margin:0}
+#lab .goal p{font-size:14px;color:var(--quiet);margin:8px 0 0}
+#lab .acts{list-style:none;margin:0;padding:0;counter-reset:a}
+#lab .acts li{display:flex;gap:12px;align-items:baseline;
+  padding:10px 0;
+  font-size:15px;}
+#lab .acts li+li{border-top:1px solid var(--fill);}
+#lab .acts .n{flex:none;width:24px;height:24px;border-radius:50%;
+  background:var(--lilac-soft);color:var(--lilac);
+  font-size:13px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;
+  transform:translateY(2px);}
+#lab .acts b{font-weight:700}
+#lab .acts span.d{display:block;font-size:13.5px;color:var(--quiet)}
+#lab .creed{margin-top:16px;padding:14px 16px;background:var(--fill);border-radius:var(--radius-s);
+  font-size:14.5px;line-height:1.68;color:var(--text);}
+#lab .creed b{color:var(--lilac)}
+#lab details{background:var(--fill);
+  border-radius:var(--radius-s);
+  margin-top:10px;}
+#lab details summary{list-style:none;
+  cursor:pointer;
+  padding:14px 16px;
+  font-size:15px;font-weight:700;
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  min-height:48px;
+  transition:transform .12s ease-out;}
+#lab details summary::-webkit-details-marker{display:none}
+#lab details summary:active{transform:scale(.985)}
+#lab details summary .arrow{color:var(--quiet);font-size:13px;font-weight:500;flex:none}
+#lab details[open] summary .arrow{color:var(--lilac)}
+#lab details .body{padding:0 16px 16px;font-size:14.5px;line-height:1.7}
+#lab details .body p{margin:0 0 8px}
+#lab details .body p:last-child{margin-bottom:0}
+#lab details .body ul{margin:0 0 10px;padding-left:18px}
+#lab details .body li{margin:2px 0}
+#lab .contact{display:flex;flex-direction:column;gap:8px}
+#lab .contact a{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:52px;
+  padding:10px 16px;
+  background:var(--fill);
+  border-radius:var(--radius-s);
+  color:var(--text);
+  text-decoration:none;
+  transition:transform .12s ease-out;}
+#lab .contact a:active{transform:scale(.98)}
+#lab .contact .lbl{font-size:12.5px;color:var(--quiet);display:block;line-height:1.3}
+#lab .contact .val{font-size:15px;font-weight:600;display:block;line-height:1.35}
+#lab .contact .go{color:var(--lilac);font-size:13px;flex:none;font-weight:600}
+#lab .meta{margin-top:18px;text-align:center;font-size:13px;color:var(--quiet);line-height:1.7}
+#lab .wrap{padding-top:12px}
+
+/* ---------- wide ---------- */
+@media (min-width: 760px){
+  html[data-wide] .list{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; align-items:start}
+  html[data-wide] .item{height:100%}
+  html[data-wide] .an-list{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; align-items:start}
+}
+#lab .grp{font-size:15px;font-weight:700;color:var(--lilac);margin:16px 0 2px}
+#lab .grp:first-child{margin-top:0}
+#lab .gait{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;counter-reset:g}
+#lab .gait li{position:relative;padding-left:28px}
+#lab .gait li::before{counter-increment:g;content:counter(g);position:absolute;left:0;top:1px;
+  width:20px;height:20px;border-radius:50%;background:var(--lilac-soft);color:var(--lilac);
+  font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+#lab .gait b{font-weight:700;display:block;line-height:1.5}
+#lab .gait small{display:block;color:var(--quiet);font-size:13.5px;line-height:1.5}
+#lab .ghelp{margin-top:14px;padding:10px 12px;background:var(--lilac-soft);border-radius:10px;font-size:13.5px;line-height:1.6}
+#lab .ghelp b{color:var(--lilac);margin-right:6px;font-weight:700}
+#lab .grp{font-size:15px;font-weight:700;color:var(--lilac);margin:16px 0 2px}
+#lab .grp:first-child{margin-top:0}
+#lab .gait{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px;counter-reset:g}
+#lab .gait li{position:relative;padding-left:28px}
+#lab .gait li::before{counter-increment:g;content:counter(g);position:absolute;left:0;top:1px;
+  width:20px;height:20px;border-radius:50%;background:var(--lilac-soft);color:var(--lilac);
+  font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center}
+#lab .gait b{font-weight:700;display:block;line-height:1.5}
+#lab .gait small{display:block;color:var(--quiet);font-size:13.5px;line-height:1.5}
+
+/* ---------- 촬영해서 분석 맡기기 ---------- */
+.an-open{background:var(--deep); color:var(--on-deep); border-radius:16px; padding:16px 18px 17px; margin-bottom:10px}
+.an-open .k{margin:0; font-size:13px; font-weight:700; letter-spacing:.16em; color:var(--on-deep-quiet)}
+.an-open .t{margin:8px 0 0; font-family:Hahmlet, serif; font-size:20px; line-height:1.45; text-wrap:balance}
+.up-guide{margin:8px 0 0; font-size:13px; color:var(--quiet); line-height:1.55}
+.up-slots{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px}
+.up-slot{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:104px; border-radius:14px; background:var(--fill); overflow:hidden; cursor:pointer;}
+.up-slot:active{transform:scale(.98)}
+.up-slot img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover;}
+.up-slot .up-num{position:absolute; left:8px; top:8px; z-index:1; font-size:12px; font-weight:700;
+  background:rgba(0,0,0,.55); color:#fff; border-radius:999px; padding:2px 8px;}
+.up-slot .up-hint{font-size:13px; color:var(--quiet); font-weight:600}
+.up-slot.has img + .up-hint{display:none}
+.up-slot.has .up-num{background:rgba(0,0,0,.55)}
+.up-note{margin:12px 0 0; font-size:12.5px; color:var(--quiet); line-height:1.55}
+.up-actions{display:flex; flex-direction:column; gap:8px; margin-top:12px}
+.up-actions .askbtn{background:var(--key); color:var(--on-key)}
+.up-clear{min-height:44px; font-size:13px; font-weight:600; color:var(--quiet); text-decoration:underline; text-underline-offset:3px; text-align:center}
+.up-form{display:flex; flex-direction:column; gap:10px; margin-top:14px}
+.up-field{display:flex; flex-direction:column; gap:5px; min-width:0}
+.up-field label{font-size:12.5px; font-weight:700; color:var(--quiet); line-height:1.4}
+.up-field label .hint{font-weight:500; color:var(--faint)}
+.up-input{width:100%; min-height:46px; padding:10px 14px; border:0; border-radius:12px;
+  background:var(--fill); color:var(--text); font:inherit; font-size:16px; line-height:1.45; outline:0;}
+.up-input::placeholder{color:var(--faint)}
+.up-input:focus-visible{box-shadow:0 0 0 2px var(--key)}
+textarea.up-input{min-height:66px; resize:vertical}
+.up-msg{margin:10px 0 0; padding:10px 12px; border-radius:12px; background:var(--fill);
+  font-size:13.5px; font-weight:600; line-height:1.5; color:var(--quiet)}
+.up-msg.ok{color:var(--green)}
+.up-msg.err{color:var(--red)}
+.up-msg a{color:var(--key); font-weight:700; text-decoration:underline; text-underline-offset:2px}
+.up-actions .askbtn[disabled]{opacity:.55}
+
+/* ---------- 분석 사례 ---------- */
+.case-hd{margin:0; font-size:14px; font-weight:700; color:var(--quiet)}
+.case-item{margin-top:10px; background:var(--fill); border-radius:14px; overflow:hidden}
+.case-item summary{list-style:none; cursor:pointer; padding:13px 15px; min-height:48px;
+  display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:14.5px; font-weight:700}
+.case-item summary::-webkit-details-marker{display:none}
+.case-item .arrow{color:var(--quiet); font-size:12.5px; font-weight:500; flex:none}
+.case-item[open] summary .arrow{color:var(--quiet)}
+.case-body{padding:0 15px 15px; font-size:14px; line-height:1.65}
+.case-block{margin-top:10px}
+.case-block b.k{display:block; font-size:12.5px; font-weight:700; color:var(--quiet); margin-bottom:3px}
+.case-block ul{margin:0; padding-left:17px}
+.case-block li{margin:2px 0}
+.case-count{font-weight:500; color:var(--quiet); margin-left:4px}
+.case-item summary{flex-wrap:wrap}
+.case-title{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.case-aside{display:flex; align-items:center; gap:8px; flex:none}
+.case-badge{font-size:11.5px; font-weight:700; padding:3px 8px; border-radius:999px;
+  background:var(--fill); color:var(--quiet); white-space:nowrap; line-height:1.35}
+.case-badge.done{color:var(--green)}
+.case-line{margin:0; font-size:13.5px; color:var(--quiet)}
+.case-meta{margin:0; padding:0; list-style:none; font-size:14px; line-height:1.65}
+.case-meta li{margin:2px 0}
+.case-meta b{font-weight:700; color:var(--quiet); font-size:12.5px; margin-right:6px}
+.case-thumbs{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+.case-thumb{width:88px; flex:none}
+.case-thumb img{display:block; width:88px; height:110px; object-fit:cover; border-radius:10px; background:var(--fill)}
+.case-thumb span{display:block; margin-top:3px; font-size:12px; color:var(--quiet); text-align:center}
+.case-empty{margin:12px 0 0; font-size:13.5px; color:var(--quiet)}
+</style>
+</head>
+<body>
+
+<!-- 아이콘 스프라이트 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="glyph-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4.3-4.3"/></symbol>
+  <symbol id="glyph-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="glyph-tag" viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 12.6V3h9.6l8 8a2 2 0 0 1 0 2.4z"/><circle cx="7.5" cy="7.5" r="1.2"/></symbol>
+  <symbol id="glyph-chevron-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="glyph-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="glyph-chevron-down" viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></symbol>
+  <symbol id="glyph-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+</svg>
+<!-- 목록 화면 -->
+<section id="listView">
+  <header class="top">
+    <div class="top-in">
+      <div class="topline">
+        <h1 id="setName">보행 100선</h1>
+        <span class="count" id="count"></span>
+      </div>
+      <div class="seg" role="tablist" aria-label="화면 고르기">
+        <button class="segbtn on" id="segLab" type="button" role="tab" aria-selected="true">연구소</button>
+        <button class="segbtn" id="segList" type="button" role="tab" aria-selected="false">100선 목록</button>
+        <button class="segbtn" id="segAn" type="button" role="tab" aria-selected="false">무료 분석실</button>
+      </div>
+      <div id="listControls">
+      <div class="searchrow">
+        <label class="search" id="searchBox">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+          <input id="q" type="search" inputmode="search" enterkeyhint="search" placeholder="제목·태그·본문 검색" autocomplete="off" spellcheck="false" aria-label="검색">
+          <button class="clr" id="qClear" type="button" aria-label="검색 지우기">
+            <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+          </button>
+        </label>
+        <button class="iconbtn" id="tagBtn" type="button" aria-label="태그로 좁히기">
+          <svg class="glyph" aria-hidden="true"><use href="#glyph-tag"></use></svg>
+        </button>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="분류 필터"></div>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="list" id="list"></div>
+    <div class="empty" id="empty" hidden>
+      <p>찾는 항목이 없어요.</p>
+      <button class="keybtn" id="resetBtn" type="button">검색·필터 지우기</button>
+    </div>
+
+    <div class="an" id="analysis" hidden>
+
+      <div class="an-open">
+        <p class="k">무료 보행 분석실</p>
+        <p class="t">걷는 모습을 찍어 올리시면 무료로 보행을 분석해 드리고, 운동 방법을 알려드립니다.</p>
+      </div>
+
+      <div class="an-card" id="upCard">
+        <h2 class="an-head">무료 보행 분석 맡기기</h2>
+        <p class="up-guide">앞면·옆면·뒷면을 사진이나 짧은 영상(5~10초)으로 찍어 올려 주세요. 전신이 다 보이게, 발이 바닥에 닿는 모습이 보이게 찍으면 좋습니다.</p>
+        <div class="up-form">
+          <div class="up-field">
+            <label for="upName">이름 또는 호칭</label>
+            <input class="up-input" id="upName" type="text" maxlength="30" autocomplete="name" placeholder="예: 보길도 형님">
+          </div>
+          <div class="up-field">
+            <label for="upContact">연락처 <span class="hint">(선택)</span></label>
+            <input class="up-input" id="upContact" type="tel" inputmode="tel" maxlength="40" autocomplete="tel" placeholder="결과를 문자로 받으실 번호">
+          </div>
+          <div class="up-field">
+            <label for="upAge">나이대 <span class="hint">(선택)</span></label>
+            <select class="up-input" id="upAge">
+              <option value="">고르지 않음</option>
+              <option value="10대 미만">10대 미만</option>
+              <option value="10대">10대</option>
+              <option value="20대">20대</option>
+              <option value="30대">30대</option>
+              <option value="40대">40대</option>
+              <option value="50대">50대</option>
+              <option value="60대">60대</option>
+              <option value="70대">70대</option>
+              <option value="80대 이상">80대 이상</option>
+            </select>
+          </div>
+          <div class="up-field">
+            <label for="upWhere">불편한 곳</label>
+            <input class="up-input" id="upWhere" type="text" maxlength="100" placeholder="예: 오른쪽 무릎, 허리, 발목">
+          </div>
+          <div class="up-field">
+            <label for="upMemo">한줄 메모 <span class="hint">(선택)</span></label>
+            <textarea class="up-input" id="upMemo" maxlength="200" rows="2" placeholder="걸을 때 어떤 점이 불편한지 한 줄로"></textarea>
+          </div>
+        </div>
+        <div class="up-slots">
+          <label class="up-slot" data-view="front"><span class="up-num">앞면</span><input type="file" accept="image/*,video/*" data-up="front" hidden><span class="up-hint">+ 올리기</span></label>
+          <label class="up-slot" data-view="side"><span class="up-num">옆면</span><input type="file" accept="image/*,video/*" data-up="side" hidden><span class="up-hint">+ 올리기</span></label>
+          <label class="up-slot" data-view="back"><span class="up-num">뒷면</span><input type="file" accept="image/*,video/*" data-up="back" hidden><span class="up-hint">+ 올리기</span></label>
+        </div>
+        <p class="up-note" id="upNote">아직 올린 것이 없어요. 세 면을 다 못 찍어도 괜찮아요 — 있는 것만으로 봅니다.</p>
+        <div class="up-actions">
+          <button class="askbtn" id="upAsk" type="button" hidden>분석 맡기기</button>
+          <button class="up-clear" id="upClear" type="button" hidden>올린 것 지우기</button>
+        </div>
+        <p class="up-msg" id="upMsg" role="status" aria-live="polite" hidden></p>
+      </div>
+
+      <div class="an-card" id="caseList">
+        <h2 class="case-hd">보행 분석 케이스 <span class="case-count" id="caseCount"></span></h2>
+        <p class="an-note" style="margin-top:6px">올라온 사진·영상으로 본 보행을 적어 둡니다. 보이는 모습 → 해석 → 걷기 접근.</p>
+        <div id="caseItems"></div>
+        <p class="case-empty" id="caseEmpty" hidden>아직 올라온 케이스가 없어요.</p>
+      </div>
+      <template id="case1Body">
+            <div class="case-block"><b class="k">보이는 모습</b>
+              <ul>
+                <li>발 디딤 폭이 좁아 두 발이 거의 한 줄 위를 지난다.</li>
+                <li>오른발이 바깥으로 벌어져 걷는다(팔자). 왼발보다 각이 크다.</li>
+                <li>오른발 뒤꿈치를 들고 미는 동작이 크고 또렷하다.</li>
+                <li>걸음이 무겁고 쩌벅쩌벅 넘긴다.</li>
+                <li>팔 흔들기는 좌우 교대가 정상. 다만 왼팔이 몸에서 조금 벌어진다.</li>
+              </ul>
+            </div>
+            <div class="case-block"><b class="k">해석</b>
+              <ul>
+                <li>고관절·엉덩이·천장관절이 불편해 체중을 자연스럽게 넘기지 못하니, 코일·리코일 없이 다리를 벌려 발로 쩌벅쩌벅 넘기는 모습으로 보인다.</li>
+                <li>오른발 toe-out이 큰 것은 오른 고관절·엉덩이 쪽 문제와 이어져 보인다.</li>
+                <li>패딩으로 골반·허리 윤곽이 가려 골반 경사·측방이동은 판단하지 못했다.</li>
+              </ul>
+            </div>
+            <div class="case-block"><b class="k">걷기 접근</b>
+              <ul>
+                <li>고관절·엉덩이 주변을 풀고, 발을 좁혀 한 줄로 작게라도 디뎌 보기.</li>
+                <li>뒤꿈치로 받은 체중이 저절로 앞으로 넘어가게 둔다 — 발끝으로 인위적으로 밀지 않는다(조금은 밀리지만, 밀려고 하면 힘이 든다).</li>
+                <li>몸통 회전(코일·리코일)이 살아나 넘어가는 흐름을 덧붙여 본다.</li>
+                <li>앞면·옆면 영상이 오면 보폭·뒤꿈치 착지·머리 위치를 더 본다.</li>
+              </ul>
+            </div>
+      </template>
+      <div class="chips" id="anStages" role="group" aria-label="부위 고르기"></div>
+      <div class="an-card">
+        <h2 class="an-head">무엇이 보이나요?<span class="an-stage-name" id="anStageName"></span></h2>
+        <div class="an-chips" id="anChips"></div>
+        <p class="an-note">노션 「보행 100선」의 보행패턴 코드DB 이름을 부위별로 모았어요. 이름 옆 숫자는 그 이름이 나오는 보행선 수예요.</p>
+      </div>
+      <div class="an-reshead">
+        <span class="an-restitle" id="anResTitle"></span>
+        <button class="an-clear" id="anClear" type="button" hidden>고른 관찰 지우기</button>
+      </div>
+      <div class="an-chosen" id="anChosen" hidden></div>
+      <div class="an-list" id="anList"></div>
+      <a class="askbtn" id="anAsk" href="https://band.us/@ldit21" target="_blank" rel="noopener" hidden>고른 관찰로 더 물어보기 — 밴드에서 질문하기</a>
+    </div>
+
+    <div id="lab" hidden>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="lab">알고걷자 윤남훈의 보행 연구소</div>
+    <h1>보행의 원리를<br>연구해, 더 잘 걷게.</h1>
+    <div class="role">윤남훈 <span>소장 · 물리치료사</span></div>
+    <p class="tag">아버지 간병에서 시작해, 걷기의 원리를 글로·영상으로·마을에서 쌓아 갑니다.</p>
+    <div class="chips">
+      <span>보행 100선</span>
+      <span>무료 보행 분석실</span>
+      <span>걷기 협회</span>
+    </div>
+  </header>
+
+  <section>
+    <h2>소개</h2>
+    <div class="card intro">
+      <p class="hi">알고걷자 윤남훈의 보행 연구소 소장 윤남훈입니다.</p>
+      <p>아버지를 간병하며 걷는 일을 처음부터 다시 공부했습니다. 넘어지지 않고 끝까지 자기 발로 걷게 하려면 무엇이 필요한지, 환자 곁에서 그리고 제 발걸음에서 하나씩 찾아 적었습니다. 그 기록이 「보행 100선」이 되었습니다.</p>
+      <p>지금은 전남 영암군 삼호읍에서 「알고 걷자 윤남훈」이라는 이름으로 유튜브와 블로그에 보행 이야기를 올립니다. 「알고 걷자 연구소」에서는 정상 보행 100선, 잘못된 보행 패턴 100선, 감정·인지와 보행 100선, 중추신경계 질환과 보행, 골격계 질환과 보행, 다섯 가지를 바탕으로 보행 원리를 연구하고 있습니다.</p>
+      <p>걷기는 돈 한 푼 안 들고 누구나 할 수 있는 운동인데, 바르게 걷는 법은 배울 곳이 없습니다. 그래서 「알고 걷자 윤남훈의 걷기 협회」로 마을회관과 복지관에서 어르신께 바른 걷기를 나누려 하고, 그 연구의 끝에는 누구나 쓸 수 있는 AI 기반 보행분석 웹을 놓으려 합니다.</p>
+      <p>물리치료사·요양보호사·장애인활동지원사로 사람의 몸과 걸음을 가깝게 보아 온 시간이 지금의 연구소를 만들었습니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>연구의 다섯 기둥</h2>
+    <div class="card">
+      <div class="pillars">
+        <div class="pillar">
+          <span class="num">1</span>
+          <div><span class="name">정상 보행 100선<span class="badge done">완성</span></span>
+          <span class="note">전자책 「보행 100선」으로 펴냈습니다.</span></div>
+        </div>
+        <div class="pillar">
+          <span class="num">2</span>
+          <div><span class="name">잘못된 보행 패턴 100선<span class="badge now">약 30선 진행 중</span></span>
+          <span class="note">흔한 보행 문제를 하나씩 정리하고 있습니다.</span></div>
+        </div>
+        <div class="pillar">
+          <span class="num">3</span>
+          <div><span class="name">감정·인지와 보행 100선<span class="badge res">연구 중</span></span>
+          <span class="note">마음과 보행이 어떻게 얽히는지 살펴봅니다.</span></div>
+        </div>
+        <div class="pillar">
+          <span class="num">4</span>
+          <div><span class="name">중추신경계 질환과 보행<span class="badge res">시작</span></span>
+          <span class="note">뇌졸중·파킨슨병·뇌성마비처럼 걸음에 문제가 눈에 띄는 경우를 보행의 관점에서 살펴봅니다. 관찰·해석·걷기 접근으로 씁니다.</span></div>
+        </div>
+        <div class="pillar">
+          <span class="num">5</span>
+          <div><span class="name">골격계 질환과 보행<span class="badge res">시작</span></span>
+          <span class="note">허리·어깨·발목처럼 아픈 곳을 보행의 관점에서 봅니다. 허리부터 시작합니다.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>질환별 보행 관찰</h2>
+    <p class="subnote">보이는 모습 · 해석 · 도울 방법 — 뇌졸중·파킨슨병·뇌성마비·허리</p>
+    <div class="card">
+      <div class="grp">중추신경계 질환과 보행</div>
+      <details>
+        <summary>뇌졸중 (편마비 쪽) <span class="arrow">9개</span></summary>
+        <div class="body">
+          <ol class="gait">
+            <li><b>마비 쪽 발끝이 바닥에 끌린다</b><small>발목 들기(배굴)가 빠져 발이 떨어진다</small></li>
+            <li><b>마비 쪽 골반을 위로 올려 짧게 내딛는다</b><small>다리 길이를 짧게 만들어 통과하려는 보상</small></li>
+            <li><b>마비 쪽 다리가 바깥으로 돌아 원을 그린다</b><small>무릎 굽힘·발목 들기가 함께 빠진 모습</small></li>
+            <li><b>마비 쪽 무릎이 뒤로 꺾인 채 굳거나, 반대로 꺾인다</b><small>체중 지지 때 무릎의 조절이 빠진 모습</small></li>
+            <li><b>마비 쪽 디딤 시간이 짧고 몸이 건강한 쪽으로 쏠린다</b><small>무게를 마비 쪽에 싣지 못한다</small></li>
+            <li><b>보폭이 좌우로 크게 다르다</b><small>한쪽으로만 길게 내딛는 비대칭 보행</small></li>
+            <li><b>마비 쪽 팔이 굽은 채 몸에 붙어 흔들리지 않는다</b><small>팔 흔들기와 몸통 회전이 끊겼다</small></li>
+            <li><b>몸통이 마비 쪽으로 기울거나 뒤로 젖혀진다</b><small>몸의 중심을 다른 쪽으로 옮겨 균형을 잡는다</small></li>
+            <li><b>방향 전환·계단·좁은 곳에서 더 무너진다</b><small>균형과 발 디딤의 여유가 줄어든다</small></li>
+          </ol>
+          <div class="ghelp"><b>도울 방법</b> 무게를 마비 쪽에 싣는 연습부터 — 발 디딤을 넓히고, 몸통 회전과 팔 흔들기를 함께 살립니다.</div>
+        </div>
+      </details>
+      <details>
+        <summary>파킨슨병 <span class="arrow">10개</span></summary>
+        <div class="body">
+          <ol class="gait">
+            <li><b>보폭이 짧고 발을 끌며 걷는다</b><small>한 걸음의 크기가 줄어든다</small></li>
+            <li><b>팔 흔들기가 줄거나 사라지고 좌우가 다르다</b><small>몸통 회전과 팔 흔들기의 연결이 줄었다</small></li>
+            <li><b>첫 걸음이 떼어지지 않는다</b><small>걷기 시작의 준비 동작이 굳는다</small></li>
+            <li><b>걷다가 갑자기 멈춘다 (방향 전환·문지방·좁은 곳)</b><small>발 디딤을 바꾸는 순간에 멈춘다</small></li>
+            <li><b>상체가 앞으로 굽고 머리가 앞으로 나간다</b><small>몸의 중심이 앞으로 쓠린다</small></li>
+            <li><b>걸음이 점점 빨라지고 멈추기 어렵다</b><small>앞으로 쓠린 중심을 따라 걸음이 가속된다</small></li>
+            <li><b>뒤꿈치 착지가 줄고 발바닥 전체로 착지한다</b><small>착지의 충격 흡수와 발의 회전이 줄었다</small></li>
+            <li><b>방향을 돌 때 몸 전체가 통째로 돈다</b><small>몸통 회전이 줄고 한 덩어리로 돈다</small></li>
+            <li><b>같은 사람인데도 환경에 따라 보행이 크게 달라진다</b><small>바닥·문·사람 같은 단서에 민감하다</small></li>
+            <li><b>박수·박자·바닥의 선에 반응해 보폭이 커진다</b><small>리듬 단서가 보행을 끌어 올린다</small></li>
+          </ol>
+          <div class="ghelp"><b>도울 방법</b> 큰 걸음·큰 팔 흔들기로 시작하고, 멈추면 무게 옮기기와 구령·리듬으로 다시 걷게 합니다.</div>
+        </div>
+      </details>
+      <details>
+        <summary>뇌성마비 <span class="arrow">8개</span></summary>
+        <div class="body">
+          <ol class="gait">
+            <li><b>발끝으로 걷는다</b><small>발목이 굳어 뒤꿈치 착지가 어렵다</small></li>
+            <li><b>무릎이 안쪽으로 모이거나 다리가 서로 교차한다</b><small>다리 안쪽 근육의 긴장이 바깥쪽을 누른다</small></li>
+            <li><b>보폭이 좁고 걸음이 비틀거린다</b><small>발 디딤의 폭과 균형 조절이 좁다</small></li>
+            <li><b>발 안쪽/바깥쪽으로 기울여 착지하고 발 모양이 변형됐다</b><small>발의 뼈와 근육의 힘살이 한쪽으로 쏠렸다</small></li>
+            <li><b>몸통·팔의 균형 반응이 늦다</b><small>균형을 되찾는 동작이 느리다</small></li>
+            <li><b>걷고 나면 쉽게 지친다</b><small>같은 거리를 걸어도 에너지가 더 든다</small></li>
+            <li><b>자라면서 보행 모습이 달라진다</b><small>몸의 성장에 따라 긴장과 변형이 바뀐다</small></li>
+            <li><b>보조기·보행 도구를 쓸 때 걸음이 달라진다</b><small>도구가 발 디딤과 균형을 바꾼다</small></li>
+          </ol>
+          <div class="ghelp"><b>도울 방법</b> 발 디딤 넓히기와 균형 반응 연습, 보조기·도구 점검, 성장에 맞춘 보폭·속도 조정.</div>
+        </div>
+      </details>
+      <div class="grp">골격계 질환과 보행</div>
+      <details>
+        <summary>허리 <span class="arrow">12개</span></summary>
+        <div class="body">
+          <ol class="gait">
+            <li><b>요추-골반 리듬이 끊긴다 (허리가 굳고 허리로만 걷는다)</b><small>고관절 신전 대신 요추가 대신 신전</small></li>
+            <li><b>보폭이 짧아지고 케이던스가 빨라진다</b><small>디딤 시간에 부하를 짧게 하려는 보호 보행</small></li>
+            <li><b>좌우 보폭·디딤 시간이 다른다</b><small>통증 쪽을 빨리 지나가려는 회피</small></li>
+            <li><b>몸통이 통증 쪽으로 기운다 / 반대쪽으로 뛰어넘는다</b><small>체중을 통증 쪽에 덜 싣기 위한 측방 이동</small></li>
+            <li><b>골반이 한쪽으로 내려가고 몸통이 옆으로 흔들린다</b><small>중둔근·고관절 외전근의 기대 감소</small></li>
+            <li><b>뒤꿈치가 아니라 발바닥 전체(중족)로 착지한다</b><small>충격을 줄이라고 착지 지점을 바꿈</small></li>
+            <li><b>발가락으로 밀어내는 힘이 약하다</b><small>추진 감소, 보행 속도 저하</small></li>
+            <li><b>팔 흔들기가 좌우 비대칭</b><small>흉추 회전 제한과 골반 회전의 연결 끊김</small></li>
+            <li><b>머리가 앞으로 나가고 시선이 아래로 간다</b><small>균형을 낮추고 바닥을 살피는 보행</small></li>
+            <li><b>걷기 시작할 때 쌈고 몇 걸음 후 풀린다</b><small>시작 통증의 보행 패턴 (휴식 후 강직)</small></li>
+            <li><b>오랜 걷기 후 몸이 기우는데, 앉으면 낫는다</b><small>굴곡 선호 자세로의 전환</small></li>
+            <li><b>지팡이·보조기를 짚는 쪽과 손의 위치가 바뀌었다</b><small>부하 분산을 몸이 찾은 결과</small></li>
+          </ol>
+          <div class="ghelp"><b>도울 방법</b> 보폭을 조금 늘리고 팔 흔들기·고관절 폄으로 다리가 밀게 해, 허리 대신 다리에 부하를 나눕니다.</div>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2>연구 주제</h2>
+    <p class="subnote">지금 연구하고 있는 것, 앞으로 연구할 것</p>
+    <div class="card">
+      <ul class="disc">
+        <li><b>제1중족골 주도형 전족부 조절 모델</b><small>제1중족골이 주도하고 2~5중족골이 조절하는, 전족부 부채살·가위 구조 — 「전족부 가위 조절선」</small></li>
+        <li><b>발 아치 궤적과 압력선</b><small>전복껍데기 안쪽 아치의 궤적을 따라가는 압력의 흐름</small></li>
+        <li><b>두 바퀴 보행역학 · 8자 에너지 걷기</b><small>걷기의 에너지가 두 바퀴와 8자 궤적으로 흐르는 모습</small></li>
+        <li><b>고관절의 상대운동과 알아차림</b>
+          <div class="task">과제 — 기준을 어디에 두느냐로 상대운동이라 불리지만, 사람이 보행 원리대로 걷기 위해 그 상대운동이 반드시 일어나야 하는 이유와 의미</div>
+        </li>
+        <li><b>감각 100선</b><small>감각과 해석의 구별, 그리고 그 감각을 알아차리는 일</small></li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <h2>궁극적인 목적</h2>
+    <div class="goal">
+      <p class="k">AI 기반 알고 걷자 보행분석 웹</p>
+      <p>세 벌의 100선과 새로 발견한 것들을 그 웹의 바탕으로 놓습니다. 지금은 노션에 모은 보행 100선을 폰에서 꺼내 보는 미니앱으로 시작했습니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>알고 걷자 윤남훈의 걷기 협회</h2>
+    <div class="card">
+      <ol class="acts">
+        <li><span class="n">1</span><span><b>봉사</b><span class="d">마을회관·복지관 걷기 교실</span></span></li>
+        <li><span class="n">2</span><span><b>강의</b><span class="d">어르신·요양보호사 대상 바른 걷기 교육</span></span></li>
+        <li><span class="n">3</span><span><b>모임</b><span class="d">함께 걷기, 계절 걷기 행사</span></span></li>
+        <li><span class="n">4</span><span><b>나눔</b><span class="d">유튜브·블로그 보행 자료 무료 배포</span></span></li>
+        <li><span class="n">5</span><span><b>연구 연결</b><span class="d">연구소의 내용을 협회 교육과 봉사로 옮기기</span></span></li>
+      </ol>
+      <div class="creed">
+        걷기는 돈 한 푼 안 들고 누구나 할 수 있는 운동인데, 바르게 걷는 법은 배울 곳이 없습니다.<br>
+        아버지 간병에서 시작한 <b>「알고 걷자」</b>를 마을로 가져가, 어르신이 넘어지지 않고 끝까지 자기 발로 걷게 하는 것이 목표입니다.<br>
+        재능을 나누는 마음으로 하고, 대가는 받지 않습니다.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>함께할 사람</h2>
+    <div class="card">
+      <details>
+        <summary>연구소에서 함께 연구할 분 <span class="arrow">펼치기</span></summary>
+        <div class="body">
+          <p>「정상 보행 100선」 「잘못된 보행 패턴 100선」 「감정·인지와 보행 100선」 「중추신경계 질환과 보행」 「골격계 질환과 보행」 다섯 가지를 바탕으로 보행을 분석합니다.</p>
+          <p>온라인으로 함께 연구하고 분석해 주실 물리치료사, 재활·운동에 관심 있는 분을 찾습니다. 경험이 적어도 관심 있으면 환영합니다.</p>
+          <p>실제 사례를 함께 나누고, 분석 도구와 AI 비서로 돕겠습니다. 서로 어깨에 힘을 싣지 않고, 배운 만큼 나누는 연구소로 가고 싶습니다.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>자원봉사자 모집 <span class="arrow">펼치기</span></summary>
+        <div class="body">
+          <p>알고 걷자 윤남훈의 걷기 협회가 마을회관·복지관에서 어르신 걷기 교실을 엽니다. 함께 걸어 주실 봉사자를 찾습니다.</p>
+          <ul>
+            <li>하는 일 — 어르신과 함께 걷기, 간단한 스트레칭 보조, 안전 살피기</li>
+            <li>자격 — 없어도 됩니다. 물리치료·요양·간호 경험이 있으면 더 좋습니다</li>
+            <li>시간 — 한 달에 한두 번, 반나절이면 됩니다</li>
+          </ul>
+          <p>오시면 바른 걷기 교육도 같이 해 드립니다.</p>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section>
+    <h2>채널 · 연락처</h2>
+    <div class="contact">
+      <a href="https://blog.naver.com/ldit21">
+        <span><span class="lbl">블로그</span><span class="val">blog.naver.com/ldit21</span></span>
+        <span class="go">열기</span>
+      </a>
+      <a href="https://www.youtube.com/@알고걷자">
+        <span><span class="lbl">유튜브</span><span class="val">youtube.com/@알고걷자</span></span>
+        <span class="go">열기</span>
+      </a>
+      <a href="https://band.us/@ldit21">
+        <span><span class="lbl">밴드</span><span class="val">band.us/@ldit21</span></span>
+        <span class="go">열기</span>
+      </a>
+      <a href="tel:01099883689">
+        <span><span class="lbl">전화</span><span class="val">010-9988-3689</span></span>
+        <span class="go">전화</span>
+      </a>
+    </div>
+    <p class="meta">알고 걷자 윤남훈 · 전남 영암군 삼호읍<br>물리치료사 · 「보행 100선」 저자</p>
+  </section>
+
+  <section id="worldgait">
+    <h2>세상의 보행분석</h2>
+    <p class="subnote">사람 · 웹 · 앱 · 연구소 · 협회</p>
+    <div class="card">
+      <p class="lead">국내외에서 보행을 분석하는 사람, 웹, 앱, 연구소, 협회를 모았습니다. 묶음을 눌러 펼쳐 보세요. (2026년 12월 26일 기준)</p>
+    <details>
+      <summary>사람 <span class="arrow">22곳</span></summary>
+      <div class="body">
+        <p class="wsub">국내 연구자·임상가</p>
+        <ul class="wlist">
+          <li><a href="https://www.karm.or.kr/workshop/202301/popup/Workshop_d2_01.php"><span class="wname">이구주</span><span class="wmeta">대한민국 · 서울대학교 의과대학 재활의학과</span><span class="wdesc">대한재활의학회 「걷기를 이해하다」 워크숍 좌장, 「걷기, 보행의 기본 개념 다시 생각하기」 강의</span></a></li>
+          <li><a href="https://www.karm.or.kr/workshop/202301/popup/Workshop_d2_01.php"><span class="wname">나동욱</span><span class="wmeta">대한민국 · 연세대학교 의과대학 재활의학과</span><span class="wdesc">같은 워크숍에서 「계측화된 보행 분석의 발전」 강의</span></a></li>
+          <li><a href="https://www.karm.or.kr/workshop/202301/popup/Workshop_d2_01.php"><span class="wname">박문석</span><span class="wmeta">대한민국 · 서울대학교 의과대학 정형외과</span><span class="wdesc">뇌성마비 환자의 보행 데이터 기반 치료 현황과 미래 강의</span></a></li>
+          <li><a href="https://www.karm.or.kr/workshop/202301/popup/Workshop_d2_01.php"><span class="wname">안주은</span><span class="wmeta">대한민국 · 서울대학교 스포츠과학연구소</span><span class="wdesc">「보행분석과 중재를 위한 새로운 시도」 강의(보행분석·중재 연구)</span></a></li>
+          <li><a href="https://mobile.busan.com/view/busan/view.php?code=2024052816174836639"><span class="wname">오재섭</span><span class="wmeta">대한민국 · 인제대학교</span><span class="wdesc">한국임상움직임치료학회 국제학술대회에서 「임상 보행 분석의 치료적 활용」 강연</span></a></li>
+          <li><a href="https://mobile.busan.com/view/busan/view.php?code=2024052816174836639"><span class="wname">하성민</span><span class="wmeta">대한민국 · 상지대학교 물리치료학과</span><span class="wdesc">IMU(관성) 센서 기반 보행분석 알고리즘 포럼 참여(임상 보행분석 전문가)</span></a></li>
+          <li><a href="https://mobile.busan.com/view/busan/view.php?code=2024052816174836639"><span class="wname">황의재</span><span class="wmeta">대한민국 · 연세대학교 물리치료학과</span><span class="wdesc">같은 IMU 보행분석 포럼 참여</span></a></li>
+          <li><a href="https://mobile.busan.com/view/busan/view.php?code=2024052816174836639"><span class="wname">윤지연</span><span class="wmeta">대한민국 · 해운대백병원 동작분석실</span><span class="wdesc">같은 보행분석 포럼 참여(병원 동작분석실)</span></a></li>
+          <li><a href="https://www.ajunews.com/view/20210729153235258"><span class="wname">이현기</span><span class="wmeta">대한민국 · DGIST 지능형로봇연구부</span><span class="wdesc">고정밀 마커·3차원 측정 시스템으로 고령자·장애인 보행 해석 연구(문화체육관광부 R&amp;D)</span></a></li>
+          <li><a href="https://mobile.busan.com/view/busan/view.php?code=2024052816174836639"><span class="wname">성진욱</span><span class="wmeta">대한민국 · 한국임상움직임치료학회(연산당당한방병원)</span><span class="wdesc">학회장 — 「임상 보행 분석」 주제 국제학술대회 개최·보행분석 앱 임상 적용 보급</span></a></li>
+          <li><a href="https://www.youtube.com/@알고걷자"><span class="wname">윤남훈</span><span class="wmeta">대한민국 · 알고 걷자 연구소</span><span class="wdesc">「보행 100선」 저자, 물리치료사. 유튜브 「알고 걷자」·블로그에서 보행 원리 강의, AI 보행분석 웹 준비</span></a></li>
+        </ul>
+        <p class="wsub">해외 연구자</p>
+        <ul class="wlist">
+          <li><a href="https://www.usf.edu/health/physical-therapy/news/2023/revolutionizing-runners-rehab.aspx"><span class="wname">Irene Davis (아이린 데이비스)</span><span class="wmeta">미국 · University of South Florida(전 하버드 스팔딩 국립러닝센터 초대 소장)</span><span class="wdesc">러닝 보행 역학·보행 재훈련(gait retraining)·미니멀 신발 연구</span></a></li>
+          <li><a href="https://profiles.ucalgary.ca/reed-ferber"><span class="wname">Reed Ferber (리드 페르버)</span><span class="wmeta">캐나다 · University of Calgary 교수, Running Injury Clinic 설립·총괄</span><span class="wdesc">웨어러블 기반 보행 생체역학, 러닝 부상 예방·재활</span></a></li>
+          <li><a href="https://pt.usc.edu/faculty/christopher-powers-phd-pt-fapta/"><span class="wname">Christopher Powers</span><span class="wmeta">미국 · USC Division of Biokinesiology and Physical Therapy 교수</span><span class="wdesc">하지 운동역학·무릎·슬개대퇴 기능장애, Musculoskeletal Biomechanics Research Lab 공동 소장</span></a></li>
+          <li><a href="https://www.uwhealth.org/providers/bryan-heiderscheit-phd-pt"><span class="wname">Bryan Heiderscheit</span><span class="wmeta">미국 · University of Wisconsin–Madison 정형외과·재활 교수</span><span class="wdesc">러닝 부상·보행 신경근 조절, UW Neuromuscular Biomechanics Lab 공동 소장</span></a></li>
+          <li><a href="https://profiles.ncl.ac.uk/lynn.rochester"><span class="wname">Lynn Rochester</span><span class="wmeta">영국 · Newcastle University, Professor of Human Movement Science</span><span class="wdesc">파킨슨·노화의 보행·낙상, 디지털 이동성 측정(Mobilise-D 조정), Brain and Movement Research Group 설립</span></a></li>
+          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1185560/"><span class="wname">Jeffrey M. Hausdorff</span><span class="wmeta">이스라엘 · Tel Aviv Sourasky Medical Center, Laboratory for Gait &amp; Neurodynamics</span><span class="wdesc">보행 변동성(gait variability)·보행 역학이 낙상을 예측하는 연구</span></a></li>
+          <li><a href="https://profiles.stanford.edu/scott-delp"><span class="wname">Scott L. Delp</span><span class="wmeta">미국 · Stanford University</span><span class="wdesc">근골격 시뮬레이션·보행 모델링, 오픈소스 OpenSim 개발 주도</span></a></li>
+        </ul>
+        <p class="wsub">채널·교육 단체(사람이 이름을 걸고 하는 곳)</p>
+        <ul class="wlist">
+          <li><a href="https://www.thegaitguys.com/"><span class="wname">The Gait Guys</span><span class="wmeta">미국 · Dr. Ivo Waerlop, Dr. Shawn Allen</span><span class="wdesc">2011년부터 보행·족부·러닝 생체역학 블로그·팟캐스트·강의를 운영</span></a></li>
+          <li><a href="https://gaithappens.com/"><span class="wname">Gait Happens</span><span class="wmeta">미국 콜로라도 · Dr. Courtney Conley(창립), Dr. Jenifer Perez</span><span class="wdesc">발·보행 온라인 교육·상담·강사 인증, 유튜브 채널 운영</span></a></li>
+          <li><a href="https://www.youtube.com/@rehanome"><span class="wname">リハノメチャンネル (Rehanome)</span><span class="wmeta">일본</span><span class="wdesc">물리치료사 대상 보행분석·동작분석·바이오메카닉스 온라인 강의 채널</span></a></li>
+          <li><a href="https://www.movementsphere.com/the-walking-code"><span class="wname">The Walking Code (Todd Martin MD)</span><span class="wmeta">미국 · Dr. Todd Martin</span><span class="wdesc">걷기 기술·비정상 보행 교정 강좌(「The Walking Code」)와 유튜브 무료 강의</span></a></li>
+        </ul>
+      </div>
+    </details>
+    <details>
+      <summary>웹 <span class="arrow">34곳</span></summary>
+      <div class="body">
+        <p class="wsub">국내 · 웹에서 쓰는 서비스</p>
+        <ul class="wlist">
+          <li><a href="https://www.bodybalancer.app/"><span class="wname">BodyBalancer (바디밸런서)</span><span class="wmeta">대한민국 · BodyBalancer(서울, 고민서)</span><span class="wdesc">스마트폰 영상 1~2분 → 6모드 16종 각도 지표 → 100점 종합점수·부위별 등급·맞춤 교정 루틴. 현재 무료</span></a></li>
+          <li><a href="https://mindstep.movers.design/"><span class="wname">mindstep</span><span class="wmeta">대한민국 · 주식회사 무버스(전북 완주·대구)</span><span class="wdesc">RGB 카메라 영상만으로 보행속도·보폭·대칭성·변동성을 뽑아 '보행건강점수'를 내는 기관용 SaaS. DGIST와 경도인지장애 선별 연구</span></a></li>
+          <li><a href="https://www.remo.re.kr/kor/products/remobody_s.php"><span class="wname">REMOBODY-S</span><span class="wmeta">대한민국 · 리모(REMO, 충남 아산·서울)</span><span class="wdesc">단일 카메라 마커리스 3D 보행·움직임 분석 시스템(200개 이상 생체역학 데이터, 국립재활원 도입)</span></a></li>
+          <li><a href="https://remo-api.remo.re.kr/"><span class="wname">REMO API</span><span class="wmeta">대한민국 · 리모</span><span class="wdesc">보행 영상(3걸음 이상·4m 이상)을 올려 3D 골격·관절각·보행 파라미터를 받는 API(10초에 10크레딧)</span></a></li>
+          <li><a href="https://a-zonetech.co.kr/gaitcare/"><span class="wname">Gaitcare (게이트케어)</span><span class="wmeta">대한민국 · 에이존테크(대구)</span><span class="wdesc">3D 센서로 촬영한 보행을 20여 지표로 AI 분석, 비정상 보행패턴 탐지(2025 영남대 의료원 IRB·실증)</span></a></li>
+          <li><a href="https://exbody.com/"><span class="wname">exbody (엑스바디)</span><span class="wmeta">대한민국 · exbody(서울)</span><span class="wdesc">체형 불균형·정렬·관절가동범위·보행을 분석해 운동 처방 리포트를 내는 시스템</span></a></li>
+        </ul>
+        <p class="wsub">해외 · 영상·AI 기반 웹·클라우드 서비스</p>
+        <ul class="wlist">
+          <li><a href="https://gaitor.app/"><span class="wname">Gaitor</span><span class="wmeta">영국 런던 · Isaac Scarrott / TODO Engineering</span><span class="wdesc">옆모습 10초 러닝 영상 → 6개 각도 지표·스트라이드 점수·한 줄 코칭. 첫 분석 무료, Plan £6/월</span></a></li>
+          <li><a href="https://www.ochy.io/"><span class="wname">Ochy</span><span class="wmeta">프랑스</span><span class="wdesc">스마트폰 러닝 영상 60초 → AI 폼·보행 분석, 월 $16~20</span></a></li>
+          <li><a href="https://run3d.co.uk/"><span class="wname">Run3D / Walk3D</span><span class="wmeta">영국</span><span class="wdesc">3D 보행·러닝 분석 클리닉 서비스(영국·온라인)</span></a></li>
+          <li><a href="https://www.theiamarkerless.com/"><span class="wname">Theia Markerless</span><span class="wmeta">캐나다</span><span class="wdesc">마커 없는 3D 모션캡처로 임상 보행분석을 하는 소프트웨어</span></a></li>
+          <li><a href="https://www.darimotion.com/"><span class="wname">DARI Motion</span><span class="wmeta">미국</span><span class="wdesc">FDA 허가(cleared) 마커리스 전신 동작 분석 플랫폼</span></a></li>
+          <li><a href="https://www.exer.ai/"><span class="wname">Exer AI</span><span class="wmeta">미국</span><span class="wdesc">근골격·운동장애 환자를 위한 임상 AI 동작 분석</span></a></li>
+          <li><a href="https://holomotion.tech/ko/"><span class="wname">HoloMotion</span><span class="wmeta">중국(베이징·홍콩·도쿄) · Next Trend Sports Technologies</span><span class="wdesc">AI 마커리스 모션캡처 — 임상 보행분석·ROM·TUG·러닝 폼</span></a></li>
+          <li><a href="https://www.gaitbetter.com/"><span class="wname">GaitBetter</span><span class="wmeta">이스라엘</span><span class="wdesc">VR 기반 보행 훈련·낙상 예방 시스템</span></a></li>
+          <li><a href="https://www.cionic.com/"><span class="wname">Cionic</span><span class="wmeta">미국</span><span class="wdesc">'바이오닉 의류'(웨어러블)로 근육을 재교육해 보행을 돕는 기술</span></a></li>
+          <li><a href="https://www.aposhealth.com/"><span class="wname">AposHealth</span><span class="wmeta">이스라엘·미국</span><span class="wdesc">신발에 장착하는 의료기기와 코칭으로 무릎·고관절·허리 통증 보행 치료</span></a></li>
+          <li><a href="https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker"><span class="wname">MediaPipe Pose Landmarker</span><span class="wmeta">미국 · Google (오픈소스, Apache-2.0)</span><span class="wdesc">브라우저(WASM)에서 33개 관절을 추정하는 자세 인식 모델 — 영상 보행분석의 무료 기반</span></a></li>
+          <li><a href="https://github.com/CMU-Perceptual-Computing-Lab/openpose"><span class="wname">OpenPose</span><span class="wmeta">미국 · Carnegie Mellon University (오픈소스)</span><span class="wdesc">다인 자세 추정 오픈소스 라이브러리(보행 영상 분석에 널리 쓰임)</span></a></li>
+          <li><a href="https://simtk.org/projects/opensim"><span class="wname">OpenSim</span><span class="wmeta">미국 · Stanford University (오픈소스)</span><span class="wdesc">근골격 모델링·보행 시뮬레이션 오픈소스 플랫폼</span></a></li>
+        </ul>
+        <p class="wsub">해외 · 측정 장비·소프트웨어 기업의 공식 웹</p>
+        <ul class="wlist">
+          <li><a href="https://www.vicon.com/"><span class="wname">Vicon</span><span class="wmeta">영국 · Oxford Metrics</span><span class="wdesc">광학 모션캡처 카메라·소프트웨어(보행분석실 표준)</span></a></li>
+          <li><a href="https://www.xsens.com/"><span class="wname">Xsens</span><span class="wmeta">네덜란드 · Movella</span><span class="wdesc">관성(IMU) 모션캡처 슈트·센서 모듈</span></a></li>
+          <li><a href="https://www.gaitup.com/"><span class="wname">Gait Up (Physilog)</span><span class="wmeta">스위스 로잔 · 2017년 MindMaze 인수</span><span class="wdesc">관성센서 기반 보행·균형 분석 플랫폼</span></a></li>
+          <li><a href="https://www.gaitrite.com/"><span class="wname">GAITRite</span><span class="wmeta">미국 · CIR Systems</span><span class="wdesc">압력 감지 보행로(전자 보행 매트)로 보행 시공간 지표 측정</span></a></li>
+          <li><a href="https://www.protokinetics.com/"><span class="wname">ProtoKinetics</span><span class="wmeta">미국</span><span class="wdesc">Zeno 보행 매트·PKMAS 보행분석 소프트웨어</span></a></li>
+          <li><a href="https://www.tekscan.com/"><span class="wname">Tekscan</span><span class="wmeta">미국</span><span class="wdesc">압력 매핑·힘 측정 센서(족저압·보행)</span></a></li>
+          <li><a href="https://www.zebris.de/"><span class="wname">zebris</span><span class="wmeta">독일</span><span class="wdesc">보행분석·압력측정·보행훈련 장비</span></a></li>
+          <li><a href="https://www.moticon.com/"><span class="wname">Moticon</span><span class="wmeta">독일</span><span class="wdesc">임상용 센서 인솔(보행·움직임 분석)</span></a></li>
+          <li><a href="https://www.feetme.fr/"><span class="wname">FeetMe</span><span class="wmeta">프랑스</span><span class="wdesc">센서 인솔 기반 보행 분석</span></a></li>
+          <li><a href="https://www.qualisys.com/"><span class="wname">Qualisys</span><span class="wmeta">스웨덴</span><span class="wdesc">모션캡처 카메라·시스템</span></a></li>
+          <li><a href="https://www.btsbioengineering.com/"><span class="wname">BTS Bioengineering</span><span class="wmeta">이탈리아</span><span class="wdesc">모션캡처·보행분석 시스템(1986년부터)</span></a></li>
+          <li><a href="https://www.bertec.com/"><span class="wname">Bertec</span><span class="wmeta">미국</span><span class="wdesc">힘판·보행분석 장비</span></a></li>
+          <li><a href="https://www.noraxon.com/"><span class="wname">Noraxon</span><span class="wmeta">미국</span><span class="wdesc">근전도·움직임 분석 도구</span></a></li>
+          <li><a href="https://www.motekmedical.com/"><span class="wname">Motek</span><span class="wmeta">네덜란드</span><span class="wdesc">인간 움직임 연구·재활 장비(가상현실 포함)</span></a></li>
+          <li><a href="https://www.hocoma.com/us/solutions/lokomat/"><span class="wname">Hocoma (Lokomat)</span><span class="wmeta">스위스</span><span class="wdesc">로봇 보행 훈련 장치 Lokomat</span></a></li>
+        </ul>
+      </div>
+    </details>
+    <details>
+      <summary>앱 <span class="arrow">9곳</span></summary>
+      <div class="body">
+        <ul class="wlist">
+          <li><a href="https://gait.aicu.life/ko"><span class="wname">스텝닥터 (StepDoctor)</span><span class="wmeta">대한민국 · AICU(주식회사 에이아이씨유)</span><span class="wdesc">폰을 세워 두고 7초 걷는 영상 → 보행속도·케이던스·보폭·좌우 균형·100점 보행 점수. 개인 ₩13,900/월, 전문가 ₩39,900/월</span></a></li>
+          <li><a href="https://shellog.app/kr"><span class="wname">Shellog (셸로그)</span><span class="wmeta">대한민국 · BodyBalancer 팀</span><span class="wdesc">하루 7분 자세 클래스·주 1회 사진 체크인, Shellog Plus 월 8,900원·연 59,000원</span></a></li>
+          <li><a href="https://www.telos.it.kr/nainote/"><span class="wname">나이노트</span><span class="wmeta">대한민국 · 주식회사 텔로스</span><span class="wdesc">부모님의 걷기를 매일 자동 기록해 자녀에게 변화 알림. 무료</span></a></li>
+          <li><a href="https://aitstudio.co.kr/technology/"><span class="wname">메디스텝 (MediStep)</span><span class="wmeta">대한민국 · 에이트스튜디오(AIT Studio)</span><span class="wdesc">iPad 마커리스 보행분석 의료기기(1등급). 측면·정면 보행, SPPB(근감소증) — 1분 내 리포트</span></a></li>
+          <li><a href="https://www.neurogait.ai/product"><span class="wname">뉴로게이트 (NEUROGAIT)</span><span class="wmeta">대한민국 · 솔티드(주)</span><span class="wdesc">스마트 인솔 + 의료진용 앱. 보행·균형·실시간 족저압(1등급 의료기기). 보도 기준 월 처방 1,000건·도입 의료기관 40곳 돌파</span></a></li>
+          <li><a href="https://www.gilon.co.kr/i-sol"><span class="wname">I-SOL</span><span class="wmeta">대한민국 · (주)길온(성남)</span><span class="wdesc">스마트 인솔 + 앱 — 8/11자 걸음, 양발 균형, 입각기·유각기 비율, 보폭</span></a></li>
+          <li><a href="https://tangoplus.co.kr/community/notice/90b86d71-ed2f-582c-897d-db827d2b3cc7"><span class="wname">Tango Step</span><span class="wmeta">대한민국 · 탱고플러스</span><span class="wdesc">Depth 카메라 + 압력 센서 매트로 보행 측정·분석(재활·노인)</span></a></li>
+          <li><a href="https://apps.apple.com/kr/app/보행-분석기-steplab/id1574837075"><span class="wname">StepLab (스텝랩)</span><span class="wmeta">일본 · HELTEC Co., Ltd.</span><span class="wdesc">Xsens DOT 센서(IMU) 기반 보행분석 앱 — 14개 이상 지표, 낙상 위험평가. 한국 학회·병원에도 소개</span></a></li>
+          <li><a href="https://www.onestep.co/"><span class="wname">OneStep Move</span><span class="wmeta">미국 · Celloscope, Inc.(뉴욕)</span><span class="wdesc">주머니에 폰 넣고 30초 → 30개 이상 보행 지표·Walk Score·낙상 위험 추이. 현재는 일부 의료기관 경유</span></a></li>
+        </ul>
+      </div>
+    </details>
+    <details>
+      <summary>연구소 <span class="arrow">17곳</span></summary>
+      <div class="body">
+        <p class="wsub">국내 공공·정부출연 연구기관</p>
+        <ul class="wlist">
+          <li><a href="https://www.nrc.go.kr/hospital/html/content.do?depth=mi&amp;menu_cd=01_07"><span class="wname">국립재활원 재활연구소·재활병원 보행분석검사</span><span class="wmeta">대한민국 · 보건복지부 국립재활원</span><span class="wdesc">운동형상학·운동역학·동적 근전도로 보행 이상의 원인 분석(보행분석검사)</span></a></li>
+          <li><a href="https://www.kitech.re.kr/pages/61?id=14409&amp;menuMode=READ"><span class="wname">한국생산기술연구원(KITECH) 사용자 중심 재활헬스케어 사업단</span><span class="wmeta">대한민국 · 산업통상자원부 산하 KITECH(천안)</span><span class="wdesc">Vicon·INBODY 등 보행분석 장비 공동활용, 고령자 보행·낙상 평가. 전신동작 데이터 수집 플랫폼(HHIP) 구축(2026-10)</span></a></li>
+          <li><a href="https://comwel.or.kr/lab-rehab"><span class="wname">근로복지공단 재활공학연구소 (KOREC)</span><span class="wmeta">대한민국 · 근로복지공단(인천 부평)</span><span class="wdesc">착용형 보행보조 로봇(케이로봇)·보조기 연구와 보행 훈련, 외골격 시험장치 운영</span></a></li>
+          <li><a href="https://www.dgist.ac.kr/"><span class="wname">DGIST 지능형로봇연구부</span><span class="wmeta">대한민국 · 대구경북과학기술원</span><span class="wdesc">고정밀 마커·3차원 측정 시스템으로 관절가동범위·보행 해석 연구</span></a></li>
+        </ul>
+        <p class="wsub">국내 병원 보행분석실</p>
+        <ul class="wlist">
+          <li><a href="https://www.snubh.org/dh/main/index.do?DP_CD=JRC&amp;MENU_ID=002004005010"><span class="wname">분당서울대학교병원 — 인체 동작 및 보행 분석(뇌성마비 클리닉)</span><span class="wmeta">대한민국 · 분당서울대학교병원 재활의학과</span><span class="wdesc">3D 동작분석·근전도·힘판으로 뇌성마비 등 보행 분석</span></a></li>
+          <li><a href="https://sev-rehabil.severance.healthcare/sev-rehabil/patient-carer/guide/facility/laboratory.do?article.offset=0&amp;articleLimit=12&amp;articleNo=70287&amp;mode=view"><span class="wname">세브란스 재활병원 동작분석실</span><span class="wmeta">대한민국 · 연세대학교 의료원</span><span class="wdesc">운동형상학·운동역학·동적 근전도, 족저압검사</span></a></li>
+          <li><a href="https://rm.amc.seoul.kr/asan/depts/rm/K/bbsDetail.do?contentId=206273&amp;menuId=428"><span class="wname">서울아산병원 재활의학과 보행분석</span><span class="wmeta">대한민국 · 서울아산병원</span><span class="wdesc">3차원 적외선 카메라·힘판·동적 근전도 보행분석</span></a></li>
+          <li><a href="http://www.samsunghospital.com/dept/main/index.do?DP_CODE=REH&amp;MENU_ID=007019"><span class="wname">삼성서울병원 재활의학과</span><span class="wmeta">대한민국 · 삼성서울병원</span><span class="wdesc">족부압 측정·보행 검사(FOOTWORK PRO), 생체역학 동작분석(25개 관절)</span></a></li>
+          <li><a href="https://www.himter.org/exam/gait"><span class="wname">서울힘터재활병원 3차원 보행분석</span><span class="wmeta">대한민국 · 서울힘터재활병원(하남)</span><span class="wdesc">마커·카메라·힘판·근전도로 관절 각도·모멘트 분석(비급여)</span></a></li>
+          <li><a href="https://wkugh.com/2022/31"><span class="wname">원광대학교 광주한방병원 보행분석실</span><span class="wmeta">대한민국 · 원광대 광주한방병원 중풍센터</span><span class="wdesc">뇌졸중 등 중추신경 재활을 위한 보행분석실 운영</span></a></li>
+          <li><a href="https://www.dreamhos.kr/home/homepage.php?homefile=s0502.html"><span class="wname">송파드림재활병원 보행·균형 분석</span><span class="wmeta">대한민국 · 송파드림재활병원</span><span class="wdesc">센서 부착 없는 보행·균형 분석(GHT2200M)</span></a></li>
+        </ul>
+        <p class="wsub">해외 연구실·연구 컨소시엄</p>
+        <ul class="wlist">
+          <li><a href="https://profiles.stanford.edu/scott-delp"><span class="wname">Stanford Neuromuscular Biomechanics Lab</span><span class="wmeta">미국 · Stanford University(Scott Delp)</span><span class="wdesc">보행·근골격 시뮬레이션, OpenSim 개발</span></a></li>
+          <li><a href="https://sites.usc.edu/mbrl/"><span class="wname">USC Musculoskeletal Biomechanics Research Lab</span><span class="wmeta">미국 · University of Southern California</span><span class="wdesc">하지·보행 생체역학 연구(Perry 이름을 딴 연구실)</span></a></li>
+          <li><a href="https://mccaig.ucalgary.ca/ferber"><span class="wname">University of Calgary Running Injury Clinic</span><span class="wmeta">캐나다 · University of Calgary(Reed Ferber)</span><span class="wdesc">보행·러닝 임상 평가와 연구를 겸하는 클리닉</span></a></li>
+          <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC1185560/"><span class="wname">Laboratory for Gait &amp; Neurodynamics</span><span class="wmeta">이스라엘 · Tel Aviv Sourasky Medical Center</span><span class="wdesc">보행 변동성·보행 역학과 낙상·신경질환 연구</span></a></li>
+          <li><a href="https://www.bam-ncl.co.uk/"><span class="wname">Brain and Movement Research Group (BAM)</span><span class="wmeta">영국 · Newcastle University(Lynn Rochester)</span><span class="wdesc">파킨슨·노화의 보행·낙상, 웨어러블 디지털 측정 연구</span></a></li>
+          <li><a href="https://mobilise-d.eu/"><span class="wname">Mobilise-D</span><span class="wmeta">유럽연합 IMI 컨소시엄(34개 기관, Newcastle 주도)</span><span class="wdesc">실제 생활에서의 이동성(보행) 디지털 측정 지표 개발</span></a></li>
+        </ul>
+      </div>
+    </details>
+    <details>
+      <summary>협회·단체 <span class="arrow">14곳</span></summary>
+      <div class="body">
+        <p class="wsub">국내</p>
+        <ul class="wlist">
+          <li><a href="https://www.kpgi.or.kr/page/?pid=about"><span class="wname">사단법인 대한자세보행연구원 (KPGI)</span><span class="wmeta">대한민국 · 서울 성동구</span><span class="wdesc">2005년 '대한자세보행연구회'로 출발, 2016년 연구원 출범. 자세·보행 세미나, 학술 교류, 검사·상담</span></a></li>
+          <li><a href="https://www.karm.or.kr/"><span class="wname">대한재활의학회 (KARM)</span><span class="wmeta">대한민국</span><span class="wdesc">재활의학 학회 — 「걷기를 이해하다」 보행 워크숍 등 학술·교육</span></a></li>
+          <li><a href="https://j-kspm.org/"><span class="wname">대한물리의학회</span><span class="wmeta">대한민국</span><span class="wdesc">「보행분석의 임상적 적용」 국제세미나(2024) 등 보행분석 학술 활동</span></a></li>
+          <li><a href="https://kpta.co.kr/center/intro/societyInfo"><span class="wname">대한물리치료과학회 (KPTA)</span><span class="wmeta">대한민국</span><span class="wdesc">산하 분과학회·연구회(예: 대한인공지능물리치료연구회) 운영</span></a></li>
+          <li><a href="https://www.kci.go.kr/kciportal/po/search/poCitaView.kci?sereId=SER000006248"><span class="wname">한국임상움직임치료학회 (KSCMT)</span><span class="wmeta">대한민국 · 부산/김해(인제대·당당한방병원 네트워크)</span><span class="wdesc">2020년 설립. 2024년 제1회 국제학술대회 주제가 '임상 보행 분석'. 학술지 KCI 등재(2025)</span></a></li>
+          <li><a href="https://knwf.or.kr/"><span class="wname">사단법인 한국노르딕워킹연맹 (KNWF)</span><span class="wmeta">대한민국 · 서울 영등포</span><span class="wdesc">2007년 창립, 노르딕워킹 교육·지도자 양성. '한국보행과학연구소'에서 보행·노르딕워킹 임상연구 소개</span></a></li>
+        </ul>
+        <p class="wsub">해외</p>
+        <ul class="wlist">
+          <li><a href="https://www.gcmas.org/about"><span class="wname">GCMAS (Gait and Clinical Movement Analysis Society)</span><span class="wmeta">미국</span><span class="wdesc">임상 보행·움직임 분석 다학제 학회. 학술지 「Gait &amp; Posture」 공동 발간</span></a></li>
+          <li><a href="https://esmac.org/"><span class="wname">ESMAC (European Society for Movement Analysis in Adults and Children)</span><span class="wmeta">유럽</span><span class="wdesc">성인·소아 임상 움직임 분석 학회</span></a></li>
+          <li><a href="https://ispgr.org/about/"><span class="wname">ISPGR (International Society of Posture and Gait Research)</span><span class="wmeta">국제</span><span class="wdesc">자세·보행 연구 국제학회(20개국 500+ 회원)</span></a></li>
+          <li><a href="https://www.cmlainc.org/"><span class="wname">CMLA (Commission for Motion Laboratory Accreditation)</span><span class="wmeta">미국</span><span class="wdesc">임상 보행분석실 인증기구(1997년 설립)</span></a></li>
+          <li><a href="https://www.siamoc.it/"><span class="wname">SIAMOC (Società Italiana di Analisi del Movimento in Clinica)</span><span class="wmeta">이탈리아</span><span class="wdesc">임상 움직임 분석 학회</span></a></li>
+          <li><a href="https://www.isbweb.org/"><span class="wname">ISB (International Society of Biomechanics)</span><span class="wmeta">국제</span><span class="wdesc">생체역학 국제학회</span></a></li>
+          <li><a href="https://esmac.org/esmac/national-societies-and-coordinators/"><span class="wname">CMAS (Movement Analysis Society of UK and Ireland)</span><span class="wmeta">영국·아일랜드</span><span class="wdesc">임상 보행분석실 중심의 움직임 분석 학회</span></a></li>
+          <li><a href="https://esmac.org/esmac/national-societies-and-coordinators/"><span class="wname">GAMMA (German Speaking Society for Analysis of Human Motor Function)</span><span class="wmeta">독일·스위스·오스트리아</span><span class="wdesc">임상 보행·동작 분석 학회</span></a></li>
+        </ul>
+      </div>
+    </details>
+    </div>
+  </section>
+
+</div>
+    </div>
+  </main>
+</section>
+
+<!-- 상세 화면 -->
+<section id="detailView" hidden>
+  <header class="dbar">
+    <div class="dbar-in">
+      <button class="backbtn" id="backBtn" type="button" aria-label="뒤로">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg>
+      </button>
+      <span class="dbar-name" id="dbarName">보행 100선</span>
+      <span class="dbar-pos" id="dbarPos"></span>
+    </div>
+  </header>
+  <div class="dwrap" id="detail"></div>
+  <nav class="pager" aria-label="이웃 항목">
+    <div class="pager-in">
+      <button class="pbtn" id="prevBtn" type="button"></button>
+      <button class="pbtn next" id="nextBtn" type="button"></button>
+    </div>
+  </nav>
+</section>
+
+<!-- 분류·태그 선택 시트 -->
+<div class="sheet-wrap" id="sheetWrap" hidden>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <span class="sheet-title" id="sheetTitle">분류</span>
+      <button class="sheet-close" id="sheetClose" type="button" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </div>
+    <label class="search" id="sheetSearchBox">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-search"></use></svg>
+      <input id="sheetQ" type="search" inputmode="search" placeholder="찾기" autocomplete="off" spellcheck="false" aria-label="선택지 찾기">
+      <button class="clr" id="sheetQClear" type="button" aria-label="지우기">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-x"></use></svg>
+      </button>
+    </label>
+    <div class="sheet-list" id="sheetList"></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="analysis.js"></script>
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 데이터 ---------- */
+  var DATA = window.WALKING100;
+  var SETS = (DATA && DATA.sets) || [];
+  var SET = SETS[0];
+  if(!SET || !SET.items){ return; }
+  var ITEMS = SET.items.slice().sort(function(a,b){ return a.no - b.no; });
+  var BY_NO = {};
+  ITEMS.forEach(function(it){ BY_NO[it.no] = it; });
+  var TOTAL = ITEMS.length;
+  var SUFFIX = SET.numberSuffix || '선';
+
+  var SECTION_ORDER = [
+    ['insight', '통찰 풀이'],
+    ['body', '본문'],
+    ['cues', '핵심큐'],
+    ['checkpoints', '판별포인트'],
+    ['cautions', '주의사항'],
+    ['drill', '보행드릴'],
+    ['drillHelp', '드릴돕는운동']
+  ];
+  var STATUS_CLASS = { '원고 확정':'s-confirm', '확장 중':'s-expand', '메모':'s-note' };
+
+  function norm(s){ return String(s || '').toLowerCase().replace(/\s+/g, ''); }
+  function esc(s){
+    return String(s == null ? '' : s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function pad2(n){ return (n < 10 ? '0' : '') + n; }
+  function flat(s){ return String(s || '').replace(/\s*\n+\s*/g, ' ').trim(); }
+
+  /* 검색용 문자열과 분류/태그 개수 */
+  var CAT_N = {}, TAG_N = {}, CAT_ORDER = [], TAG_ORDER = [];
+  ITEMS.forEach(function(it){
+    var parts = [it.no + SUFFIX, it.title, it.oneLine, it.insight, it.body, it.cues, it.checkpoints,
+      it.cautions, it.drill, it.drillHelp,
+      (it.categories || []).join(' '), (it.tags || []).join(' '), (it.patterns || []).join(' '),
+      (it.related || []).map(function(r){ return r.label; }).join(' '), it.status || ''];
+    it._hay = norm(parts.filter(Boolean).join(' '));
+    (it.categories || []).forEach(function(c){
+      if(!(c in CAT_N)){ CAT_N[c] = 0; CAT_ORDER.push(c); }
+      CAT_N[c]++;
+    });
+    (it.tags || []).forEach(function(t){
+      if(!(t in TAG_N)){ TAG_N[t] = 0; TAG_ORDER.push(t); }
+      TAG_N[t]++;
+    });
+  });
+  var QUICK_CATS = CAT_ORDER.slice().sort(function(a,b){ return (CAT_N[b]-CAT_N[a]) || (CAT_ORDER.indexOf(a)-CAT_ORDER.indexOf(b)); }).slice(0, 12);
+  function sortedKeys(order, counts){
+    return order.slice().sort(function(a,b){ return (counts[b]-counts[a]) || a.localeCompare(b, 'ko'); });
+  }
+
+  /* ---------- 상태 ---------- */
+  var view = 'list';           // 'list' | 'detail'
+  var mode = 'list';           // 'list' | 'analysis'
+  var curNo = null;
+  var stack = [];               // 뒤로가기 기록
+  var activeCat = null;
+  var activeTag = null;
+  var qTokens = [];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var listView = $('listView'), detailView = $('detailView');
+  var listEl = $('list'), countEl = $('count'), chipsEl = $('chips'), emptyEl = $('empty');
+  var qInput = $('q'), searchBox = $('searchBox'), qClear = $('qClear'), tagBtn = $('tagBtn');
+  var detailEl = $('detail'), dbarName = $('dbarName'), dbarPos = $('dbarPos');
+  var prevBtn = $('prevBtn'), nextBtn = $('nextBtn');
+  var segList = $('segList'), segAn = $('segAn'), segLab = $('segLab'), listControls = $('listControls');
+  var labEl = $('lab');
+  var analysisEl = $('analysis'), anStagesEl = $('anStages'), anChipsEl = $('anChips');
+  var anStageNameEl = $('anStageName'), anResTitle = $('anResTitle'), anChosen = $('anChosen');
+  var anList = $('anList'), anClear = $('anClear'), anAsk = $('anAsk');
+
+  /* ---------- 목록 ---------- */
+  function matchesBase(it){
+    if(activeTag && (it.tags || []).indexOf(activeTag) < 0) return false;
+    for(var i = 0; i < qTokens.length; i++){
+      if(it._hay.indexOf(qTokens[i]) < 0) return false;
+    }
+    return true;
+  }
+  function filteredItems(){
+    return ITEMS.filter(function(it){
+      if(activeCat && (it.categories || []).indexOf(activeCat) < 0) return false;
+      return matchesBase(it);
+    });
+  }
+  function countWithCat(list, c){
+    var n = 0;
+    for(var i = 0; i < list.length; i++){
+      if((list[i].categories || []).indexOf(c) >= 0) n++;
+    }
+    return n;
+  }
+  function updateChipCounts(){
+    if(!chipsEl.querySelectorAll) return;
+    var base = ITEMS.filter(matchesBase);
+    chipsEl.querySelectorAll('.chip[data-cat]').forEach(function(el){
+      var c = el.getAttribute('data-cat');
+      var nEl = el.querySelector('.n');
+      if(nEl) nEl.textContent = countWithCat(base, c);
+    });
+    var tagChip = chipsEl.querySelector('.chip[data-act="tag"] .n');
+    if(tagChip) tagChip.textContent = filteredItems().length;
+  }
+
+  function cardHTML(it){
+    var cats = (it.categories || []).join(' · ');
+    var one = it.oneLine
+      ? '<span class="item-one">' + esc(flat(it.oneLine)) + '</span>'
+      : '<span class="item-one none">' + (it.status ? esc(it.status) + ' · ' : '') + '아직 적힌 내용 없음</span>';
+    return '<button class="item" type="button" data-no="' + it.no + '">' +
+      '<span class="num">' + pad2(it.no) + '</span>' +
+      '<span class="imain">' +
+        '<span class="item-title">' + esc(it.title) + '</span>' +
+        one +
+        (cats ? '<span class="item-cats">' + esc(cats) + '</span>' : '') +
+      '</span>' +
+    '</button>';
+  }
+
+  function renderList(){
+    var arr = filteredItems();
+    listEl.innerHTML = arr.map(cardHTML).join('');
+    countEl.textContent = (arr.length === TOTAL) ? (TOTAL + '개') : (arr.length + ' / ' + TOTAL);
+    emptyEl.hidden = arr.length > 0;
+    listEl.hidden = arr.length === 0;
+    updateChipCounts();
+  }
+
+  function chipEl(label, count, on, attrs){
+    return '<button class="chip' + (on ? ' on' : '') + '" type="button" ' + attrs + '>' +
+      '<span>' + esc(label) + '</span>' +
+      (count != null ? '<span class="n">' + count + '</span>' : '') +
+    '</button>';
+  }
+
+  function renderChips(){
+    var base = ITEMS.filter(matchesBase);
+    var html = '';
+    var noFilter = !activeCat && !activeTag;
+    html += '<button class="chip' + (noFilter ? ' on' : '') + '" type="button" data-act="all">전체</button>';
+    if(activeCat){
+      html += chipEl(activeCat, countWithCat(base, activeCat), true, 'data-act="cat" data-cat="' + esc(activeCat) + '"');
+    }
+    if(activeTag){
+      html += chipEl('태그 · ' + activeTag, filteredItems().length, true, 'data-act="tag"');
+    }
+    html += '<button class="chip more" type="button" data-act="allcats"><span>분류 전체</span>' +
+      '<svg class="glyph" width="18" height="18" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg></button>';
+    QUICK_CATS.forEach(function(c){
+      if(c === activeCat) return;
+      html += chipEl(c, countWithCat(base, c), false, 'data-act="cat" data-cat="' + esc(c) + '"');
+    });
+    chipsEl.innerHTML = html;
+    tagBtn.classList.toggle('on', !!activeTag);
+  }
+
+  function refresh(){
+    var sl = chipsEl.scrollLeft || 0;
+    renderChips();
+    chipsEl.scrollLeft = sl;
+    renderList();
+  }
+
+  /* 검색 */
+  function onQuery(){
+    var v = qInput.value;
+    searchBox.classList.toggle('has', v.length > 0);
+    qTokens = v.trim().split(/\s+/).map(norm).filter(Boolean);
+    renderList();
+  }
+  qInput.addEventListener('input', onQuery);
+  qClear.addEventListener('click', function(){
+    qInput.value = ''; onQuery(); qInput.focus();
+  });
+
+  chipsEl.addEventListener('click', function(e){
+    var b = e.target.closest('button.chip');
+    if(!b) return;
+    var act = b.getAttribute('data-act');
+    if(act === 'all'){
+      activeCat = null; activeTag = null;
+      refresh();
+      return;
+    }
+    if(act === 'cat'){
+      var c = b.getAttribute('data-cat');
+      activeCat = (activeCat === c) ? null : c;
+      refresh();
+      return;
+    }
+    if(act === 'tag'){
+      activeTag = null;
+      refresh();
+      return;
+    }
+    if(act === 'allcats'){ openSheet('cat'); }
+  });
+
+  $('resetBtn').addEventListener('click', function(){
+    qInput.value = ''; qTokens = []; activeCat = null; activeTag = null;
+    searchBox.classList.remove('has');
+    refresh();
+  });
+
+  listEl.addEventListener('click', function(e){
+    var b = e.target.closest('button.item');
+    if(!b) return;
+    openDetail(parseInt(b.getAttribute('data-no'), 10));
+  });
+
+  /* ---------- 본문 렌더링 ---------- */
+  function linkify(safeText, curNo){
+    return safeText.replace(/(\d{1,3})\s*선/g, function(m, num){
+      var n = parseInt(num, 10);
+      if(n >= 1 && n <= 100 && n !== curNo && BY_NO[n]){
+        return '<button class="ref" type="button" data-go="' + n + '">' + m + '</button>';
+      }
+      return m;
+    });
+  }
+  function inline(text, curNo){ return linkify(esc(text), curNo); }
+  function joinLines(s){
+    return String(s).split('\n').map(function(x){ return x.trim(); }).filter(Boolean).join(' ');
+  }
+
+  var LABEL_RE = /^(목적|방법|큐|주의)\s*:\s*([\s\S]*)$/;
+
+  function labeledBlock(b, curNo){
+    var m = b.match(LABEL_RE);
+    if(!m) return '';
+    var body = m[2].trim();
+    var html = body ? '<p class="lab-p">' + inline(joinLines(body), curNo) + '</p>' : '';
+    return '<div class="lbl"><span class="lab">' + m[1] + '</span>' + html + '</div>';
+  }
+
+  function prose(text, curNo){
+    var blocks = String(text).split(/\n\s*\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+    var out = [];
+    var i = 0, olOpen = false, ulOpen = false;
+    function closeOl(){ if(olOpen){ out.push('</ol>'); olOpen = false; } }
+    function closeUl(){ if(ulOpen){ out.push('</ul>'); ulOpen = false; } }
+    function openOl(){ if(!olOpen){ closeUl(); out.push('<ol>'); olOpen = true; } }
+
+    while(i < blocks.length){
+      var b = blocks[i];
+
+      /* 번호 항목 */
+      var nm = b.match(/^(\d{1,3})\.\s+([\s\S]+)$/);
+      if(nm && b.indexOf('\n') < 0){
+        openOl();
+        var no = nm[1], head = nm[2].trim();
+        i++;
+        var extras = [];
+        while(i < blocks.length && !/^\d{1,3}\.\s/.test(blocks[i]) && !/^질문\s*:/.test(blocks[i])){
+          extras.push(blocks[i]); i++;
+        }
+        var inner = '<p class="li-head">' + inline(head, curNo) + '</p>';
+        extras.forEach(function(ex){
+          var lb = labeledBlock(ex, curNo);
+          inner += lb || ('<p>' + inline(joinLines(ex), curNo) + '</p>');
+        });
+        out.push('<li><span class="li-n">' + no + '</span><div class="li-body">' + inner + '</div></li>');
+        continue;
+      }
+
+      /* 질문 / 답 */
+      var qm = b.match(/^질문\s*:\s*([\s\S]*)$/);
+      if(qm){
+        closeOl(); closeUl();
+        var qText = joinLines(qm[1].trim());
+        var aText = '';
+        if(i + 1 < blocks.length && /^답\s*:/.test(blocks[i + 1])){
+          aText = joinLines(blocks[i + 1].replace(/^답\s*:\s*/, '').trim());
+          i += 2;
+        } else {
+          i++;
+        }
+        out.push('<div class="qa"><p class="q">' + inline(qText, curNo) + '</p>' +
+          (aText ? '<p class="a">' + inline(aText, curNo) + '</p>' : '') + '</div>');
+        continue;
+      }
+
+      /* 글머리 점 */
+      if(/^[•·]\s+/.test(b)){
+        closeOl();
+        if(!ulOpen){ out.push('<ul class="dot">'); ulOpen = true; }
+        out.push('<li>' + inline(joinLines(b.replace(/^[•·]\s+/, '')), curNo) + '</li>');
+        i++;
+        continue;
+      }
+
+      /* 작은 제목 */
+      if(/^마지막\s*핵심$/.test(b)){
+        closeOl(); closeUl();
+        out.push('<h4 class="subhead">' + esc(b) + '</h4>');
+        i++;
+        continue;
+      }
+
+      /* 보통 문단 */
+      closeOl(); closeUl();
+      out.push('<p>' + inline(joinLines(b), curNo) + '</p>');
+      i++;
+    }
+    closeOl(); closeUl();
+    return '<div class="prose">' + out.join('') + '</div>';
+  }
+
+  /* ---------- 상세 ---------- */
+  function statusHTML(status){
+    if(!status) return '';
+    var cls = STATUS_CLASS[status] || 's-note';
+    return '<span class="status ' + cls + '"><span class="dot"></span>' + esc(status) + '</span>';
+  }
+
+  function heroSize(one){
+    var len = one.replace(/\s+/g, ' ').length;
+    if(len <= 30) return 27;
+    if(len <= 50) return 25;
+    if(len <= 75) return 23;
+    if(len <= 100) return 21;
+    return 19.5;
+  }
+
+  function foldHTML(title, count, contentHTML, open){
+    return '<section class="sec">' +
+      '<button class="sec-toggle" type="button" data-fold aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        '<span>' + title + '</span><span class="scount">' + count + '개</span>' +
+        '<svg class="glyph fold-ic" aria-hidden="true"><use href="#glyph-chevron-down"></use></svg>' +
+      '</button>' +
+      '<div class="patbox"' + (open ? '' : ' hidden') + '>' + contentHTML + '</div>' +
+    '</section>';
+  }
+
+  var TAG_PREVIEW = 14;
+
+  function renderDetail(no){
+    var it = BY_NO[no];
+    if(!it) return;
+    curNo = no;
+    dbarName.textContent = SET.name;
+    dbarPos.textContent = no + ' / ' + TOTAL;
+
+    var h = '';
+    var one = it.oneLine ? flat(it.oneLine) : '';
+    h += '<section class="hero">' +
+      '<div class="hero-top"><span class="hero-no">' + pad2(no) + '</span>' + statusHTML(it.status) + '</div>' +
+      '<h1 class="hero-title">' + esc(it.title) + '</h1>' +
+      (one ? '<p class="hero-one" style="font-size:' + heroSize(one) + 'px">' + inline(one, no) + '</p>'
+           : '<p class="hero-empty">' + (it.status === '메모' ? '아직 쓰인 내용이 없는 메모 항목이에요.' : '아직 적힌 내용이 없어요.') + '</p>') +
+    '</section>';
+
+    SECTION_ORDER.forEach(function(pair){
+      var k = pair[0], label = pair[1];
+      if(it[k]){
+        h += '<section class="sec"><h2 class="sec-title">' + label + '</h2>' + prose(it[k], no) + '</section>';
+      }
+    });
+
+    /* 분류(카테고리) */
+    if(it.categories && it.categories.length){
+      h += '<section class="sec"><h2 class="sec-title">분류(카테고리)</h2><div class="tags">' +
+        it.categories.map(function(c){
+          return '<button class="tchip" type="button" data-cat="' + esc(c) + '">' + esc(c) + '</button>';
+        }).join('') + '</div></section>';
+    }
+
+    /* 태그 */
+    if(it.tags && it.tags.length){
+      var head = it.tags.slice(0, TAG_PREVIEW), rest = it.tags.slice(TAG_PREVIEW);
+      h += '<section class="sec"><h2 class="sec-title">태그 <span class="scount">' + it.tags.length + '</span></h2><div class="tags">' +
+        head.map(function(t){ return '<button class="tchip" type="button" data-tag="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') +
+        rest.map(function(t){ return '<button class="tchip" type="button" data-tag="' + esc(t) + '" hidden>' + esc(t) + '</button>'; }).join('') +
+        '</div>' +
+        (rest.length ? '<button class="morebtn" type="button" data-moretag>태그 더 보기 (' + rest.length + ')</button>' : '') +
+      '</section>';
+    }
+
+    /* 관련보행선 */
+    if(it.related && it.related.length){
+      h += '<section class="sec"><h2 class="sec-title">관련보행선 <span class="scount">' + it.related.length + '</span></h2><div class="rels">' +
+        it.related.map(function(r){
+          if(r.no && BY_NO[r.no]){
+            return '<button class="relrow" type="button" data-go="' + r.no + '"><span class="relname">' + esc(r.label) + '</span>' +
+              '<svg class="glyph" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg></button>';
+          }
+          return '<div class="relrow off"><span class="relname">' + esc(r.label) + '</span></div>';
+        }).join('') + '</div></section>';
+    }
+
+    /* 관련보행패턴 */
+    if(it.patterns && it.patterns.length){
+      h += foldHTML('관련보행패턴', it.patterns.length,
+        '<div class="tags">' + it.patterns.map(function(p){
+          return '<span class="pchip">' + esc(p) + '</span>';
+        }).join('') + '</div>', false);
+    }
+
+    /* 값이 있는 경우에만 나오는 나머지 속성 */
+    if(it.patternCodes && it.patternCodes.length){
+      h += '<section class="sec"><h2 class="sec-title">보행패턴 코드DB</h2><div class="tags">' +
+        it.patternCodes.map(function(p){ return '<span class="pchip">' + esc(p) + '</span>'; }).join('') + '</div></section>';
+    }
+    if(it.applicability){
+      h += '<section class="sec"><h2 class="sec-title">적용 가능성 평가</h2><div class="prose"><p>' + esc(it.applicability) + '</p></div></section>';
+    }
+
+    detailEl.innerHTML = h;
+
+    /* 이전/다음 */
+    var prev = BY_NO[no - 1], next = BY_NO[no + 1];
+    prevBtn.disabled = !prev;
+    nextBtn.disabled = !next;
+    prevBtn.innerHTML = prev
+      ? '<span class="k"><svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-chevron-left"></use></svg>이전</span><span class="t">' + esc(prev.title) + '</span>'
+      : '<span class="k">이전</span><span class="t">—</span>';
+    nextBtn.innerHTML = next
+      ? '<span class="k">다음<svg class="glyph" width="16" height="16" aria-hidden="true"><use href="#glyph-chevron-right"></use></svg></span><span class="t">' + esc(next.title) + '</span>'
+      : '<span class="k">다음</span><span class="t">—</span>';
+    prevBtn.onclick = prev ? function(){ openDetail(prev.no); } : null;
+    nextBtn.onclick = next ? function(){ openDetail(next.no); } : null;
+  }
+
+  function openDetail(no){
+    if(!BY_NO[no]) return;
+    if(view === 'detail'){
+      stack.push({ view:'detail', no: curNo });
+    } else {
+      stack.push({ view:'list', mode: mode, scroll: window.scrollY || 0 });
+    }
+    view = 'detail';
+    listView.hidden = true;
+    detailView.hidden = false;
+    renderDetail(no);
+    window.scrollTo(0, 0);
+  }
+
+  function enterList(){
+    view = 'list';
+    detailView.hidden = true;
+    listView.hidden = false;
+  }
+  function goToFilteredList(){
+    setMode('list');
+    chipsEl.scrollLeft = 0;
+    window.scrollTo(0, 0);
+  }
+
+  $('backBtn').addEventListener('click', function(){
+    var prev = stack.pop();
+    if(!prev || prev.view === 'list'){
+      setMode(prev && prev.mode ? prev.mode : 'list');
+      window.scrollTo(0, prev ? prev.scroll : 0);
+    }
+    else { renderDetail(prev.no); window.scrollTo(0, 0); }
+  });
+
+  /* 상세 화면 안의 누름 동작 */
+  detailEl.addEventListener('click', function(e){
+    var goEl = e.target.closest('[data-go]');
+    if(goEl){ openDetail(parseInt(goEl.getAttribute('data-go'), 10)); return; }
+    var catEl = e.target.closest('[data-cat]');
+    if(catEl){
+      activeCat = catEl.getAttribute('data-cat'); activeTag = null;
+      qInput.value = ''; qTokens = []; searchBox.classList.remove('has');
+      stack = [];
+      goToFilteredList();
+      return;
+    }
+    var tagEl = e.target.closest('[data-tag]');
+    if(tagEl){
+      activeTag = tagEl.getAttribute('data-tag'); activeCat = null;
+      qInput.value = ''; qTokens = []; searchBox.classList.remove('has');
+      stack = [];
+      goToFilteredList();
+      return;
+    }
+    var moreEl = e.target.closest('[data-moretag]');
+    if(moreEl){
+      detailEl.querySelectorAll('.tchip[hidden]').forEach(function(el){ el.hidden = false; });
+      moreEl.remove();
+      return;
+    }
+    var foldEl = e.target.closest('[data-fold]');
+    if(foldEl){
+      var box = foldEl.nextElementSibling;
+      var open = foldEl.getAttribute('aria-expanded') === 'true';
+      foldEl.setAttribute('aria-expanded', open ? 'false' : 'true');
+      box.hidden = open;
+    }
+  });
+
+  /* ---------- 보행분석 ---------- */
+  var ANALYSIS = window.WALK100_ANALYSIS || { stages: [] };
+  var AN_STAGES = ANALYSIS.stages || [];
+  var CHIP_NOS = {};
+  AN_STAGES.forEach(function(s){
+    (s.chips || []).forEach(function(c){ if(!(c.name in CHIP_NOS)) CHIP_NOS[c.name] = c.nos || []; });
+  });
+  var anStage = 0;
+  var anSel = {};          // 고른 관찰 이름
+  var anOpen = -1;         // 칩을 전부 편 부위
+  var AN_LIMIT = 12;
+
+  function anCur(){ return AN_STAGES[anStage] || { name:'', items:[], chips:[] }; }
+
+  function anResults(){
+    var names = Object.keys(anSel);
+    if(!names.length){
+      return { any:false, list: anCur().items.filter(function(n){ return !!BY_NO[n]; }).map(function(n){ return { no:n, hits:[] }; }) };
+    }
+    var hit = {};
+    names.forEach(function(nm){
+      (CHIP_NOS[nm] || []).forEach(function(no){
+        if(!BY_NO[no]) return;
+        if(!hit[no]) hit[no] = [];
+        hit[no].push(nm);
+      });
+    });
+    var arr = Object.keys(hit).map(function(k){ return { no: parseInt(k, 10), hits: hit[k] }; });
+    arr.sort(function(a, b){ return (b.hits.length - a.hits.length) || (a.no - b.no); });
+    return { any:true, list: arr };
+  }
+
+  function renderAn(){
+    if(!AN_STAGES.length) return;
+    anStagesEl.innerHTML = AN_STAGES.map(function(s, i){
+      return '<button class="chip' + (i === anStage ? ' on' : '') + '" type="button" data-stage="' + i + '">' + esc(s.name) + '</button>';
+    }).join('');
+
+    var st = anCur();
+    anStageNameEl.textContent = st.name;
+
+    var chips = st.chips || [];
+    var showAll = (anOpen === anStage);
+    var shown = showAll ? chips : chips.slice(0, AN_LIMIT);
+    var html = shown.map(function(c){
+      var on = !!anSel[c.name];
+      return '<button class="tchip' + (on ? ' on' : '') + '" type="button" data-obs="' + esc(c.name) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        esc(c.name) + '<span class="tcn">' + (c.nos || []).length + '</span></button>';
+    }).join('');
+    if(!showAll && chips.length > AN_LIMIT){
+      html += '<button class="morebtn" type="button" data-moreobs>더 보기 (' + (chips.length - AN_LIMIT) + ')</button>';
+    }
+    anChipsEl.innerHTML = html;
+
+    var res = anResults();
+    var names = Object.keys(anSel);
+    anResTitle.innerHTML = res.any
+      ? '고른 관찰 <b>' + names.length + '</b>개 → 보행선 <b>' + res.list.length + '</b>선'
+      : esc(st.name) + '에서 볼 것 <b>' + res.list.length + '</b>선';
+    anClear.hidden = !res.any;
+    anChosen.hidden = !res.any;
+    anChosen.textContent = res.any ? ('고른 것 · ' + names.join(' · ')) : '';
+    anAsk.hidden = !res.any;
+
+    anList.innerHTML = res.list.length ? res.list.map(function(r){
+      var it = BY_NO[r.no];
+      return '<button class="item" type="button" data-no="' + it.no + '">' +
+        '<span class="num">' + pad2(it.no) + '</span><span class="imain">' +
+          '<span class="item-title">' + esc(it.title) + '</span>' +
+          (it.oneLine ? '<span class="item-one">' + esc(flat(it.oneLine)) + '</span>' : '') +
+          (r.hits.length ? '<span class="item-hits">' + esc(r.hits.join(' · ')) + '</span>' : '') +
+        '</span></button>';
+    }).join('') : '<div class="an-empty">이 이름이 나오는 보행선이 없어요.</div>';
+  }
+
+  function setMode(m){
+    mode = (m === 'analysis' && AN_STAGES.length) ? 'analysis' : (m === 'lab' ? 'lab' : 'list');
+    view = 'list';
+    detailView.hidden = true;
+    listView.hidden = false;
+    var isAn = (mode === 'analysis'), isLab = (mode === 'lab');
+    listControls.hidden = isAn || isLab;
+    segList.classList.toggle('on', mode === 'list');
+    segAn.classList.toggle('on', isAn);
+    segLab.classList.toggle('on', isLab);
+    segList.setAttribute('aria-selected', mode === 'list' ? 'true' : 'false');
+    segAn.setAttribute('aria-selected', isAn ? 'true' : 'false');
+    segLab.setAttribute('aria-selected', isLab ? 'true' : 'false');
+    labEl.hidden = !isLab;
+    if(isAn){
+      $('setName').textContent = '무료 보행 분석실';
+      countEl.hidden = true;
+      listEl.hidden = true; emptyEl.hidden = true;
+      analysisEl.hidden = false;
+      renderAn();
+    } else if(isLab){
+      $('setName').textContent = '보행 연구소';
+      countEl.hidden = true;
+      listEl.hidden = true; emptyEl.hidden = true;
+      analysisEl.hidden = true;
+    } else {
+      if(SET.name) $('setName').textContent = SET.name;
+      countEl.hidden = false;
+      analysisEl.hidden = true;
+      listEl.hidden = false;
+      refresh();
+    }
+    try{
+      sessionStorage.setItem('walk.mode', mode);
+      sessionStorage.setItem('walk.stage', String(anStage));
+    }catch(err){}
+  }
+
+  segList.addEventListener('click', function(){
+    if(mode !== 'list'){ stack = []; setMode('list'); window.scrollTo(0, 0); }
+  });
+  segAn.addEventListener('click', function(){
+    if(mode !== 'analysis'){ stack = []; setMode('analysis'); window.scrollTo(0, 0); }
+  });
+  segLab.addEventListener('click', function(){
+    if(mode !== 'lab'){ stack = []; setMode('lab'); window.scrollTo(0, 0); }
+  });
+
+  anStagesEl.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-stage]');
+    if(!b) return;
+    var i = parseInt(b.getAttribute('data-stage'), 10);
+    if(i === anStage) return;
+    anStage = i;
+    renderAn();
+  });
+
+  anChipsEl.addEventListener('click', function(e){
+    var more = e.target.closest('[data-moreobs]');
+    if(more){ anOpen = anStage; renderAn(); return; }
+    var b = e.target.closest('button[data-obs]');
+    if(!b) return;
+    var nm = b.getAttribute('data-obs');
+    if(anSel[nm]) delete anSel[nm]; else anSel[nm] = true;
+    renderAn();
+  });
+
+  anList.addEventListener('click', function(e){
+    var b = e.target.closest('button.item');
+    if(!b) return;
+    openDetail(parseInt(b.getAttribute('data-no'), 10));
+  });
+
+  anClear.addEventListener('click', function(){ anSel = {}; renderAn(); });
+
+  anAsk.addEventListener('click', function(){
+    try{
+      var res = anResults();
+      localStorage.setItem('analysis.last', JSON.stringify({
+        stage: anCur().name,
+        names: Object.keys(anSel),
+        nos: res.list.map(function(r){ return r.no; }).slice(0, 40),
+        at: new Date().toISOString()
+      }));
+    }catch(err){}
+  });
+
+  /* ---------- 시트 ---------- */
+  var sheetWrap = $('sheetWrap'), sheetTitle = $('sheetTitle'), sheetList = $('sheetList');
+  var sheetQ = $('sheetQ'), sheetSearchBox = $('sheetSearchBox'), sheetQClear = $('sheetQClear');
+  var SCORED = { cat: sortedKeys(CAT_ORDER, CAT_N), tag: sortedKeys(TAG_ORDER, TAG_N) };
+  var sheetKind = 'cat';
+  var sheetOpen = false;
+
+  function renderSheetList(){
+    var word = norm(sheetQ.value);
+    var keys = SCORED[sheetKind];
+    var counts = sheetKind === 'cat' ? CAT_N : TAG_N;
+    var sel = sheetKind === 'cat' ? activeCat : activeTag;
+    var arr = word ? keys.filter(function(k){ return norm(k).indexOf(word) >= 0; }) : keys;
+    if(!arr.length){
+      sheetList.innerHTML = '<div class="opt-empty">찾는 ' + (sheetKind === 'cat' ? '분류' : '태그') + '가 없어요.</div>';
+      return;
+    }
+    sheetList.innerHTML = arr.map(function(k){
+      return '<button class="opt' + (k === sel ? ' sel' : '') + '" type="button" data-k="' + esc(k) + '">' +
+        '<svg class="glyph chk" aria-hidden="true"><use href="#glyph-check"></use></svg>' +
+        '<span class="oname">' + esc(k) + '</span><span class="on">' + counts[k] + '</span>' +
+      '</button>';
+    }).join('');
+    if(sel && arr.indexOf(sel) >= 0){
+      /* 선택된 항목이 보이게 */
+      var selEl = sheetList.querySelector('.opt.sel');
+      if(selEl && selEl.scrollIntoView) selEl.scrollIntoView({ block:'center' });
+    }
+  }
+
+  function openSheet(kind){
+    sheetKind = kind;
+    sheetTitle.textContent = kind === 'cat' ? '분류 선택' : '태그 선택';
+    sheetQ.value = ''; sheetQ.placeholder = kind === 'cat' ? '분류 찾기' : '태그 찾기';
+    sheetSearchBox.classList.remove('has');
+    renderSheetList();
+    sheetWrap.hidden = false;
+    sheetOpen = true;
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ sheetWrap.classList.add('open'); }); });
+  }
+  function closeSheet(){
+    if(!sheetOpen) return;
+    sheetOpen = false;
+    sheetWrap.classList.remove('open');
+    document.body.style.overflow = '';
+    setTimeout(function(){ if(!sheetOpen) sheetWrap.hidden = true; }, 190);
+  }
+
+  tagBtn.addEventListener('click', function(){ openSheet('tag'); });
+  $('sheetClose').addEventListener('click', closeSheet);
+  $('scrim').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSheet(); });
+
+  sheetQ.addEventListener('input', function(){
+    sheetSearchBox.classList.toggle('has', sheetQ.value.length > 0);
+    renderSheetList();
+  });
+  sheetQClear.addEventListener('click', function(){
+    sheetQ.value = ''; sheetSearchBox.classList.remove('has'); renderSheetList(); sheetQ.focus();
+  });
+
+  sheetList.addEventListener('click', function(e){
+    var b = e.target.closest('.opt');
+    if(!b) return;
+    var k = b.getAttribute('data-k');
+    if(sheetKind === 'cat'){ activeCat = (activeCat === k) ? null : k; }
+    else { activeTag = (activeTag === k) ? null : k; }
+    closeSheet();
+    refresh();
+    window.scrollTo(0, 0);
+  });
+
+  /* ---------- 넓은 화면 ---------- */
+  var mq = window.matchMedia('(min-width: 760px)');
+  function syncWide(){
+    if(mq.matches) document.documentElement.setAttribute('data-wide', '');
+    else document.documentElement.removeAttribute('data-wide');
+  }
+  if(mq.addEventListener) mq.addEventListener('change', syncWide);
+  else if(mq.addListener) mq.addListener(syncWide);
+  syncWide();
+
+
+  /* ---------- 촬영해서 분석 맡기기 ---------- */
+  (function(){
+    var VIEWS = { front:'앞면', side:'옆면', back:'뒷면' };
+    var MAXSIDE = 640, Q = 0.62, MAXF = 4;
+    var upNote = $('upNote'), upAsk = $('upAsk'), upClear = $('upClear'), upMsg = $('upMsg');
+    var upNameEl = $('upName'), upContactEl = $('upContact'), upAgeEl = $('upAge'),
+        upWhereEl = $('upWhere'), upMemoEl = $('upMemo');
+    var caseItemsEl = $('caseItems'), caseCountEl = $('caseCount'), caseEmptyEl = $('caseEmpty');
+    var case1Tpl = $('case1Body');
+    var SEED_CASES = { count: 1, cases: [{ number: 1, name: '보길도 형님 (뒷면 영상)', status: '분석 완료', date: '2026-12-26' }] };
+    var upBusy = false;
+    if(!upNote) return;
+
+    function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+    function lsSet(k, v){ try{ localStorage.setItem(k, v); return true; }catch(e){ return false; } }
+    function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+    function viewCount(v){
+      var n = parseInt(lsGet('up.' + v + '.n') || '0', 10);
+      return isNaN(n) ? 0 : n;
+    }
+    function viewFirst(v){ return lsGet('up.' + v + '.0'); }
+    function viewKind(v){ return lsGet('up.' + v + '.kind') || 'photo'; }
+
+    function drawTo(cv, sx, sy, sw, sh, dw, dh){
+      var r = Math.min(1, MAXSIDE / Math.max(sw, sh));
+      cv.width = Math.round(sw * r); cv.height = Math.round(sh * r);
+      cv.getContext('2d').drawImage(sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+      return cv.toDataURL('image/jpeg', Q);
+    }
+    function fromImage(img){
+      return drawTo(document.createElement('canvas'), img, 0, 0, img.naturalWidth, img.naturalHeight, 0, 0);
+    }
+    function readPhoto(file, cb){
+      var fr = new FileReader();
+      fr.onload = function(){
+        var img = new Image();
+        img.onload = function(){ cb([fromImage(img)]); };
+        img.onerror = function(){ cb([]); };
+        img.src = fr.result;
+      };
+      fr.onerror = function(){ cb([]); };
+      fr.readAsDataURL(file);
+    }
+    function readVideo(file, cb){
+      var url = URL.createObjectURL(file);
+      var v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+      var fracs = [0.2, 0.45, 0.7, 0.9], out = [], i = 0, guard = null, ended = false;
+      function finish(){ if(ended) return; ended = true; clearTimeout(guard); try{ URL.revokeObjectURL(url); }catch(e){} cb(out); }
+      function step(){
+        if(i >= fracs.length || out.length >= MAXF){ finish(); return; }
+        var d = v.duration;
+        if(!isFinite(d) || d <= 0){ finish(); return; }
+        try{ v.currentTime = Math.min(Math.max(0, d - 0.05), d * fracs[i]); }catch(e){ finish(); return; }
+        clearTimeout(guard);
+        guard = setTimeout(function(){ i++; step(); }, 1800);
+      }
+      v.onseeked = function(){
+        clearTimeout(guard);
+        try{ out.push(drawTo(document.createElement('canvas'), v, 0, 0, v.videoWidth, v.videoHeight, 0, 0)); }catch(e){}
+        i++; step();
+      };
+      v.onloadedmetadata = function(){ step(); };
+      v.onerror = function(){ finish(); };
+      setTimeout(finish, 12000);
+    }
+
+    function refresh(){
+      Object.keys(VIEWS).forEach(function(v){
+        var slot = document.querySelector('.up-slot[data-view="' + v + '"]');
+        var img = slot.querySelector('img');
+        var n = viewCount(v), src = viewFirst(v);
+        if(n > 0 && src){
+          if(!img){ img = document.createElement('img'); slot.appendChild(img); }
+          img.src = src;
+          slot.classList.add('has');
+        }else{
+          if(img) img.remove();
+          slot.classList.remove('has');
+        }
+      });
+      var parts = [], any = false;
+      Object.keys(VIEWS).forEach(function(v){
+        var n = viewCount(v);
+        if(n > 0){ any = true; parts.push(VIEWS[v] + (viewKind(v) === 'video' ? ' 영상 ' + n + '장면' : ' ' + n + '장')); }
+      });
+      var missing = Object.keys(VIEWS).filter(function(v){ return viewCount(v) === 0; }).map(function(v){ return VIEWS[v]; });
+      if(!any){ upNote.textContent = '아직 올린 것이 없어요. 세 면을 다 못 찍어도 괜찮아요 — 있는 것만으로 봅니다.'; }
+      else{
+        upNote.textContent = '올림: ' + parts.join(' · ') + (missing.length ? ' (아직 없는 면: ' + missing.join('·') + ')' : ' — 세 면 모두 준비됐어요');
+      }
+      upAsk.hidden = !any;
+      upClear.hidden = !any;
+    }
+
+    function save(v, frames, kind){
+      var old = viewCount(v);
+      for(var i = 0; i < Math.max(old, frames.length); i++) lsDel('up.' + v + '.' + i);
+      var ok = true;
+      frames.forEach(function(d, i){ if(!lsSet('up.' + v + '.' + i, d)) ok = false; });
+      if(ok && frames.length){ lsSet('up.' + v + '.n', String(frames.length)); lsSet('up.' + v + '.kind', kind); }
+      else{
+        lsDel('up.' + v + '.n'); lsDel('up.' + v + '.kind');
+        if(!ok) upNote.textContent = '사진이 너무 커서 저장하지 못했어요. 다른 사진으로 다시 해 보세요.';
+      }
+    }
+
+    document.querySelectorAll('input[data-up]').forEach(function(inp){
+      inp.addEventListener('change', function(){
+        var f = inp.files && inp.files[0];
+        var v = inp.getAttribute('data-up');
+        inp.value = '';
+        if(!f) return;
+        var kind = /^video\//.test(f.type) ? 'video' : 'photo';
+        upNote.textContent = VIEWS[v] + ' 올리는 중…';
+        var after = function(frames){
+          if(!frames.length){ upNote.textContent = VIEWS[v] + '을 읽지 못했어요. 사진이나 영상인지 확인해 주세요.'; return; }
+          save(v, frames, kind);
+          refresh();
+        };
+        if(kind === 'video') readVideo(f, after); else readPhoto(f, after);
+      });
+    });
+
+    upClear.addEventListener('click', function(){ clearUploads(); });
+
+    /* 접수 보내기 · 케이스 목록 */
+    function el(tag, cls, text){
+      var n = document.createElement(tag);
+      if(cls) n.className = cls;
+      if(text != null) n.textContent = text;
+      return n;
+    }
+    function userErr(msg){ var e = new Error(msg); e.user = true; return e; }
+    function setMsg(text, kind){
+      if(!upMsg) return;
+      upMsg.hidden = !text;
+      upMsg.textContent = text || '';
+      upMsg.className = 'up-msg' + (kind ? ' ' + kind : '');
+    }
+    function clearUploads(){
+      Object.keys(VIEWS).forEach(function(v){
+        for(var i = 0; i < viewCount(v); i++) lsDel('up.' + v + '.' + i);
+        lsDel('up.' + v + '.n'); lsDel('up.' + v + '.kind');
+      });
+      refresh();
+    }
+
+    function viewSummary(views){
+      var parts = [];
+      Object.keys(VIEWS).forEach(function(v){
+        var x = views && views[v];
+        if(!x || !x.n) return;
+        parts.push(VIEWS[v] + (x.kind === 'video' ? ' 영상 ' + x.n + '장면' : ' 사진 ' + x.n + '장'));
+      });
+      return parts.join(' · ');
+    }
+
+    function drawCaseDetail(body, c){
+      body.textContent = '';
+      var ul = el('ul', 'case-meta');
+      function row(label, val){
+        if(!val) return;
+        var li = el('li');
+        li.appendChild(el('b', '', label));
+        li.appendChild(document.createTextNode(val));
+        ul.appendChild(li);
+      }
+      row('불편한 곳', c.complaint);
+      row('나이대', c.age);
+      row('메모', c.memo);
+      row('연락처', c.contact);
+      var vs = viewSummary(c.views);
+      if(vs) row('올린 것', vs);
+      if(ul.children.length) body.appendChild(ul);
+      var wrap = el('div', 'case-thumbs');
+      Object.keys(VIEWS).forEach(function(v){
+        var x = c.views && c.views[v];
+        if(!x || !x.thumb || !/^data:image\/(jpeg|png);base64,/.test(x.thumb)) return;
+        var fig = el('div', 'case-thumb');
+        var img = document.createElement('img');
+        img.alt = VIEWS[v] + (x.kind === 'video' ? ' 영상 장면' : ' 사진');
+        img.loading = 'lazy';
+        img.src = x.thumb;
+        fig.appendChild(img);
+        fig.appendChild(el('span', '', VIEWS[v]));
+        wrap.appendChild(fig);
+      });
+      if(wrap.children.length) body.appendChild(wrap);
+      if(!body.children.length) body.appendChild(el('p', 'case-line', '접수 · 분석 전 — 아직 분석 결과가 없어요.'));
+    }
+
+    // 공개 정적 웹(GitHub Pages)에는 접수 상세 서버가 없다.
+    function loadCaseDetail(n, item, body){
+      item._loaded = true;
+    }
+
+    function renderCaseList(data){
+      if(!caseItemsEl) return;
+      var list = (data && data.cases) || [];
+      caseItemsEl.textContent = '';
+      if(caseCountEl) caseCountEl.textContent = (data && typeof data.count === 'number') ? ('접수 ' + data.count + '건') : '';
+      if(caseEmptyEl) caseEmptyEl.hidden = list.length > 0;
+      list.forEach(function(c){
+        var item = el('details', 'case-item');
+        var sum = el('summary');
+        var title = el('span', 'case-title');
+        title.textContent = '케이스 ' + c.number + ' · ' + (c.name != null ? c.name : '');
+        var aside = el('span', 'case-aside');
+        aside.appendChild(el('span', 'case-badge' + (c.status === '분석 완료' ? ' done' : ''), c.status != null ? c.status : ''));
+        aside.appendChild(el('span', 'arrow', c.date != null ? c.date : ''));
+        sum.appendChild(title); sum.appendChild(aside);
+        item.appendChild(sum);
+        var body = el('div', 'case-body');
+        item.appendChild(body);
+        if(c.number === 1 && case1Tpl){
+          body.appendChild(document.importNode(case1Tpl.content, true));
+        }else{
+          body.appendChild(el('p', 'case-line', '접수 · 분석 전 — 아직 분석 결과가 없어요.'));
+          item.addEventListener('toggle', function(){
+            if(item.open && !item._loaded) loadCaseDetail(c.number, item, body);
+          });
+        }
+        caseItemsEl.appendChild(item);
+      });
+    }
+
+    // 공개 정적 웹에는 api/load 서버가 없어 아래 SEED_CASES만 보여 준다.
+    function fetchCaseList(){ return Promise.resolve(null); }
+
+    function makeThumb(src, cb){
+      if(!src){ cb(null); return; }
+      var img = new Image();
+      img.onload = function(){
+        try{
+          var w0 = img.naturalWidth || img.width, h0 = img.naturalHeight || img.height;
+          var r = Math.min(1, 160 / Math.max(w0, h0));
+          var w = Math.max(1, Math.round(w0 * r)), h = Math.max(1, Math.round(h0 * r));
+          var cv = document.createElement('canvas');
+          cv.width = w; cv.height = h;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          cb(cv.toDataURL('image/jpeg', 0.55));
+        }catch(e){ cb(null); }
+      };
+      img.onerror = function(){ cb(null); };
+      img.src = src;
+    }
+
+    function buildPayload(){
+      var name = upNameEl ? upNameEl.value.trim() : '';
+      var contact = upContactEl ? upContactEl.value.trim() : '';
+      var age = upAgeEl ? upAgeEl.value : '';
+      var where = upWhereEl ? upWhereEl.value.trim() : '';
+      var memo = upMemoEl ? upMemoEl.value.trim() : '';
+      if(!name) return Promise.reject(userErr('이름이나 호칭을 적어 주세요.'));
+      if(!where) return Promise.reject(userErr('불편한 곳을 적어 주세요.'));
+      var views = {}, total = 0, keys = [];
+      Object.keys(VIEWS).forEach(function(v){
+        var n = viewCount(v);
+        if(n > 0){ views[v] = { n: n, kind: viewKind(v), thumb: null }; total += n; keys.push(v); }
+      });
+      if(!total) return Promise.reject(userErr('사진이나 영상을 한 장 이상 올려 주세요.'));
+      return Promise.all(keys.map(function(v){
+        return new Promise(function(resolve){
+          makeThumb(viewFirst(v), function(t){ views[v].thumb = t; resolve(); });
+        });
+      })).then(function(){
+        var bad = keys.filter(function(v){ return !views[v].thumb; });
+        if(bad.length) throw userErr('사진을 읽지 못했어요. 그 면을 다시 올려 주세요.');
+        return { name: name, contact: contact, age: age, complaint: where, memo: memo, views: views };
+      });
+    }
+
+    // 공개 정적 웹: 접수 서버(DB)가 아직 붙지 않아 저장하지 않고 안내만 띄운다.
+    function offlineNotice(){
+      if(!upMsg) return;
+      upMsg.hidden = false;
+      upMsg.className = 'up-msg';
+      upMsg.textContent = '';
+      upMsg.appendChild(document.createTextNode('현재 공개 웹 서버 접수를 연결 준비 중이에요. 사진·영상은 아직 서버에 저장되지 않습니다. 먼저 밴드(@ldit21)나 문자로 보내 주시면 직접 분석해 케이스로 올려 드립니다. '));
+      var a1 = el('a', '', '밴드 band.us/@ldit21');
+      a1.href = 'https://band.us/@ldit21'; a1.target = '_blank'; a1.rel = 'noopener';
+      var a2 = el('a', '', '문자 010-9988-3689');
+      a2.href = 'sms:01099883689';
+      upMsg.appendChild(a1);
+      upMsg.appendChild(document.createTextNode(' · '));
+      upMsg.appendChild(a2);
+    }
+
+    function submitCase(){
+      if(upBusy) return;
+      setMsg('', '');
+      buildPayload().then(function(){
+        offlineNotice();
+      }).catch(function(e){
+        setMsg((e && e.user) ? e.message : '접수하지 못했어요. 잠시 뒤 다시 시도해 주세요.', 'err');
+      });
+    }
+
+    if(upAsk) upAsk.addEventListener('click', submitCase);
+
+    renderCaseList(SEED_CASES);
+
+    refresh();
+  })();
+
+  /* ---------- 시작 ---------- */
+  if(SET.name) { $('setName').textContent = SET.name; document.title = '알고 걷자 ' + SET.name; }
+  var started = false;
+  try{
+    var ss = parseInt(sessionStorage.getItem('walk.stage') || '0', 10);
+    if(ss >= 0 && ss < AN_STAGES.length) anStage = ss;
+    var sm = sessionStorage.getItem('walk.mode');
+    if(sm === 'analysis' && AN_STAGES.length){ setMode('analysis'); started = true; }
+    else if(sm === 'lab'){ setMode('lab'); started = true; }
+  }catch(err){}
+  if(!started){ setMode('lab'); }
+})();
+</script>
+</body>
+</html>
