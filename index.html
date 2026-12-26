@@ -756,20 +756,6 @@ textarea.up-input{min-height:66px; resize:vertical}
     </div>
   </header>
 
-  <section id="memo">
-    <h2>연구 메모</h2>
-    <p class="subnote">아이디어가 떠오를 때 여기 적어 두세요. 모아 두면 나중에 정리해 드릴게요.</p>
-    <div class="card">
-      <div class="memo-write">
-        <textarea class="memo-input" id="memoText" rows="3" maxlength="2000" placeholder="떠오른 아이디어, 작업할 것, 연구 메모를 적어 두세요"></textarea>
-        <button class="memo-save" id="memoSave" type="button">메모 저장</button>
-      </div>
-      <ul class="memo-list" id="memoList"></ul>
-      <p class="memo-empty" id="memoEmpty">아직 적어 둔 메모가 없어요.</p>
-      <p class="memo-msg" id="memoMsg" role="status" aria-live="polite" hidden>저장했어요.</p>
-    </div>
-  </section>
-
   <section>
     <h2>소개</h2>
     <div class="card intro">
@@ -1147,6 +1133,20 @@ textarea.up-input{min-height:66px; resize:vertical}
         </ul>
       </div>
     </details>
+    </div>
+  </section>
+
+  <section id="memo">
+    <h2>연구 메모</h2>
+    <p class="subnote">아이디어가 떠오를 때 여기 적어 두세요. 모아 두면 나중에 정리해 드릴게요.</p>
+    <div class="card">
+      <div class="memo-write">
+        <textarea class="memo-input" id="memoText" rows="3" maxlength="2000" placeholder="떠오른 아이디어, 작업할 것, 연구 메모를 적어 두세요"></textarea>
+        <button class="memo-save" id="memoSave" type="button">메모 저장</button>
+      </div>
+      <ul class="memo-list" id="memoList"></ul>
+      <p class="memo-empty" id="memoEmpty">아직 적어 둔 메모가 없어요.</p>
+      <p class="memo-msg" id="memoMsg" role="status" aria-live="polite" hidden>저장했어요.</p>
     </div>
   </section>
 
@@ -2250,6 +2250,91 @@ textarea.up-input{min-height:66px; resize:vertical}
     renderCaseList(SEED_CASES);
 
     refresh();
+  })();
+
+  /* ---------- 연구 메모 ---------- */
+  (function(){
+    var ta = $('memoText'), saveBtn = $('memoSave'), list = $('memoList'), empty = $('memoEmpty'), msg = $('memoMsg');
+    if(!ta || !list) return;
+    var PREFIX = 'memo.';
+    var msgT = null;
+
+    function keys(){
+      var out = [];
+      try{
+        for(var i = 0; i < localStorage.length; i++){
+          var k = localStorage.key(i);
+          if(k && k.indexOf(PREFIX) === 0) out.push(k);
+        }
+      }catch(e){}
+      out.sort(function(a, b){ return Number(b.slice(PREFIX.length)) - Number(a.slice(PREFIX.length)); });
+      return out;
+    }
+    function fmt(ms){
+      var d = new Date(ms);
+      if(isNaN(d.getTime())) return '';
+      var p = function(n){ return (n < 10 ? '0' : '') + n; };
+      return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    }
+    function flash(t){
+      if(!msg) return;
+      if(t){ msg.textContent = t; msg.hidden = false; } else { msg.hidden = true; }
+      clearTimeout(msgT);
+      if(t) msgT = setTimeout(function(){ msg.hidden = true; }, 2000);
+    }
+    function render(){
+      list.textContent = '';
+      var ks = keys();
+      if(empty) empty.hidden = ks.length > 0;
+      ks.forEach(function(k){
+        var li = document.createElement('li');
+        li.className = 'memo-item';
+        var p = document.createElement('p');
+        p.className = 'memo-text';
+        p.textContent = localStorage.getItem(k) || '';
+        var foot = document.createElement('div');
+        foot.className = 'memo-foot';
+        var time = document.createElement('span');
+        time.className = 'memo-time';
+        time.textContent = fmt(Number(k.slice(PREFIX.length)));
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'memo-del';
+        del.textContent = '지우기';
+        del.textContent = '지우기';
+        del.setAttribute('aria-label', '이 메모 지우기');
+        del.addEventListener('click', function(){
+          try{ localStorage.removeItem(k); }catch(e){}
+          render();
+        });
+        foot.appendChild(time);
+        foot.appendChild(del);
+        li.appendChild(p);
+        li.appendChild(foot);
+        list.appendChild(li);
+      });
+    }
+    function save(){
+      var v = (ta.value || '').trim();
+      if(!v){ ta.focus(); return; }
+      var id = Date.now();
+      var ks = keys();
+      if(ks.length){
+        var top = Number(ks[0].slice(PREFIX.length)) || 0;
+        if(top >= id) id = top + 1;
+      }
+      try{
+        localStorage.setItem(PREFIX + id, v);
+      }catch(e){ flash('저장하지 못했어요.'); return; }
+      ta.value = '';
+      render();
+      flash('저장했어요.');
+    }
+    saveBtn.addEventListener('click', save);
+    ta.addEventListener('keydown', function(e){
+      if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); save(); }
+    });
+    render();
   })();
 
   /* ---------- 시작 ---------- */
