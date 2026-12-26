@@ -2,7 +2,7 @@
 
 윤남훈(물리치료사)의 「알고걷자 윤남훈의 보행 연구소」를 누구나 브라우저로 열 수 있게 옮긴 공개 웹사이트입니다.
 
-- 공개 주소: https://algowalk.github.io/
+- 주소: https://algowalk.net/ (커스텀 도메인) · https://algowalk.github.io/ (GitHub Pages 기본 주소)
 - 운영: 윤남훈 · 전남 영암군 삼호읍
 - 문의: 밴드 https://band.us/@ldit21 · 문자 010-9988-3689 · 블로그 https://blog.naver.com/ldit21 · 유튜브 https://www.youtube.com/@알고걷자
 
@@ -18,6 +18,7 @@
 - `data.js` — 「보행 100선」 항목 데이터 (`window.WALKING100`)
 - `analysis.js` — 부위별 보행 관찰 데이터 (`window.WALK100_ANALYSIS`)
 - `.nojekyll` — GitHub Pages에서 Jekyll 처리 없이 그대로 올리기
+- `CNAME` — 커스텀 도메인 `algowalk.net` (저장소에 이 파일이 있으면 GitHub Pages가 자동으로 Custom domain으로 잡음)
 
 ## 정적 웹 안내
 
@@ -29,6 +30,8 @@
 
 ## 도메인
 
-`algowalk.net` 도메인을 붙일 때는 GitHub 저장소 Settings → Pages → Custom domain에 `algowalk.net`을 넣고,
-DNS에 A 레코드 4개(`185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`)와
-`www` CNAME(`algowalk.github.io`)을 추가합니다.
+커스텀 도메인 `algowalk.net` 이 연결되어 있습니다(`CNAME` 파일).
+
+- DNS: A 레코드 4개 `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`, `www` → `algowalk.github.io`
+- GitHub 저장소 Settings → Pages → Custom domain: `algowalk.net` (CNAME 파일로 자동 설정됨)
+- Settings → Pages → `Enforce HTTPS` 체크는 아직 꺼져 있음 — 한 번 눌러 주면 http 접속도 https로 넘어감
