@@ -922,6 +922,20 @@ textarea.up-input{min-height:66px; resize:vertical}
     </div>
   </section>
 
+  <section id="memo">
+    <h2>연구 메모</h2>
+    <p class="subnote">아이디어가 떠오를 때 여기 적어 두세요. 모아 두면 나중에 정리해 드릴게요.</p>
+    <div class="card">
+      <div class="memo-write">
+        <textarea class="memo-input" id="memoText" rows="3" maxlength="2000" placeholder="떠오른 아이디어, 작업할 것, 연구 메모를 적어 두세요"></textarea>
+        <button class="memo-save" id="memoSave" type="button">메모 저장</button>
+      </div>
+      <ul class="memo-list" id="memoList"></ul>
+      <p class="memo-empty" id="memoEmpty">아직 적어 둔 메모가 없어요.</p>
+      <p class="memo-msg" id="memoMsg" role="status" aria-live="polite" hidden>저장했어요.</p>
+    </div>
+  </section>
+
   <section>
     <h2>함께할 사람</h2>
     <div class="card">
@@ -970,20 +984,6 @@ textarea.up-input{min-height:66px; resize:vertical}
       </a>
     </div>
     <p class="meta">알고 걷자 윤남훈 · 전남 영암군 삼호읍<br>물리치료사 · 「보행 100선」 저자</p>
-  </section>
-
-  <section id="memo">
-    <h2>연구 메모</h2>
-    <p class="subnote">아이디어가 떠오를 때 여기 적어 두세요. 모아 두면 나중에 정리해 드릴게요.</p>
-    <div class="card">
-      <div class="memo-write">
-        <textarea class="memo-input" id="memoText" rows="3" maxlength="2000" placeholder="떠오른 아이디어, 작업할 것, 연구 메모를 적어 두세요"></textarea>
-        <button class="memo-save" id="memoSave" type="button">메모 저장</button>
-      </div>
-      <ul class="memo-list" id="memoList"></ul>
-      <p class="memo-empty" id="memoEmpty">아직 적어 둔 메모가 없어요.</p>
-      <p class="memo-msg" id="memoMsg" role="status" aria-live="polite" hidden>저장했어요.</p>
-    </div>
   </section>
 
   <section id="worldgait">
