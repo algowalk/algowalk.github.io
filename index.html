@@ -1935,14 +1935,14 @@ textarea.up-input{min-height:66px; resize:vertical}
     function viewFirst(v){ return lsGet('up.' + v + '.0'); }
     function viewKind(v){ return lsGet('up.' + v + '.kind') || 'photo'; }
 
-    function drawTo(cv, sx, sy, sw, sh, dw, dh){
+    function drawTo(cv, source, sw, sh){
       var r = Math.min(1, MAXSIDE / Math.max(sw, sh));
       cv.width = Math.round(sw * r); cv.height = Math.round(sh * r);
-      cv.getContext('2d').drawImage(sx, sy, sw, sh, 0, 0, cv.width, cv.height);
+      cv.getContext('2d').drawImage(source, 0, 0, sw, sh, 0, 0, cv.width, cv.height);
       return cv.toDataURL('image/jpeg', Q);
     }
     function fromImage(img){
-      return drawTo(document.createElement('canvas'), img, 0, 0, img.naturalWidth, img.naturalHeight, 0, 0);
+      return drawTo(document.createElement('canvas'), img, img.naturalWidth, img.naturalHeight);
     }
     function readPhoto(file, cb){
       var fr = new FileReader();
@@ -1971,7 +1971,7 @@ textarea.up-input{min-height:66px; resize:vertical}
       }
       v.onseeked = function(){
         clearTimeout(guard);
-        try{ out.push(drawTo(document.createElement('canvas'), v, 0, 0, v.videoWidth, v.videoHeight, 0, 0)); }catch(e){}
+        try{ out.push(drawTo(document.createElement('canvas'), v, v.videoWidth, v.videoHeight)); }catch(e){}
         i++; step();
       };
       v.onloadedmetadata = function(){ step(); };
