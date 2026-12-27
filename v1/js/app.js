@@ -96,6 +96,89 @@
     return out;
   }
 
+  /* ================= 잘못된 보행패턴(GP) 위치 속성 — 관찰·분석(치료사) 기록 =================
+     GP는 소비자 자가입력·설문(문진)이 아니라 관찰자(치료사·분석)가 영상에서 본 기록이다.
+     GS(느낌의 언어 · 본인이 느끼는 것)와 시각적으로 구분한다(파란 계열 + 관찰자 배지). */
+  function gpItemHtml(g, hint) {
+    var side = hint && hint.side ? hint.side : null;
+    var checked = !!side;
+    var src = side ? 'ai' : '';
+    return '<div class="item-card gp-item' + (g.source === 'notion' ? '' : ' draft-card') + (checked ? ' is-on' : '') + '" data-gp-item="' + esc(g.id) + '" data-side-source="' + src + '"' + (side ? ' data-ai-side="' + esc(side) + '"' : '') + '>' +
+      '<label class="gp-check"><input type="checkbox" data-gp="' + esc(g.id) + '"' + (checked ? ' checked' : '') + '> <span class="gs-id">' + esc(g.id) + '</span> <span class="gp-name">' + esc(g.name) + '</span> <span class="chip ' + (g.source === 'notion' ? 'ok' : 'draft') + '">' + (g.source === 'notion' ? '노션 원문' : '가상 초안') + '</span></label>' +
+      '<div class="tiny">' + esc(g.category) + (g.pattern_code ? ' · 코드 ' + esc(g.pattern_code) : '') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + '</div>' +
+      '<div class="gp-side-row" role="group" aria-label="관찰 위치 선택 — 관찰자(치료사) 기록"><span class="gp-side-label">관찰 위치 <small>(치료사·분석 기록)</small></span>' +
+      SIDE_OPTS.map(function (s) { return '<button type="button" class="side-btn gp-side-btn' + (side === s ? ' on' : '') + '" data-gp-side="' + esc(g.id) + '" data-side="' + esc(s) + '" aria-pressed="' + (side === s ? 'true' : 'false') + '">' + esc(s) + '</button>'; }).join('') +
+      '<span class="gp-side-src tiny">' + (side ? (src === 'ai' ? 'AI 영상 추정' : '관찰자 선택') : '관찰자가 고르면 기록에 남습니다') + '</span></div>' +
+      (hint && hint.basis ? '<div class="gp-ai-note" data-ai-basis="' + esc(hint.basis) + '">AI 추정 근거: ' + esc(hint.basis) + ' · 관찰자가 다르면 버튼으로 고치세요</div>' : '') +
+      '<div>' + esc(g.definition || g.check_point) + '</div>' + (g.patient_explain ? '<div class="tiny">쉬운 설명: ' + esc(g.patient_explain) + '</div>' : '') + (g.check_point ? '<div class="tiny">판별 포인트: ' + esc(g.check_point) + '</div>' : '') + '</div>';
+  }
+  function updateGpSrcLabel(item, cb) {
+    if (!item) return;
+    var src = $('.gp-side-src', item); if (!src) return;
+    if (!cb || !cb.checked) src.textContent = '관찰자가 고르면 기록에 남습니다';
+    else if ($('.side-btn.on', item)) src.textContent = item.dataset.sideSource === 'ai' ? 'AI 영상 추정' : '관찰자 선택';
+    else src.textContent = '위치 미선택';
+  }
+  function bindGpContainer(root) {
+    if (!root || root._gpBound) return; root._gpBound = true;
+    root.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.side-btn[data-gp-side]') : null;
+      if (!b || !root.contains(b)) return;
+      var id = b.dataset.gpSide;
+      var item = root.querySelector('.gp-item[data-gp-item="' + id + '"]');
+      if (!item) return;
+      var wasOn = b.classList.contains('on');
+      $$('.side-btn[data-gp-side="' + id + '"]', root).forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+      var cb = $('input[data-gp="' + id + '"]', root);
+      if (!wasOn) {
+        b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+        if (cb) cb.checked = true;
+        item.classList.add('is-on');
+        item.dataset.sideSource = 'therapist';
+        var note = $('.gp-ai-note', item);
+        if (note && item.dataset.aiSide) note.textContent = 'AI 추정: ' + item.dataset.aiSide + ' (근거: ' + (note.dataset.aiBasis || '') + ') → 관찰자가 ' + b.dataset.side + '으로 고침';
+      }
+      updateGpSrcLabel(item, cb);
+    });
+    root.addEventListener('change', function (e) {
+      var cb = e.target;
+      if (!cb || !cb.matches || !cb.matches('input[data-gp]')) return;
+      var id = cb.dataset.gp;
+      var item = root.querySelector('.gp-item[data-gp-item="' + id + '"]');
+      if (item) item.classList.toggle('is-on', cb.checked);
+      if (!cb.checked) {
+        $$('.side-btn[data-gp-side="' + id + '"]', root).forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false'); });
+        if (item) item.dataset.sideSource = '';
+      }
+      updateGpSrcLabel(item, cb);
+    });
+  }
+  function collectGp(root) {
+    var out = {};
+    $$('.gp-item', root).forEach(function (item) {
+      var id = item.dataset.gpItem;
+      var cb = $('input[data-gp="' + id + '"]', item);
+      if (!cb || !cb.checked) return;
+      var sb = $('.side-btn.on', item);
+      var g = GPBYID[id] || {};
+      out[id] = {
+        checked: true, side: sb ? sb.dataset.side : null,
+        sideSource: sb ? (item.dataset.sideSource || 'therapist') : null,
+        name: g.name || '', category: g.category || '', problem_area: g.problem_area || '', savedAt: new Date().toISOString()
+      };
+    });
+    return out;
+  }
+  function gpChipsHtml(gp) {
+    var o = ENG.normalizeGpRecord(gp), ks = Object.keys(o);
+    if (!ks.length) return '';
+    return ks.map(function (id) {
+      var e = o[id], g = GPBYID[id] || {};
+      var nm = g.name || e.name || '';
+      return '<span class="chip gp-chip" data-gp-chip="' + esc(id) + '"' + (nm ? ' title="' + esc(nm) + '"' : '') + '>' + esc(id + ' · ' + (e.side || '위치 미선택')) + '</span>';
+    }).join('');
+  }
+
   /* ================= 탭 ================= */
   function switchTab(name) {
     $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
@@ -416,13 +499,12 @@
       '</div>' + plan + '</div>';
   }
 
-  function typeDetail(t) {
+  function typeDetail(t, res) {
     if (!t) return '';
+    var sc = (res && res.analysis && res.analysis.sideCompare) || null;
     var gpHtml = t.patterns.map(function (id) {
       var g = GPBYID[id]; if (!g) return '';
-      return '<div class="item-card ' + (g.source === 'notion' ? '' : 'draft-card') + '"><h4>' + esc(g.id + ' ' + g.name) + ' <span class="chip ' + (g.source === 'notion' ? 'ok' : 'draft') + '">' + (g.source === 'notion' ? '노션 원문' : '가상 초안') + '</span></h4>' +
-        '<div class="tiny">' + esc(g.category) + (g.pattern_code ? ' · 코드 ' + esc(g.pattern_code) : '') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + '</div>' +
-        '<div>' + esc(g.definition || g.check_point) + '</div>' + (g.patient_explain ? '<div class="tiny">쉬운 설명: ' + esc(g.patient_explain) + '</div>' : '') + (g.check_point ? '<div class="tiny">판별 포인트: ' + esc(g.check_point) + '</div>' : '') + '</div>';
+      return gpItemHtml(g, sc ? ENG.estimateGpSide(g, sc) : null);
     }).join('');
     var wHtml = t.principles.map(function (no) {
       var w = WBYNO[no]; if (!w) return '<span class="chip">보행 ' + no + '선</span>';
@@ -444,8 +526,10 @@
     return '<div class="card" id="detail-card"><h2>문제 부위 → 원인 가설 → 운동</h2>' +
       '<div class="area-box"><div class="tiny">문제 부위(관찰 소견)</div><div class="pa">' + esc(t.problem_area) + '</div><div class="tiny">하위 문제: ' + esc(t.sub_problem) + '</div></div>' +
       '<p class="tiny">※ “원인”은 진단이 아니라 영상에서 보인 특징으로 추정한 <b>가능한 원인</b>입니다.</p>' +
-      '<h3>관련 잘못된 보행패턴 (GP)</h3>' + gpHtml +
-      '<h3>확인할 불편감·감각 (GS — 신체감각 100선 · 느낌의 언어)</h3>' +
+      '<h3 id="gp-heading">관련 잘못된 보행패턴 (GP — 관찰의 언어 · <span class="gp-owner-badge">관찰·분석(치료사) 기록</span>)</h3>' +
+      '<p class="tiny gp-owner-note">GP는 <b>관찰자(치료사·분석자)</b>가 영상에서 본 보행패턴으로, 소비자 자가입력·설문(문진)이 아닙니다. 각 패턴을 확인 체크하고 <b>[왼쪽] [오른쪽] [양쪽]</b> 관찰 위치를 남기면 기록에 저장됩니다' + (sc ? ' — 영상에 좌우 차이가 보이면 AI가 추정한 초기값을 미리 채워 두고, 관찰자가 다르면 버튼으로 고칩니다.' : ' — 수동 체크에는 좌우 영상 지표가 없어 위치를 비워 두었으니 관찰자가 직접 고릅니다.') + '</p>' +
+      gpHtml +
+      '<h3>확인할 불편감·감각 (GS — 신체감각 100선 · 느낌의 언어 · 본인이 느끼는 것)</h3>' +
       '<p class="tiny">문항은 환자가 느끼는 순수 감각만 담았습니다. 위치는 옆의 <b>[왼쪽] [오른쪽] [양쪽]</b> 버튼으로 함께 기록하며, 해석 가설은 질문과 분리해 접어 두었습니다. 실제 감각은 직접 기록(기기에만 저장)입니다.</p>' +
       sensHtml +
       '<p class="gs-safety" id="gs-safety-result" hidden>' + esc(GS_SAFETY_NOTICE) + '</p>' +
@@ -474,8 +558,8 @@
     var tc = '<div class="card"><h2>복합 보행 유형 판정 (AGT-100)</h2>' + typeCard(res) +
       '<details><summary>근거 특징 일치·불일치 표 보기</summary>' + evidenceHtml(res) + '</details>' +
       (res.representative ? '<p class="tiny">대표 유형 조건: 판단가능 ≥ 12/20 · 일치 가중 ≥ 4 · 1·2위 차이 ≥ 2. 연구용 분류입니다. 통증의 원인·질환을 영상으로 단정하지 않습니다.</p>' : '') + '</div>';
-    root.innerHTML = conclusionHtml(res) + head + tc + (t ? typeDetail(t) : '');
-    bindGsContainer(root); updateGsSafety(root);
+    root.innerHTML = conclusionHtml(res) + head + tc + (t ? typeDetail(t, res) : '');
+    bindGsContainer(root); bindGpContainer(root); updateGsSafety(root);
     var b = $('#btn-save'); if (b) b.addEventListener('click', saveRecord);
     var p = $('#btn-print'); if (p) p.addEventListener('click', function () { window.print(); });
     var a = $('#btn-again'); if (a) a.addEventListener('click', function () { switchTab('analyze'); });
@@ -489,18 +573,21 @@
     var res = state.result; if (!res) return;
     var list = loadRecords();
     var t = res.representative ? res.representative.type : null;
+    // GP 관찰 패턴 위치(side) — 관찰·분석(치료사) 기록, 기존 기록 형식에 gp 필드로 추가(하위 호환)
+    var gp = ENG.normalizeGpRecord(collectGp($('#result-root')));
     var rec = {
       id: 'R' + Date.now(), date: new Date().toISOString(), mode: res.mode, view: res.view,
       items: Object.assign({}, state.items), converted: res.score.total.converted, raw: res.score.total.raw, max: res.score.total.max,
       judgeable: res.score.total.judgeable, agt: t ? t.id : null, agtName: t ? t.name : null,
-      top1: res.top[0] ? { id: res.top[0].id, name: res.top[0].name, similarity: res.top[0].similarity } : null
+      top1: res.top[0] ? { id: res.top[0].id, name: res.top[0].name, similarity: res.top[0].similarity } : null,
+      gp: gp
     };
     list.unshift(rec); saveRecords(list);
     // GS 체크(감각) 저장(있으면) — 위치 속성(side: 왼쪽/오른쪽/양쪽) 포함
     var gs = collectGs($('#result-root'));
     try { localStorage.setItem(GSKEY_PREFIX + rec.id, JSON.stringify(gs)); } catch (e) {}
     renderHistory();
-    toast('기록에 저장했습니다 (' + list.length + '개)' + (Object.keys(gs).length ? ' · 감각 ' + Object.keys(gs).length + '개' : ''));
+    toast('기록에 저장했습니다 (' + list.length + '개)' + (Object.keys(gp).length ? ' · GP 관찰 ' + Object.keys(gp).length + '개' : '') + (Object.keys(gs).length ? ' · 감각 ' + Object.keys(gs).length + '개' : ''));
   }
   /* ---- 운동 후 소감·변화 → 다음 단계 해결책 (④) ---- */
   function loadFeedback() { try { var o = JSON.parse(localStorage.getItem(FBKEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
@@ -579,6 +666,11 @@
     var fb = loadFeedback()[r.id]; if (!fb) return '';
     var label = ENG.fbChangeLabel(fb.change) || '변화 미입력';
     return '<br><span class="tiny">소감: <b>' + esc(label) + '</b>' + ((fb.tags && fb.tags.length) ? ' · ' + esc(fb.tags.join(', ')) : '') + (fb.memo ? ' · "' + esc(fb.memo) + '"' : '') + '</span>';
+  }
+  function gpSummaryHtml(r) {
+    var chips = gpChipsHtml(r && r.gp);
+    if (!chips) return '';
+    return '<br><span class="tiny gp-obs-line"><b>관찰 기록(GP 위치)</b> <span class="gp-owner-badge">치료사·분석 기록</span> ' + chips + '</span>';
   }
 
   /* ---- 신체감각 기록(④) — 위치 속성(side)과 함께 localStorage 저장 ---- */
@@ -671,7 +763,7 @@
     var root = $('#history-list');
     if (!list.length) { root.innerHTML = '<p class="tiny">저장된 기록이 없습니다.</p>'; return; }
     root.innerHTML = list.map(function (r) {
-      return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt || '판정 보류') + ' ' + esc(r.agtName || '') + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(r.view) + ' · 판단 ' + r.judgeable + '/20</span>' + fbSummaryHtml(r) + '</div>' +
+      return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt || '판정 보류') + ' ' + esc(r.agtName || '') + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(r.view) + ' · 판단 ' + r.judgeable + '/20</span>' + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
         '<button class="btn small danger" data-del="' + r.id + '">삭제</button></div>';
     }).join('');
     $$('#history-list [data-del]').forEach(function (b) {
@@ -719,7 +811,10 @@
       '<div class="pa">' + (A.converted === null ? '보류' : fmtScore(A.converted) + '점') + ' → ' + (B.converted === null ? '보류' : fmtScore(B.converted) + '점') +
       (dTotal === null ? '' : ' <span class="' + (dTotal > 0 ? 'delta-up' : (dTotal < 0 ? 'delta-down' : 'delta-same')) + '">(' + (dTotal > 0 ? '+' : '') + fmtScore(dTotal) + ')</span>') + '</div>' +
       '<div class="tiny">유형 A: ' + esc(A.agt || '보류') + ' ' + esc(A.agtName || '') + ' → B: ' + esc(B.agt || '보류') + ' ' + esc(B.agtName || '') + '</div>' +
-      '<div class="tiny">판단 항목 A ' + A.judgeable + '/20 → B ' + B.judgeable + '/20</div></div>' +
+      '<div class="tiny">판단 항목 A ' + A.judgeable + '/20 → B ' + B.judgeable + '/20</div>' +
+      '<div class="gp-cmp"><b>관찰 기록 — GP 패턴 위치(side)</b> <span class="gp-owner-badge">치료사·분석 기록</span>' +
+      '<div class="tiny">A ' + (gpChipsHtml(A.gp) || 'GP 위치 기록 없음') + '</div>' +
+      '<div class="tiny">B ' + (gpChipsHtml(B.gp) || 'GP 위치 기록 없음') + '</div></div></div>' +
       '<p><b>좋아진 항목</b> (' + improved.length + '): ' + (improved.length ? improved.map(function (r) { return '<span class="chip ok">' + esc(r.it.code + ' ' + r.it.name) + ' +' + r.d + '</span>'; }).join('') : '없음') + '</p>' +
       '<p><b>그대로인 항목</b> (' + same.length + '): ' + (same.length ? same.map(function (r) { return '<span class="chip">' + esc(r.it.code + ' ' + r.it.name) + '</span>'; }).join('') : '없음') + '</p>' +
       '<p><b>나빠진 항목</b> (' + worse.length + '): ' + (worse.length ? worse.map(function (r) { return '<span class="chip bad">' + esc(r.it.code + ' ' + r.it.name) + ' ' + r.d + '</span>'; }).join('') : '없음') + '</p>' +
@@ -739,8 +834,10 @@
   function renderDataList(kind) {
     var root = $('#data-list'); var h = '';
     if (kind === 'gp') {
-      h = '<p class="tiny">GP-001~080: 노션 원문 74 + 빈 행 35~40 초안 6 · GP-081~100: 노션 원문 없음(초안 20)</p>' +
-        GP.patterns.map(function (g) { return '<div class="item-card ' + (g.source === 'notion' ? '' : 'draft-card') + '"><h4>' + esc(g.id + ' ' + g.name) + ' <span class="chip ' + (g.source === 'notion' ? 'ok' : 'draft') + '">' + (g.source === 'notion' ? '노션 원문' : '가상 초안') + '</span></h4><div class="tiny">' + esc(g.problem_area) + ' · ' + esc(g.category) + (g.pattern_code ? ' · ' + esc(g.pattern_code) : '') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + '</div><div>' + esc(g.definition) + '</div></div>'; }).join('');
+      h = '<p class="tiny"><span class="gp-owner-badge">관찰·분석(치료사) 기록</span> 위치 속성 <b>side: ' + esc((GP.side_options || SIDE_OPTS).join(' / ')) + '</b> — GP의 위치는 소비자 자가입력·설문(문진)이 아니라 관찰자(치료사·분석)가 영상에서 본 기록입니다(문장에는 왼쪽/오른쪽을 쓰지 않음).</p>' +
+        (GP.side_note ? '<p class="tiny">' + esc(GP.side_note) + '</p>' : '') +
+        '<p class="tiny">GP-001~080: 노션 원문 74 + 빈 행 35~40 초안 6 · GP-081~100: 노션 원문 없음(초안 20)</p>' +
+        GP.patterns.map(function (g) { return '<div class="item-card gp-item ' + (g.source === 'notion' ? '' : 'draft-card') + '"><h4>' + esc(g.id + ' ' + g.name) + ' <span class="chip ' + (g.source === 'notion' ? 'ok' : 'draft') + '">' + (g.source === 'notion' ? '노션 원문' : '가상 초안') + '</span></h4><div class="tiny">' + esc(g.problem_area) + ' · ' + esc(g.category) + (g.pattern_code ? ' · ' + esc(g.pattern_code) : '') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + ' · <span class="gp-side-meta">위치 속성 side: ' + esc(((g.side_attribute && g.side_attribute.options) || SIDE_OPTS).join('/')) + '</span></div><div>' + esc(g.definition) + '</div></div>'; }).join('');
     } else if (kind === 'gs') {
       h = gsDataHtml();
     } else if (kind === 'ex') {
@@ -823,8 +920,9 @@
   buildScenarioButtons();
   bindGsContainer($('#result-root'));
   bindGsContainer($('#gs-card'));
+  bindGpContainer($('#result-root'));
   var tl = $('#three-langs'); if (tl) tl.dataset.sentence = THREE_LANGS_SENTENCE;
   renderHistory();
   renderDataList('gp');
-  window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, gsCatName: gsCatName, isSafetyQ: isSafetyQ };
+  window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, gsCatName: gsCatName, isSafetyQ: isSafetyQ, collectGp: collectGp, typeDetail: typeDetail, gpItemHtml: gpItemHtml };
 })();

@@ -332,6 +332,27 @@
     res.metrics.trunkRhythmAmpDeg = Math.round(trAmp * 10) / 10;
     setItem('A4', levelScore(trAmp, [3, 5, 7, 10], true), '몸통 각도 흔들림 ' + res.metrics.trunkRhythmAmpDeg + '°', res.metrics.trunkRhythmAmpDeg);
 
+    // 좌우 비교 지표(부호 있는 왼쪽/오른쪽 값) — GP(관찰 패턴) 위치 속성(side)의 초기 추정 근거.
+    // 관찰자(치료사)가 언제든 다른 버튼으로 고칠 수 있는 참고값이다(진단 아님).
+    function sideAvg(per, fn) { return mean(per.map(fn)); }
+    function r1x(v) { return Math.round(v * 10) / 10; }
+    function wristRelRange(side) {
+      var xs = series.map(function (f) { return f.legs[side].wrist.x - f.legs[side].shoulder.x; });
+      return Math.max.apply(null, xs) - Math.min.apply(null, xs);
+    }
+    res.sideCompare = {
+      heelPitch: { L: r1x(sideAvg(perL, function (p) { return p.pitchContact; })), R: r1x(sideAvg(perR, function (p) { return p.pitchContact; })) },
+      footRoll: { L: r1x(sideAvg(perL, function (p) { return Math.abs(p.pitchContact) + Math.abs(p.pitchToeOff); })), R: r1x(sideAvg(perR, function (p) { return Math.abs(p.pitchContact) + Math.abs(p.pitchToeOff); })) },
+      toeOffPitch: { L: r1x(-sideAvg(perL, function (p) { return p.pitchToeOff; })), R: r1x(-sideAvg(perR, function (p) { return p.pitchToeOff; })) },
+      kneeLoad: { L: r1x(kl), R: r1x(kr) },
+      kneeHyperExt: { L: r1x(Math.max(0, -Math.min.apply(null, perL.map(function (p) { return p.extMin; })))), R: r1x(Math.max(0, -Math.min.apply(null, perR.map(function (p) { return p.extMin; })))) },
+      hipContact: { L: r1x(sideAvg(perL, function (p) { return p.hipContact; })), R: r1x(sideAvg(perR, function (p) { return p.hipContact; })) },
+      hipAccept: { L: r1x(sideAvg(perL, function (p) { return p.hipAccept; })), R: r1x(sideAvg(perR, function (p) { return p.hipAccept; })) },
+      hipExtension: { L: r1x(-sideAvg(perL, function (p) { return p.hipMin; })), R: r1x(-sideAvg(perR, function (p) { return p.hipMin; })) },
+      stanceLen: { L: r1x(stL), R: r1x(stR) },
+      armSwing: { L: Math.round(wristRelRange('L') * 1000) / 1000, R: Math.round(wristRelRange('R') * 1000) / 1000 }
+    };
+
     res.contacts = allC.length;
     res.cadence = Math.round(60 / ((allC[allC.length - 1].i - allC[0].i) / Math.max(1, allC.length - 1) / fps));
     return res;
