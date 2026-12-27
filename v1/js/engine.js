@@ -388,10 +388,94 @@
     };
   }
 
+  /* ===== 잘못된 보행패턴(GP) 위치 속성(side: 왼쪽/오른쪽/양쪽) — 관찰·분석(치료사) 기록 ===== */
+  var SIDE_OPTIONS = ['왼쪽', '오른쪽', '양쪽'];
+  // 채점 항목 코드 → 영상 좌우 비교 지표(analysis.sideCompare) 대응표
+  var SIDE_METRIC = {
+    F1: { key: 'heelPitch', label: '접지 때 뒤꿈치 들림', unit: '°', worse: 'low', absMin: 3, relMin: 0.25 },
+    F3: { key: 'footRoll', label: '발바닥 압력 전환 폭', unit: '°', worse: 'low', relMin: 0.2 },
+    F4: { key: 'toeOffPitch', label: '토오프 발끝 아래 방향', unit: '°', worse: 'low', absMin: 3, relMin: 0.2 },
+    K1: { key: 'kneeLoad', label: '초기 지지 무릎 굽힘', unit: '°', worse: 'range', lo: 8, hi: 20, absMin: 3 },
+    K4: { key: 'kneeHyperExt', label: '무릎 과신전', unit: '°', worse: 'high', absMin: 2 },
+    H1: { key: 'hipContact', label: '접지 때 고관절 굽힘', unit: '°', worse: 'low', absMin: 3 },
+    H2: { key: 'hipAccept', label: '초기 지지 고관절 굽힘', unit: '°', worse: 'low', absMin: 2 },
+    H3: { key: 'hipExtension', label: '지지기 후반 고관절 신전', unit: '°', worse: 'low', absMin: 3 },
+    H4: { key: 'stanceLen', label: '지지 시간', unit: '프레임', bilateral: true, relMin: 0.1 },
+    K3: { key: 'kneeLoad', label: '무릎 굽힘 좌우 차이', unit: '°', bilateral: true, relMin: 0.2 },
+    A3: { key: 'armSwing', label: '팔 흔들기 진폭', unit: '', worse: 'low', relMin: 0.2 }
+  };
+  function sideValTxt(v, unit) { return unit ? (Math.round(v * 10) / 10) + unit : String(Math.round(v * 1000) / 1000); }
+  function normSide(v) { return SIDE_OPTIONS.indexOf(v) >= 0 ? v : null; }
+
+  /** 영상 분석의 좌우 비교 지표(sideCompare)에서 GP 패턴 위치(side) 초기값을 추정한다.
+   *  근거가 약하면 null(비워 둠). 관찰자(치료사)가 언제든 다른 버튼으로 고친다. */
+  function estimateGpSide(pattern, sideCompare) {
+    if (!pattern || !sideCompare) return null;
+    var name = String(pattern.name || '');
+    var items = pattern.score_items || [];
+    var bilateralName = /좌우|차이|비대칭/.test(name);
+    for (var i = 0; i < items.length; i++) {
+      var code = items[i], spec = SIDE_METRIC[code];
+      if (!spec) continue;
+      var m = sideCompare[spec.key];
+      if (!m || typeof m.L !== 'number' || typeof m.R !== 'number') continue;
+      var mx = Math.max(Math.abs(m.L), Math.abs(m.R), 1e-6);
+      var rel = Math.abs(m.L - m.R) / mx, diff = Math.abs(m.L - m.R);
+      var base = '영상 좌우 비교 — ' + spec.label + ': 왼쪽 ' + sideValTxt(m.L, spec.unit) + ' · 오른쪽 ' + sideValTxt(m.R, spec.unit);
+      if (spec.bilateral || bilateralName) {
+        var relMin = spec.relMin || 0.15;
+        if (rel >= relMin || (spec.absMin != null && diff >= spec.absMin)) {
+          return { side: '양쪽', metric: code, basis: base + ' (차이 ' + Math.round(rel * 100) + '%)' };
+        }
+        continue;
+      }
+      if (spec.worse === 'range') {
+        var devL = m.L < spec.lo ? spec.lo - m.L : (m.L > spec.hi ? m.L - spec.hi : 0);
+        var devR = m.R < spec.lo ? spec.lo - m.R : (m.R > spec.hi ? m.R - spec.hi : 0);
+        if (Math.max(devL, devR) < spec.absMin || Math.abs(devL - devR) < 1.5) continue;
+        return { side: devL > devR ? '왼쪽' : '오른쪽', metric: code, basis: base + ' (정상 ' + spec.lo + '~' + spec.hi + spec.unit + ' 벗어난 쪽)' };
+      }
+      if (!((spec.absMin != null && diff >= spec.absMin) || (spec.relMin != null && rel >= spec.relMin))) continue;
+      var lowWorse = spec.worse === 'low';
+      return { side: (lowWorse ? (m.L < m.R) : (m.L > m.R)) ? '왼쪽' : '오른쪽', metric: code, basis: base };
+    }
+    // 이름 기반 보완: 한쪽 팔 흔들기만 소실(GP-081) — score_items(A4)엔 좌우 지표가 없지만 팔 흔들기 진폭 좌우 차이로 추정
+    if (/한쪽\s*팔|팔\s*흔들기만\s*소실/.test(name) && sideCompare.armSwing) {
+      var a = sideCompare.armSwing;
+      if (typeof a.L === 'number' && typeof a.R === 'number') {
+        var amx = Math.max(Math.abs(a.L), Math.abs(a.R), 1e-6), arel = Math.abs(a.L - a.R) / amx;
+        if (arel >= 0.2) return { side: a.L < a.R ? '왼쪽' : '오른쪽', metric: 'A3', basis: '영상 좌우 비교 — 팔 흔들기 진폭: 왼쪽 ' + sideValTxt(a.L, '') + ' · 오른쪽 ' + sideValTxt(a.R, '') + ' (작은 쪽)' };
+      }
+    }
+    return null;
+  }
+
+  /** 기록(saveRecord)의 gp 필드 → 검증·정규화. 기존 기록(gp 필드 없음)은 빈 객체(하위 호환). */
+  function normalizeGpRecord(gp) {
+    var out = {};
+    if (!gp || typeof gp !== 'object') return out;
+    Object.keys(gp).forEach(function (id) {
+      var v = gp[id];
+      if (!v || typeof v !== 'object' || v.checked === false) return;
+      var e = { checked: true, side: normSide(v.side) };
+      if (v.name) e.name = String(v.name);
+      if (v.sideSource) e.sideSource = String(v.sideSource);
+      out[id] = e;
+    });
+    return out;
+  }
+  /** 기록·비교 표시용 한 줄(예: "GP-001 왼쪽 · GP-009 양쪽"). 없으면 빈 문자열. */
+  function gpSideLine(gp) {
+    var o = normalizeGpRecord(gp), ks = Object.keys(o);
+    return ks.map(function (id) { return id + ' ' + (o[id].side || '위치 미선택'); }).join(' · ');
+  }
+
   global.AGEngine = {
     round1: round1, itemList: itemList, domainOf: domainOf, score: score, evalType: evalType,
     judge: judge, validateTypes: validateTypes,
     conclusionReasons: conclusionReasons, nextStep: nextStep,
-    FB_CHANGES: FB_CHANGES, FB_TAGS: FB_TAGS, fbChangeLabel: fbChangeLabel, DOMAIN_PRINCIPLES: DOMAIN_PRINCIPLES
+    FB_CHANGES: FB_CHANGES, FB_TAGS: FB_TAGS, fbChangeLabel: fbChangeLabel, DOMAIN_PRINCIPLES: DOMAIN_PRINCIPLES,
+    SIDE_OPTIONS: SIDE_OPTIONS, SIDE_METRIC: SIDE_METRIC, estimateGpSide: estimateGpSide,
+    normalizeGpRecord: normalizeGpRecord, gpSideLine: gpSideLine
   };
 })(typeof window !== 'undefined' ? window : globalThis);

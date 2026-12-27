@@ -103,8 +103,9 @@
     <div id="compare-root"></div>
   </div>
   <div class="card" id="gs-card">
-    <h2>신체감각 기록 — 느낌의 언어 (GS-100)</h2>
+    <h2>신체감각 기록 — 느낌의 언어 · 본인이 느끼는 것 (GS-100)</h2>
     <p class="tiny">기록을 고르면 그 기록의 복합 유형(AGT)에 연결된 <b>신체감각 질문(10개 분류 중 관련 문항)</b>이 나옵니다. 느낌을 체크하고 <b>위치 속성</b>(왼쪽·오른쪽·양쪽)을 고르면 함께 저장됩니다(이 기기에만). 문장은 순수 감각이고, 해석 가설은 따로 분리해 둡니다.</p>
+    <p class="tiny"><span class="gp-owner-badge">관찰·분석(치료사) 기록</span> GP 패턴의 관찰 위치(왼쪽·오른쪽·양쪽)는 소비자 자가입력·문진이 아니라 관찰자가 영상에서 본 기록입니다 — ③ 결과의 GP 카드에서 고르고, 저장하면 아래 저장된 기록·비교에 함께 표시됩니다.</p>
     <div class="row">
       <label>감각을 기록할 기록 <select id="gs-record"></select></label>
     </div>
@@ -149,6 +150,16 @@
 <section id="tab-data" class="tab">
   <div class="card">
     <h2>5. 자료 100선 (원문·초안 구분)</h2>
+    <div class="abbr-legend" id="abbr-legend" aria-label="줄임말 풀이">
+      <div class="abbr-title">줄임말 풀이 — 화면에 쓰는 약어를 여기에서 한 번만 풀어 쓸니다</div>
+      <ul>
+        <li><b>GS — Gait Sensory(게이트 센서리)</b>: 보행에서 본인이 느끼는 감각(느낌의 언어)을 100선으로 정리한 것 (GS-001~100)</li>
+        <li><b>GP — 잘못된 보행패턴(Gait Pattern)</b>: 영상에서 관찰자(치료사·분석)가 본 잘못된 보행패턴 100선 (GP-001~100 · 관찰의 언어)</li>
+        <li><b>EX — 운동 100선(Exercise)</b>: 보행 문제를 고치는 해결 운동 100개 (EX-001~100)</li>
+        <li><b>AGT — 알고 걷자 분석 결론 100선</b>: 20항목 점수를 묶어 판정하는 복합 보행 유형 100개 (AGT-001~100)</li>
+        <li><b>COP — 압력중심(Center of Pressure)</b>: 발바닥에 실리는 압력의 중심점 — 이 프로그램은 측정하지 않고 참고 안내만 합니다</li>
+      </ul>
+    </div>
     <div class="row" id="data-buttons">
       <button class="btn" data-list="gp">잘못된 보행패턴 100 (GP)</button>
       <button class="btn" data-list="gs">신체감각 100선 (GS · 10분류)</button>
