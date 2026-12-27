@@ -541,6 +541,13 @@ svg.glyph{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stro
 .an-open{background:var(--deep); color:var(--on-deep); border-radius:16px; padding:16px 18px 17px; margin-bottom:10px}
 .an-open .k{margin:0; font-size:13px; font-weight:700; letter-spacing:.16em; color:var(--on-deep-quiet)}
 .an-open .t{margin:8px 0 0; font-family:Hahmlet, serif; font-size:20px; line-height:1.45; text-wrap:balance}
+/* ---------- 통합 보행분석 v1 입구 ---------- */
+.v1-card{display:flex; flex-direction:column; gap:5px; text-decoration:none; color:var(--text); border:1.5px solid var(--key)}
+.v1-card .v1-k{margin:0; font-size:12px; font-weight:700; letter-spacing:.14em; color:var(--green)}
+.v1-card .v1-t{margin:0; font-size:16px; font-weight:700; line-height:1.45; text-wrap:balance}
+.v1-card .v1-note{margin:0; font-size:12.5px; color:var(--quiet); line-height:1.55}
+.v1-card .v1-go{display:flex; align-items:center; justify-content:center; margin-top:8px; min-height:46px; border-radius:14px; background:var(--key); color:var(--on-key); font-size:14.5px; font-weight:700}
+.v1-card:active{transform:scale(.99)}
 .up-guide{margin:8px 0 0; font-size:13px; color:var(--quiet); line-height:1.55}
 .up-slots{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px}
 .up-slot{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
@@ -658,6 +665,13 @@ textarea.up-input{min-height:66px; resize:vertical}
         <p class="k">무료 보행 분석실</p>
         <p class="t">걷는 모습을 찍어 올리시면 무료로 보행을 분석해 드리고, 운동 방법을 알려드립니다.</p>
       </div>
+
+      <a class="an-card v1-card" id="v1Card" href="v1/">
+        <p class="v1-k">통합 보행분석 v1 · 시험판</p>
+        <p class="v1-t">영상 10초로 보행점수 100 → 결론 100선 → 해결 운동·드릴·큐</p>
+        <p class="v1-note">잘못된 보행패턴 100선 · 신체감각 100선 · 운동 100선 · 기록·비교까지 한 곳에서. 영상은 이 기기 안에서만 분석합니다.</p>
+        <span class="v1-go">통합 보행분석 v1 열기 →</span>
+      </a>
 
       <div class="an-card" id="upCard">
         <h2 class="an-head">무료 보행 분석 맡기기</h2>
