@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알고걷자 통합 보행분석 v1 — 보행점수 100 · 100패턴 판정</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">알고걷자 윤남훈의 보행 연구소</div>
+  <h1>통합 보행분석 <span class="badge">v1 시험판</span></h1>
+  <p class="sub">옆모습 10초 영상 → <b>알고 걷자 보행점수 100</b> → <b>알고 걷자 분석 결론 100선</b>(AGT) 중 어떤 형태인지 + 보행적 이유 → 해결 운동·드릴·핵심 큐 → 운동 후 재영상 → 소감·변화 → 다음 단계 해결책</p>
+  <p class="notice">비의료기기 · 참고용 분석 · 진단이 아닙니다. 영상은 이 브라우저 안에서만 처리되며 서버로 보내지 않습니다.</p>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="analyze" class="on">① 영상 분석</button>
+  <button data-tab="manual">② 수동 체크</button>
+  <button data-tab="result">③ 결과</button>
+  <button data-tab="history">④ 기록·비교</button>
+  <button data-tab="data">⑤ 자료(100선)</button>
+</nav>
+
+<main>
+<!-- 세 언어 연결 핵심 문장 -->
+<p class="three-langs" id="three-langs">보행 100선은 움직임의 원리이고, 잘못된 보행패턴 100선은 관찰의 언어이며, 신체감각 100선은 느낌의 언어이다.</p>
+<!-- ============ ① 영상 분석 ============ -->
+<section id="tab-analyze" class="tab on">
+  <div class="card">
+    <h2>1. 영상으로 분석하기</h2>
+    <div class="row">
+      <label>촬영 방향
+        <select id="view-select">
+          <option value="side" selected>옆모습 (15항목 판단)</option>
+          <option value="rear">뒷모습 (15항목 판단)</option>
+          <option value="front">정면 (15항목 판단)</option>
+        </select>
+      </label>
+    </div>
+    <p class="tiny">촬영 팁: 카메라 높이 80~100cm · 2~3m · 전신(머리끝~발끝) · 5~10걸음 · 카메라 고정 · 수평. 영상은 <b>기기 안에서만</b> 분석됩니다.</p>
+    <div class="row">
+      <input type="file" id="video-file" accept="video/*">
+    </div>
+    <div class="row">
+      <button id="btn-analyze-video" class="btn primary">영상 분석 시작</button>
+      <button id="btn-demo-synth" class="btn">합성 샘플로 시험 분석</button>
+    </div>
+    <div id="video-progress" class="progress" hidden><div class="bar" id="video-bar"></div><span id="video-msg"></span></div>
+    <video id="video-preview" class="preview" playsinline muted hidden></video>
+    <canvas id="pose-canvas" class="preview" hidden></canvas>
+    <p class="tiny" id="model-status">자세 추정 모델(MediaPipe Pose Landmarker, 자체 호스팅)은 로컬 서버(http)나 HTTPS에서 실행됩니다. 파일을 바로 열었거나 모델 로드가 실패하면 <b>② 수동 체크</b>로 같은 점수·판정을 계산할 수 있습니다.</p>
+  </div>
+  <div class="card">
+    <h2>사진 1장 (정적 자세, 보조)</h2>
+    <p class="tiny">사진은 정적인 자세만 참고로 봅니다. <b>보행점수 100은 영상이 필요합니다.</b></p>
+    <input type="file" id="photo-file" accept="image/*">
+    <div id="photo-note" class="tiny"></div>
+  </div>
+</section>
+
+<!-- ============ ② 수동 체크 ============ -->
+<section id="tab-manual" class="tab">
+  <div class="card">
+    <h2>2. 눈으로 본 대로 체크 (20항목 · 「알고 걷자 보행점수 100」 원문 기준)</h2>
+    <p class="tiny">각 항목 5점(매우 양호)~1점(심한 문제), <b>0 = 판단 불가</b>(감점 아님 · 환산에서 제외). 한 촬영 방향에서는 15항목이 판단 가능합니다.</p>
+    <div class="row">
+      <label>촬영 방향
+        <select id="manual-view">
+          <option value="side">옆모습</option>
+          <option value="rear">뒷모습</option>
+          <option value="front">정면</option>
+          <option value="all">방향 제한 없음(20항목 모두)</option>
+        </select>
+      </label>
+      <button class="btn" id="btn-manual-reset">초기화(모두 0)</button>
+    </div>
+    <div id="manual-form"></div>
+    <div class="row">
+      <button id="btn-manual-run" class="btn primary">이 체크로 점수·유형 보기</button>
+    </div>
+    <h3>시나리오 프리셋(검증용)</h3>
+    <div class="row" id="scenario-buttons"></div>
+  </div>
+</section>
+
+<!-- ============ ③ 결과 ============ -->
+<section id="tab-result" class="tab">
+  <div id="result-root"><div class="card"><p class="tiny">아직 분석 결과가 없습니다. ① 영상 분석 또는 ② 수동 체크를 먼저 실행해 주세요.</p></div></div>
+</section>
+
+<!-- ============ ④ 기록·비교 ============ -->
+<section id="tab-history" class="tab">
+  <div class="card">
+    <h2>4. 기록·비교 (이 기기에만 저장)</h2>
+    <p class="tiny">운동 후 다시 찍어 두 기록을 고르면 <b>점수 변화 · 바뀐 유형 · 좋아진 항목 / 그대로인 항목</b>을 보여 줍니다.</p>
+    <div class="row">
+      <label>이전 기록 A <select id="cmp-a"></select></label>
+      <label>나중 기록 B <select id="cmp-b"></select></label>
+      <button class="btn primary" id="btn-compare">비교하기</button>
+    </div>
+    <div id="compare-root"></div>
+  </div>
+  <div class="card" id="gs-card">
+    <h2>신체감각 기록 — 느낌의 언어 (GS-100)</h2>
+    <p class="tiny">기록을 고르면 그 기록의 복합 유형(AGT)에 연결된 <b>신체감각 질문(10개 분류 중 관련 문항)</b>이 나옵니다. 느낌을 체크하고 <b>위치 속성</b>(왼쪽·오른쪽·양쪽)을 고르면 함께 저장됩니다(이 기기에만). 문장은 순수 감각이고, 해석 가설은 따로 분리해 둡니다.</p>
+    <div class="row">
+      <label>감각을 기록할 기록 <select id="gs-record"></select></label>
+    </div>
+    <div id="gs-history-root"></div>
+    <p class="gs-safety" id="gs-safety-history" hidden>통증·저림·감각 저하가 계속되거나 심해지면 진료·전문의 상담을 권해 드립니다.</p>
+    <div class="row">
+      <button class="btn primary" id="btn-gs-save">감각 기록 저장(이 기기에만)</button>
+    </div>
+    <div id="gs-saved-list"></div>
+  </div>
+  <div class="card" id="feedback-card">
+    <h2>5. 운동 후 소감 · 변화 남기기 → 다음 단계 해결책</h2>
+    <p class="tiny">운동하고 <b>다시 찍은 기록</b>에 오늘의 느낌을 붙이면, <b>재촬영 점수 변화 + 소감 + 느낌 태그</b>를 조합해 다음에 할 <b>한 단계 앞선 해결책</b>을 만들어 줍니다. 소감도 이 기기에만 저장됩니다.</p>
+    <div class="row">
+      <label>운동 후 재촬영 기록 <select id="fb-record"></select></label>
+    </div>
+    <div class="fb-block">
+      <div class="fb-title">1) 운동 후 변화</div>
+      <div class="row fb-opts" id="fb-change-buttons"></div>
+    </div>
+    <div class="fb-block">
+      <div class="fb-title">2) 느낌 태그 (여러 개 선택 가능)</div>
+      <div class="row fb-opts" id="fb-tag-buttons"></div>
+    </div>
+    <div class="fb-block">
+      <div class="fb-title">3) 자유 소감 한 줄</div>
+      <input type="text" id="fb-memo" class="fb-memo" maxlength="120" placeholder="예: 오른쪽 앞꿈치에 힘 주니 가벼워졌어요">
+    </div>
+    <div class="row">
+      <button class="btn primary" id="btn-fb-save">소감 저장하고 다음 단계 해결책 보기</button>
+    </div>
+    <div id="nextstep-root"></div>
+  </div>
+  <div class="card">
+    <h2>저장된 기록</h2>
+    <div id="history-list"></div>
+    <button class="btn danger" id="btn-clear-history">기록 모두 지우기</button>
+  </div>
+</section>
+
+<!-- ============ ⑤ 자료 ============ -->
+<section id="tab-data" class="tab">
+  <div class="card">
+    <h2>5. 자료 100선 (원문·초안 구분)</h2>
+    <div class="row" id="data-buttons">
+      <button class="btn" data-list="gp">잘못된 보행패턴 100 (GP)</button>
+      <button class="btn" data-list="gs">신체감각 100선 (GS · 10분류)</button>
+      <button class="btn" data-list="ex">운동 100선 (EX)</button>
+      <button class="btn" data-list="agt">복합 유형 100 (AGT)</button>
+      <button class="btn" data-list="w100">보행 100선 (원본)</button>
+    </div>
+    <div id="data-list"></div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <p>알고 걷자 · 톡 스르륵 딱 · 한 걸음이 치료다.</p>
+  <p class="tiny">이 프로그램은 비의료기기 기반의 참고용 분석 신호를 제공하며 의학적 진단이 아닙니다. 압력·COP·지면반력·근력은 측정하지 않았습니다. 통증·저림·감각 저하가 계속되거나 심해지면 진료·전문의 상담을 권합니다.</p>
+</footer>
+
+<script src="data/ag_scoring.js"></script>
+<script src="data/ag_gp.js"></script>
+<script src="data/ag_gs.js"></script>
+<script src="data/ag_ex.js"></script>
+<script src="data/ag_agt.js"></script>
+<script src="data/ag_notion.js"></script>
+<script src="data/walk100.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/features.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
