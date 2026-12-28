@@ -39,9 +39,18 @@
         </select>
       </label>
     </div>
+    <div class="cam-side-wrap" id="cam-side-wrap" hidden>
+      <div class="cam-side-title"><label id="cam-side-label">어느 쪽에서 찍으셨나요?</label></div>
+      <div class="row cam-side-btns" id="cam-side-buttons" role="group" aria-labelledby="cam-side-label">
+        <button type="button" class="btn small cam-side-btn" data-cam="left" aria-pressed="false">걷는 분의 왼쪽에서 찍음</button>
+        <button type="button" class="btn small cam-side-btn" data-cam="right" aria-pressed="false">걷는 분의 오른쪽에서 찍음</button>
+        <button type="button" class="btn small cam-side-btn on" data-cam="unknown" aria-pressed="true">모르겠음(영상에서 추정)</button>
+      </div>
+      <p class="tiny">카메라 기준이 아니라 <b>걷는 분 기준</b>입니다 — 그분의 왼쪽 옆에서 찍었으면 '왼쪽'입니다. <b>옆모습일 때만</b> 고릅니다(뒷모습·정면은 해당 없음).</p>
+    </div>
     <p class="view-guide" id="view-guide">⚠ <b>촬영 방향을 영상과 꼭 맞춰 주세요.</b> 기본값은 <b>옆모습</b>입니다. <b>뒷모습 영상</b>을 옆모습 그대로 분석하면 옆모습 전용 각도(발 각도·고관절 굽힘 등)가 잘못 계산되어 걸음(접지)을 찾지 못하거나 점수가 틀어집니다. <b>뒷모습 영상이면 반드시 [뒷모습]</b>을 고르세요.</p>
     <p class="tiny" id="view-hint"></p>
-    <p class="tiny">촬영 팁: 카메라 높이 80~100cm · 2~3m · 전신(머리끝~발끝) · 5~10걸음 · 카메라 고정 · 수평. 영상은 <b>기기 안에서만</b> 분석됩니다.</p>
+    <p class="tiny">촬영 팁: 카메라 높이 80~100cm · 2~3m · 전신(머리끝~발끝) · 5~10걸음 · 카메라 고정 · 수평. <b>옆모습은 대상자의 왼쪽·오른쪽 중 한쪽에서 고정해 찍으면 좌우 비교가 정확해집니다.</b> 영상은 <b>기기 안에서만</b> 분석됩니다.</p>
     <div class="row">
       <input type="file" id="video-file" accept="video/*">
     </div>

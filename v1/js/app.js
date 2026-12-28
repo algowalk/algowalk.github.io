@@ -37,7 +37,46 @@
   var VIEW_LABEL = { side: '옆모습', rear: '뒷모습', front: '정면', combined: '통합', all: '방향 제한 없음' };
   function viewLabel(v) { return VIEW_LABEL[v] || v || '방향 미지정'; }
 
-  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null };
+  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown' };
+
+  /* ================= 촬영 좌우(걷는 분 기준) 선택 — 옆모습(과 통합)에서만 보인다 ================= */
+  function currentViewSel() { return ($('#view-select') && $('#view-select').value) || 'side'; }
+  function camSideShownFor(view) { return view === 'side' || view === 'combined'; }
+  function currentCameraSide() { if (!camSideShownFor(currentViewSel())) return null; var c = state.camSideChoice; return (c === 'left' || c === 'right') ? c : null; }
+  function updateCamSideUI() {
+    var v = currentViewSel(), wrap = $('#cam-side-wrap');
+    var show = camSideShownFor(v);
+    if (wrap) wrap.hidden = !show;
+    var cur = show ? (state.camSideChoice || 'unknown') : null;
+    $$('#cam-side-buttons .cam-side-btn').forEach(function (b) {
+      var on = cur !== null && b.dataset.cam === cur;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  $$('#cam-side-buttons .cam-side-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.camSideChoice = b.dataset.cam; // 'left' | 'right' | 'unknown' — 방향을 바꿨다 돌아와도 남는다
+      try { localStorage.setItem('agv1.camSideChoice', state.camSideChoice); } catch (e) {}
+      updateCamSideUI();
+    });
+  });
+  try { var csc = localStorage.getItem('agv1.camSideChoice'); if (csc === 'left' || csc === 'right' || csc === 'unknown') state.camSideChoice = csc; } catch (e) {}
+  function cameraSideInfo(res) {
+    var view = res && res.view, an = res && res.analysis;
+    if (!view || !camSideShownFor(view)) return { label: '해당 없음', cls: 'na', code: 'na' };
+    if (view === 'combined') {
+      var csc2 = an && an.combinedCameraSide;
+      if (csc2 === 'left') return { label: '왼쪽에서 촬영(걷는 분 기준)', cls: 'left', code: 'left' };
+      if (csc2 === 'right') return { label: '오른쪽에서 촬영(걷는 분 기준)', cls: 'right', code: 'right' };
+      if (an) return { label: '모르겠음 — 옆 구간 이동 방향으로 추정', cls: 'unknown', code: 'unknown', estimated: true };
+      return { label: '해당 없음(수동 체크)', cls: 'na', code: 'na' };
+    }
+    var cs = (an && (an.cameraSide || (an.sideInfo && an.sideInfo.cameraSide))) || null;
+    if (cs === 'left') return { label: '왼쪽에서 촬영(걷는 분 기준)', cls: 'left', code: 'left' };
+    if (cs === 'right') return { label: '오른쪽에서 촬영(걷는 분 기준)', cls: 'right', code: 'right' };
+    if (an) return { label: '모르겠음 — 영상에서 추정', cls: 'unknown', code: 'unknown', estimated: true };
+    return { label: '해당 없음(수동 체크)', cls: 'na', code: 'na' };
+  }
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -312,7 +351,7 @@
     if (view === 'rear' || view === 'front') prof = { heelFirstDeg: 8, toeOffDeg: 12, kneeLoadDeg: 14, hyperExtDeg: 1, hipContactDeg: 16, hipAcceptDeg: 7, hipExtDeg: 8, shoulderHipCoupling: 0.4, headForward: 0.05, armSwingAmp: 0.05, armAsym: 0.35, trunkOscDeg: 4, stanceAsym: 0.08, kneeAsym: 0.15, stepCv: 0.06 };
     // 뒷모습·정면은 같은 2D 투영(좌우 부호만 다름)이라 뒷모습 합성 시퀀스(reach 접지)를 쓴다.
     var frames = (view === 'rear' || view === 'front') ? FEAT.makeSyntheticRearGait(prof) : FEAT.makeSyntheticGait(prof);
-    var an = FEAT.analyzeFrames(frames, { view: view, fps: 30 });
+    var an = FEAT.analyzeFrames(frames, { view: view, fps: 30, cameraSide: currentCameraSide() });
     if (!an.ok) { toast(an.error || '합성 분석 실패'); return; }
     finishAnalysis(an, 'synthetic');
   });
@@ -395,7 +434,7 @@
       var spanT = frames[frames.length - 1].t - frames[0].t;
       var fps = spanT > 0 ? (frames.length - 1) / spanT : SAMPLE_FPS; // 실제 샘플 타임스탐프 기준 fps(고정 5 클램프 없음)
       var view = $('#view-select').value;
-      var an = FEAT.analyzeFrames(frames, { view: view, fps: fps });
+      var an = FEAT.analyzeFrames(frames, { view: view, fps: fps, cameraSide: currentCameraSide() });
       if (!an.ok) throw new Error(an.error || '걸음 검출 실패');
       an.sampling = { targetFps: SAMPLE_FPS, requested: times.length, captured: frames.length, durationSec: Math.round(maxDur * 1000) / 1000, fps: Math.round(fps * 100) / 100 };
       finishAnalysis(an, 'video');
@@ -424,6 +463,8 @@
     state.items = items; state.view = view; state.mode = mode; state.analysis = analysis || null;
     var res = ENG.judge(items, AGT.types, SC);
     res.analysis = analysis || null; res.mode = mode; res.view = view;
+    res.cameraSide = (analysis && analysis.cameraSide) || null;
+    res.cameraSideLabel = cameraSideInfo(res).label;
     state.result = res;
     storeResultForView(view);
     renderResultTabs();
@@ -760,12 +801,29 @@
       '</div><h3 class="card" style="display:block">관련 「정상보행 100선」 (NORMAL-100 · N-001~N-100)</h3>' + wHtml + '</div>';
   }
 
+  function camSideNoticeHtml(res) {
+    if (!res || res.view !== 'side') return '';
+    var cam = cameraSideInfo(res);
+    var si = res.analysis && res.analysis.sideInfo;
+    var h = '<div class="card cam-notice" id="cam-notice"><div class="tiny"><b>촬영 방향</b> 옆모습 · <b>카메라 좌우(걷는 분 기준)</b> <span class="chip cam-chip ' + cam.cls + '" id="cam-side-chip">' + esc(cam.label) + '</span></div>';
+    if (si && si.mismatch) h += '<p class="cam-mismatch" id="cam-mismatch">⚠ 선택하신 촬영 방향과 영상이 맞지 않을 수 있습니다</p><p class="tiny" id="cam-side-note">' + esc(si.note) + '</p>';
+    else {
+      if (cam.estimated) h += '<p class="tiny est-line" id="cam-side-est"><b>좌우는 영상에서 추정했습니다.</b> 한쪽에서 고정해 찍고 「어느 쪽에서 찍으셨나요?」를 고르면 더 정확합니다.</p>';
+      if (si && si.note) h += '<p class="tiny" id="cam-side-note">' + esc(si.note) + '</p>';
+      if (!cam.estimated && cam.code !== 'na') h += '<p class="tiny" id="cam-side-fixed">선택하신 쪽을 기준으로 좌우 다리를 고정해 계산했습니다.' + (si && si.swapped ? ' (영상의 좌우 표지가 반대여서 바꿔 계산)' : '') + '</p>';
+      if (cam.code === 'na') h += '<p class="tiny">수동 체크는 카메라 좌우 선택이 해당 없습니다.</p>';
+    }
+    return h + '</div>';
+  }
+
   function renderResult() {
     var res = state.result; if (!res) return;
     var sc = res.score, t = res.representative ? res.representative.type : (res.top[0] ? res.top[0].type : null);
     var root = $('#result-root');
+    var camInfo = cameraSideInfo(res);
+    var modeTxt = res.mode === 'video' ? '영상 분석' : res.mode === 'synthetic' ? '합성 샘플(시험)' : res.mode === 'manual' ? '수동 체크' : '시나리오';
     var head = '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start">' +
-      '<div><div class="tiny">알고 걷자 보행점수 100 · ' + (res.view === 'side' ? '옆모습' : res.view === 'rear' ? '뒷모습' : res.view === 'front' ? '정면' : '방향 제한 없음') + ' · ' + (res.mode === 'video' ? '영상 분석' : res.mode === 'synthetic' ? '합성 샘플(시험)' : res.mode === 'manual' ? '수동 체크' : '시나리오') + '</div>' +
+      '<div><div class="tiny">알고 걷자 보행점수 100 · ' + esc(viewLabel(res.view)) + ' · 카메라 좌우: ' + esc(camInfo.label) + ' · ' + modeTxt + '</div>' +
       '<div class="score-big">' + (sc.total.status === '보류' ? '보류' : fmtScore(sc.total.converted)) + (sc.total.status === '보류' ? '' : '점') + '</div>' +
       '<div class="score-sub">원점수 ' + sc.total.raw + '점 / 판단가능 최대 ' + sc.total.max + '점 (' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단, ' + sc.total.missing + '항목 판단 불가) — 0점 항목은 감점하지 않고 환산합니다.</div>' +
       '<div class="score-sub">판단 신뢰도: <b>' + sc.total.reliability + '</b>' + (res.analysis ? ' · 핵심 관절 가시율 ' + Math.round(res.analysis.visibility * 100) + '% · 걸음 ' + res.analysis.events.steps + '회' : '') + '</div></div>' +
@@ -777,7 +835,7 @@
     var tc = '<div class="card"><h2>복합 보행 유형 판정 (AGT-100)</h2>' + typeCard(res) +
       '<details><summary>근거 특징 일치·불일치 표 보기</summary>' + evidenceHtml(res) + '</details>' +
       (res.representative ? '<p class="tiny">대표 유형 조건: 판단가능 ≥ 12/20 · 일치 가중 ≥ 4 · 1·2위 차이 ≥ 2. 연구용 분류입니다. 통증의 원인·질환을 영상으로 단정하지 않습니다.</p>' : '') + '</div>';
-    root.innerHTML = conclusionHtml(res, {}) + scenarioCardHtml(res, {}) + head + tc + (t ? typeDetail(t, res) : '');
+    root.innerHTML = camSideNoticeHtml(res) + conclusionHtml(res, {}) + scenarioCardHtml(res, {}) + head + tc + (t ? typeDetail(t, res) : '');
     bindGsContainer(root); bindGpContainer(root); updateGsSafety(root);
     if (!root._svBound) {
       root._svBound = true;
@@ -800,8 +858,12 @@
     var t = res.representative ? res.representative.type : null;
     // GP 관찰 패턴 위치(side) — 관찰·분석(치료사) 기록, 기존 기록 형식에 gp 필드로 추가(하위 호환)
     var gp = ENG.normalizeGpRecord(collectGp($('#result-root')));
+    var camR = cameraSideInfo(res);
+    var siR = res.analysis && res.analysis.sideInfo;
     var rec = {
       id: 'R' + Date.now(), date: new Date().toISOString(), mode: res.mode, view: res.view,
+      cameraSide: camR.code === 'left' || camR.code === 'right' ? camR.code : null,
+      cameraSideLabel: camR.label, cameraSideEstimated: !!camR.estimated, cameraSideSource: siR ? siR.method : null, cameraSideMismatch: !!(siR && siR.mismatch),
       items: Object.assign({}, state.items), converted: res.score.total.converted, raw: res.score.total.raw, max: res.score.total.max,
       judgeable: res.score.total.judgeable, agt: t ? t.id : null, agtName: t ? t.name : null,
       top1: res.top[0] ? { id: res.top[0].id, name: res.top[0].name, similarity: res.top[0].similarity } : null,
@@ -958,6 +1020,14 @@
     var v = (r && r.view) || 'all';
     return '<span class="chip dir-chip dir-' + esc(v) + '" data-dir="' + esc(v) + '">' + esc(viewLabel(v)) + '</span>';
   }
+  /* 기록 카드의 카메라 좌우 배지 — 지정(왼쪽/오른쪽)=초록, 모르겠음·해당 없음=회색(점선) */
+  function recordCamChip(r) {
+    var cs = r && r.cameraSide;
+    if (cs === 'left') return '<span class="chip cam-chip left" data-cam="left">왼쪽에서 촬영</span>';
+    if (cs === 'right') return '<span class="chip cam-chip right" data-cam="right">오른쪽에서 촬영</span>';
+    if (r && r.view === 'side' && (r.cameraSideEstimated || r.mode === 'video' || r.mode === 'synthetic')) return '<span class="chip cam-chip unknown" data-cam="unknown">모르겠음(영상 추정)</span>';
+    return '<span class="chip cam-chip na" data-cam="na">카메라 좌우 해당 없음</span>';
+  }
   function recordDateKey(r) { var d = new Date(r.date); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function renderHistory() {
     var list = loadRecords();
@@ -1000,7 +1070,7 @@
       var dirTxt = Object.keys(dirs).map(function (v) { return viewLabel(v); }).join(' · ');
       return '<div class="record-group" data-group-date="' + esc(g.date) + '"><div class="record-group-head"><b>' + esc(g.date) + '</b> <span class="tiny">기록 ' + g.rows.length + '개 · ' + esc(dirTxt) + '</span></div>' +
         g.rows.map(function (r) {
-          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt || '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(viewLabel(r.view)) + ' · 판단 ' + r.judgeable + '/20</span>' + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
+          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt || '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + ' ' + recordCamChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(viewLabel(r.view)) + ' · 판단 ' + r.judgeable + '/20</span>' + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
             '<button class="btn small danger" data-del="' + r.id + '">삭제</button></div>';
         }).join('') + '</div>';
     }).join('');
@@ -1046,7 +1116,7 @@
     var worse = rows.filter(function (r) { return r.d !== null && r.d < 0; });
     var dTotal = (A.converted !== null && B.converted !== null) ? (B.converted - A.converted) : null;
     var html = '<div class="area-box"><div class="tiny">비교 A → B</div>' +
-      '<div class="tiny cmp-dirs">A ' + recordDirChip(A) + ' → B ' + recordDirChip(B) + (A.view !== B.view ? ' <span class="chip warn">서로 다른 촬영 방향 묶음</span>' : '') + '</div>' +
+      '<div class="tiny cmp-dirs">A ' + recordDirChip(A) + ' ' + recordCamChip(A) + ' → B ' + recordDirChip(B) + ' ' + recordCamChip(B) + (A.view !== B.view ? ' <span class="chip warn">서로 다른 촬영 방향 묶음</span>' : '') + (A.view === 'side' && B.view === 'side' && (A.cameraSide || null) !== (B.cameraSide || null) ? ' <span class="chip warn">카메라 좌우 값이 다름</span>' : '') + '</div>' +
       '<div class="pa">' + (A.converted === null ? '보류' : fmtScore(A.converted) + '점') + ' → ' + (B.converted === null ? '보류' : fmtScore(B.converted) + '점') +
       (dTotal === null ? '' : ' <span class="' + (dTotal > 0 ? 'delta-up' : (dTotal < 0 ? 'delta-down' : 'delta-same')) + '">(' + (dTotal > 0 ? '+' : '') + fmtScore(dTotal) + ')</span>') + '</div>' +
       '<div class="tiny">유형 A: ' + esc(A.agt || '보류') + ' ' + esc(A.agtName || '') + ' → B: ' + esc(B.agt || '보류') + ' ' + esc(B.agtName || '') + '</div>' +
@@ -1190,7 +1260,8 @@
     if (v === 'side') el.textContent = '옆모습: 시상면(옆) 각도 15항목을 계산합니다. 걸어가는 모습을 옆에서 찍은 영상을 고르세요.';
     else el.textContent = (v === 'rear' ? '뒷모습' : '정면') + ': 옆모습 전용 각도 항목(H1·H2·K4·F1·F3·F4·K1·H3)은 판단불가(0)로 두고, 뒷모습·정면용 2D 지표(F2·K2·P1·P4·A2)와 전용 접지 검출기로 다시 계산한 항목(K3·H4·P2 등)만 계산합니다. 좌우 각도 착시를 막기 위해 GP AI 좌우 자동 추정도 비웁니다.';
   }
-  if ($('#view-select')) { $('#view-select').addEventListener('change', updateViewHint); updateViewHint(); }
+  if ($('#view-select')) { $('#view-select').addEventListener('change', function () { updateViewHint(); updateCamSideUI(); }); updateViewHint(); }
+  updateCamSideUI();
   state.items = emptyItems();
   buildManualForm();
   buildScenarioButtons();
