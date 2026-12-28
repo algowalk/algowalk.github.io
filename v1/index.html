@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>알고걷자 통합 보행분석 v1 — 보행점수 100 · 100패턴 판정</title>
+<title>알고걷자 통합 보행분석 v1 — 보행점수 100 · 최종 시나리오 100선</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -11,7 +11,7 @@
 <header class="top">
   <div class="brand">알고걷자 윤남훈의 보행 연구소</div>
   <h1>통합 보행분석 <span class="badge">v1 시험판</span></h1>
-  <p class="sub">옆모습 10초 영상 → <b>알고 걷자 보행점수 100</b> → <b>알고 걷자 분석 결론 100선</b>(AGT) 중 어떤 형태인지 + 보행적 이유 → 해결 운동·드릴·핵심 큐 → 운동 후 재영상 → 소감·변화 → 다음 단계 해결책</p>
+  <p class="sub">옆모습 10초 영상 → <b>알고 걷자 보행점수 100</b> → 3축 짝짓기(<b>정상보행 100선</b> · <b>잘못된 보행패턴 100선</b> · <b>감각 100선(임시)</b>) → <b>최종 시나리오 100선</b> 중 몇 번인지 + 이유 + 해결 운동·드릴·핵심 큐 → 운동 후 재영상 → 소감·변화 → 다음 단계 해결책</p>
   <p class="notice">비의료기기 · 참고용 분석 · 진단이 아닙니다. 영상은 이 브라우저 안에서만 처리되며 서버로 보내지 않습니다.</p>
 </header>
 
@@ -25,7 +25,7 @@
 
 <main>
 <!-- 세 언어 연결 핵심 문장 -->
-<p class="three-langs" id="three-langs">보행 100선은 움직임의 원리이고, 잘못된 보행패턴 100선은 관찰의 언어이며, 신체감각 100선은 느낌의 언어이다.</p>
+<p class="three-langs" id="three-langs">정상보행 100선은 움직임의 원리이고, 잘못된 보행패턴 100선은 관찰의 언어이며, 감각 100선(임시)은 느낌의 언어이다.</p>
 <!-- ============ ① 영상 분석 ============ -->
 <section id="tab-analyze" class="tab on">
   <div class="card">
@@ -33,12 +33,14 @@
     <div class="row">
       <label>촬영 방향
         <select id="view-select">
-          <option value="side" selected>옆모습 (15항목 판단)</option>
-          <option value="rear">뒷모습 (15항목 판단)</option>
-          <option value="front">정면 (15항목 판단)</option>
+          <option value="side" selected>옆모습 — 옆에서 걸어가는 모습 (시상면 각도 15항목)</option>
+          <option value="rear">뒷모습 — 등을 보이며 걸어감 (판단 가능 항목만)</option>
+          <option value="front">정면 — 걸어오는 모습 (판단 가능 항목만)</option>
         </select>
       </label>
     </div>
+    <p class="view-guide" id="view-guide">⚠ <b>촬영 방향을 영상과 꼭 맞춰 주세요.</b> 기본값은 <b>옆모습</b>입니다. <b>뒷모습 영상</b>을 옆모습 그대로 분석하면 옆모습 전용 각도(발 각도·고관절 굽힘 등)가 잘못 계산되어 걸음(접지)을 찾지 못하거나 점수가 틀어집니다. <b>뒷모습 영상이면 반드시 [뒷모습]</b>을 고르세요.</p>
+    <p class="tiny" id="view-hint"></p>
     <p class="tiny">촬영 팁: 카메라 높이 80~100cm · 2~3m · 전신(머리끝~발끝) · 5~10걸음 · 카메라 고정 · 수평. 영상은 <b>기기 안에서만</b> 분석됩니다.</p>
     <div class="row">
       <input type="file" id="video-file" accept="video/*">
@@ -103,7 +105,7 @@
     <div id="compare-root"></div>
   </div>
   <div class="card" id="gs-card">
-    <h2>신체감각 기록 — 느낌의 언어 · 본인이 느끼는 것 (GS-100)</h2>
+    <h2>신체감각 기록 — 느낌의 언어 · 본인이 느끼는 것 (GS-100 · 임시)</h2>
     <p class="tiny">기록을 고르면 그 기록의 복합 유형(AGT)에 연결된 <b>신체감각 질문(10개 분류 중 관련 문항)</b>이 나옵니다. 느낌을 체크하고 <b>위치 속성</b>(왼쪽·오른쪽·양쪽)을 고르면 함께 저장됩니다(이 기기에만). 문장은 순수 감각이고, 해석 가설은 따로 분리해 둡니다.</p>
     <p class="tiny"><span class="gp-owner-badge">관찰·분석(치료사) 기록</span> GP 패턴의 관찰 위치(왼쪽·오른쪽·양쪽)는 소비자 자가입력·문진이 아니라 관찰자가 영상에서 본 기록입니다 — ③ 결과의 GP 카드에서 고르고, 저장하면 아래 저장된 기록·비교에 함께 표시됩니다.</p>
     <div class="row">
@@ -151,21 +153,22 @@
   <div class="card">
     <h2>5. 자료 100선 (원문·초안 구분)</h2>
     <div class="abbr-legend" id="abbr-legend" aria-label="줄임말 풀이">
-      <div class="abbr-title">줄임말 풀이 — 화면에 쓰는 약어를 여기에서 한 번만 풀어 쓸니다</div>
+      <div class="abbr-title">줄임말 풀이 — 화면에 쓰는 약어를 여기에서 한 번만 풀어 씁니다</div>
       <ul>
-        <li><b>GS — Gait Sensory(게이트 센서리)</b>: 보행에서 본인이 느끼는 감각(느낌의 언어)을 100선으로 정리한 것 (GS-001~100)</li>
-        <li><b>GP — 잘못된 보행패턴(Gait Pattern)</b>: 영상에서 관찰자(치료사·분석)가 본 잘못된 보행패턴 100선 (GP-001~100 · 관찰의 언어)</li>
-        <li><b>EX — 운동 100선(Exercise)</b>: 보행 문제를 고치는 해결 운동 100개 (EX-001~100)</li>
-        <li><b>AGT — 알고 걷자 분석 결론 100선</b>: 20항목 점수를 묶어 판정하는 복합 보행 유형 100개 (AGT-001~100)</li>
-        <li><b>COP — 압력중심(Center of Pressure)</b>: 발바닥에 실리는 압력의 중심점 — 이 프로그램은 측정하지 않고 참고 안내만 합니다</li>
+        <li><b>NORMAL — Normal Gait Pattern (정상보행 패턴 100선)</b>: 노션 「보행 100선」 원문 1~100번선(보행1선~보행100선) (N-001~100)</li>
+        <li><b>GS — Gait Sensory (게이트 센서리 · 신체감각 100선)</b>: 보행에서 본인이 느끼는 감각(느낌의 언어)을 100선으로 정리한 것 (GS-001~100) — <b>정식 완성본 전까지 (임시)</b></li>
+        <li><b>GP — Gait Pattern (잘못된 보행패턴 100선)</b>: 영상에서 관찰자(치료사·분석)가 본 잘못된 보행패턴 100선 (GP-001~100 · 관찰의 언어)</li>
+        <li><b>EX — Exercise (운동 100선)</b>: 보행 문제를 고치는 해결 운동 100개 (EX-001~100) — 카테고리 7종 · <b>(임시)</b></li>
+        <li><b>AGT — AlgoWalk Gait Type (알고걷자 최종 시나리오 / 복합 보행 유형 100선)</b>: 정상보행 100선 · 잘못된 보행패턴 100선 · 감각 100선(임시) · 보행점수 20항목을 3축 짝짓기로 묶은 최종 시나리오 100개 (AGT-001~100)</li>
+        <li><b>COP — Center of Pressure (압력중심)</b>: 발바닥에 실리는 압력의 중심점 — 이 프로그램은 측정하지 않고 참고 안내만 합니다</li>
       </ul>
     </div>
     <div class="row" id="data-buttons">
       <button class="btn" data-list="gp">잘못된 보행패턴 100 (GP)</button>
-      <button class="btn" data-list="gs">신체감각 100선 (GS · 10분류)</button>
-      <button class="btn" data-list="ex">운동 100선 (EX)</button>
-      <button class="btn" data-list="agt">복합 유형 100 (AGT)</button>
-      <button class="btn" data-list="w100">보행 100선 (원본)</button>
+      <button class="btn" data-list="gs">신체감각 100선 (GS · 임시)</button>
+      <button class="btn" data-list="ex">운동 100선 (EX · 임시)</button>
+      <button class="btn" data-list="agt">최종 시나리오 100선 (AGT)</button>
+      <button class="btn" data-list="w100">정상보행 100선 (NORMAL-100)</button>
     </div>
     <div id="data-list"></div>
   </div>
@@ -182,6 +185,7 @@
 <script src="data/ag_gs.js"></script>
 <script src="data/ag_ex.js"></script>
 <script src="data/ag_agt.js"></script>
+<script src="data/ag_normal.js"></script>
 <script src="data/ag_notion.js"></script>
 <script src="data/walk100.js"></script>
 <script src="js/engine.js"></script>

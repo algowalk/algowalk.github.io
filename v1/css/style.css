@@ -189,3 +189,53 @@ summary { cursor: pointer; font-size: 13px; color: var(--brand); }
 .abbr-legend li { margin: 2px 0; }
 .abbr-legend b { color: var(--ink); }
 @media print { .tabs, .btn, input, select, footer .tiny { display: none !important; } .tab { display: block !important; } }
+/* ---- 2026-12-27 버그수정: 촬영 방향 안내 · 뒷모습 GP AI 비활성 안내 ---- */
+.view-guide { font-size: 12.5px; background: #fff8e6; border: 1px solid #f0d58a; border-radius: 8px; padding: 8px 10px; color: #7a4b00; margin: 6px 0; }
+.gp-ai-off { font-size: 12.5px; background: #fff8e6; border: 1px solid #f0d58a; border-radius: 8px; padding: 8px 10px; color: #7a4b00; margin: 6px 0; }
+[hidden] { display: none !important; }
+/* ---- 2026-12-27 시나리오 벡터 카드: 정상 보행 기준 · 잘못된 패턴 · 감각 세 축 ---- */
+.card.scenario { border: 2px solid #1f6f55; background: #f7fcf9; }
+.sv-axis { border: 1px solid #cfe3d8; border-radius: 10px; background: #fff; padding: 8px 10px; margin: 8px 0; }
+.sv-axis-title { font-size: 13px; font-weight: 700; color: #124b3a; margin-bottom: 4px; }
+.sv-no { display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center; border-radius: 50%; background: #1f6f55; color: #fff; font-size: 12px; margin-right: 3px; }
+.sv-score { font-size: 20px; font-weight: 800; color: #124b3a; }
+.sv-score small { font-size: 11.5px; font-weight: 400; color: var(--muted); }
+.sv-list { margin: 4px 0 2px; padding-left: 16px; font-size: 12.5px; line-height: 1.55; }
+.sv-list li { margin: 2px 0; }
+.sv-weak { color: #b42318; font-weight: 600; }
+.sv-even { color: #b45309; }
+.sv-strong { color: #15803d; }
+.sv-na { color: #8a8f98; }
+.sv-principles li { font-size: 12.5px; }
+.sv-headline { font-size: 13px; background: #eef8f2; border: 1px solid #cfe3d8; border-radius: 8px; padding: 7px 9px; margin-top: 8px; }
+/* ---- 2026-12-28 3축 짝짓기 · 최종 시나리오 100선 · 운동 카테고리 ---- */
+.chip.warn { background: #fff3dc; border-color: #efd09a; color: #8a5a00; }
+.chip.cat-badge { background: #e7f0ff; border-color: #bcd0f0; color: #1e3a66; font-weight: 700; }
+.chip.phase-chip { background: #f3f0ff; border-color: #d9d0f0; color: #4b3a7a; }
+.gs-provisional { font-size: 10.5px; padding: 1px 6px; }
+.concl-head .chip { vertical-align: middle; }
+.concl-why { background: #fff; border: 1px solid #cfe5db; border-radius: 10px; padding: 10px; margin: 10px 0; }
+.concl-axis-row { display: flex; gap: 6px; font-size: 12.5px; line-height: 1.55; margin: 7px 0; align-items: flex-start; }
+.concl-axis-row > div { min-width: 0; flex: 1; }
+.axis-tag { flex: 0 0 auto; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 6px; white-space: nowrap; }
+.axis-tag.n { background: #e9f7ee; color: #166534; border: 1px solid #bfe3cb; }
+.axis-tag.p { background: #eaf1fc; color: #1e3a66; border: 1px solid #c5d6ef; }
+.axis-tag.g { background: #f3f4f6; color: #5b6470; border: 1px solid #b6bcc6; border-style: dashed; }
+.sv-pairing { font-size: 13px; background: #fff8e6; border: 1px solid #f0d58a; border-radius: 8px; padding: 7px 9px; margin-top: 8px; color: #5a3d00; }
+.sv-pairing small { color: #6b5a2a; }
+.sv-normal-refs li { margin: 5px 0; }
+.sv-normal-refs .tiny { margin: 2px 0 0; }
+.sv-pattern-refs li { margin: 4px 0; }
+.ex-filter { margin: 8px 0 4px; gap: 6px; }
+.ex-filter .btn.small { white-space: nowrap; }
+.ex-filter .btn.small.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+.ex-group { margin-top: 14px; }
+.ex-group-title { margin: 10px 0 6px; font-size: 15px; color: #0b4f39; border-left: 4px solid var(--brand2); padding-left: 8px; line-height: 1.45; }
+.ex-group-title small { font-weight: 400; color: var(--muted); font-size: 11.5px; }
+.ex-group-title .chip { font-size: 11px; }
+@media (max-width: 430px) {
+  .concl-head { font-size: 15.5px; }
+  .concl-axis-row { font-size: 12px; }
+  .ex-filter .btn.small { font-size: 11.5px; padding: 5px 7px; }
+  .sv-list { font-size: 12px; }
+}
