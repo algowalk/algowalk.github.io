@@ -182,15 +182,15 @@
       '<div class="tiny"><b>' + esc(g.problem_area || g.category || '') + '</b> <span class="gp-code-i">ⓘ <details class="gp-code-info"><summary>근거·코드 보기</summary><div>잘못된 걷기 패턴 ' + esc(gpNo(g)) + '번 · 원문 코드 ' + esc(g.pattern_code || '없음') + ' · 분류 ' + esc(g.category || '없음') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + '</div></details></span></div>' +
       '<div class="gp-side-row" role="group" aria-label="관찰 위치 선택 — 관찰자(치료사) 기록"><span class="gp-side-label">관찰 위치 <small>(치료사·분석 기록)</small></span>' +
       SIDE_OPTS.map(function (s) { return '<button type="button" class="side-btn gp-side-btn' + (side === s ? ' on' : '') + '" data-gp-side="' + esc(g.id) + '" data-side="' + esc(s) + '" aria-pressed="' + (side === s ? 'true' : 'false') + '">' + esc(s) + '</button>'; }).join('') +
-      '<span class="gp-side-src tiny">' + (side ? (src === 'ai' ? 'AI 영상 추정' : '관찰자 선택') : '관찰자가 고르면 기록에 남습니다') + '</span></div>' +
-      (hint && hint.basis ? '<div class="gp-ai-note" data-ai-basis="' + esc(hint.basis) + '">AI 추정 근거: ' + esc(hint.basis) + ' · 관찰자가 다르면 버튼으로 고치세요</div>' : '') +
+      '<span class="gp-side-src tiny">' + (side ? (src === 'ai' ? '영상으로 추정' : '관찰자 확인') : '고르면 기록에 남습니다') + '</span></div>' +
+      (hint && hint.basis ? '<div class="gp-ai-note" data-ai-basis="' + esc(hint.basis) + '"><b>영상으로 추정</b> — ' + esc(hint.basis) + ' · 다르면 버튼을 눌러 바꿔 주세요</div>' : '') +
       '<div>' + esc(g.definition || g.check_point) + '</div>' + (g.patient_explain ? '<div class="tiny">쉬운 설명: ' + esc(g.patient_explain) + '</div>' : '') + (g.check_point ? '<div class="tiny">판별 포인트: ' + esc(g.check_point) + '</div>' : '') + '</div>';
   }
   function updateGpSrcLabel(item, cb) {
     if (!item) return;
     var src = $('.gp-side-src', item); if (!src) return;
     if (!cb || !cb.checked) src.textContent = '관찰자가 고르면 기록에 남습니다';
-    else if ($('.side-btn.on', item)) src.textContent = item.dataset.sideSource === 'ai' ? 'AI 영상 추정' : '관찰자 선택';
+    else if ($('.side-btn.on', item)) src.textContent = item.dataset.sideSource === 'ai' ? '영상으로 추정' : '관찰자 확인';
     else src.textContent = '위치 미선택';
   }
   function bindGpContainer(root) {
@@ -210,7 +210,7 @@
         item.classList.add('is-on');
         item.dataset.sideSource = 'therapist';
         var note = $('.gp-ai-note', item);
-        if (note && item.dataset.aiSide) note.textContent = 'AI 추정: ' + item.dataset.aiSide + ' (근거: ' + (note.dataset.aiBasis || '') + ') → 관찰자가 ' + b.dataset.side + '으로 고침';
+        if (note && item.dataset.aiSide) note.textContent = '영상으로 추정: ' + item.dataset.aiSide + ' (근거: ' + (note.dataset.aiBasis || '') + ') → 관찰자 확인 ' + b.dataset.side + '으로 바꿈';
       }
       updateGpSrcLabel(item, cb);
     });
@@ -818,6 +818,21 @@
       '</div>' + plan + todayPlanHtml(t) + '</div>';
   }
 
+  function pctDiff(l, r) { var m = Math.max(Math.abs(l), Math.abs(r), 1e-6); return Math.round(Math.abs(l - r) / m * 1000) / 10; }
+  /* 좌우 비교 결과 — 수치는 그대로 두고 앞에 쉬운 한 줄 */
+  function sideCompareHtml(an) {
+    var sc = an && an.sideCompare; if (!sc) return '';
+    var defs = [['무릎 굽힘 정도', 'kneeLoad', '°'], ['무릎 과신전', 'kneeHyperExt', '°'], ['뒤꿈치 들림(접지)', 'heelPitch', '°'], ['고관절 굴곡(접지 때)', 'hipContact', '°'], ['한 발 지지 시간', 'stanceLen', '초'], ['팔 흔들림 폭', 'armSwing', '']];
+    var rows = defs.map(function (r) {
+      var o = sc[r[1]]; if (!o) return '';
+      return '<tr><td>' + esc(r[0]) + '</td><td class="num">' + o.L + r[2] + '</td><td class="num">' + o.R + r[2] + '</td><td class="num"><b>' + pctDiff(o.L, o.R) + '%</b></td></tr>';
+    }).join('');
+    if (!rows) return '';
+    return '<div class="side-cmp" id="side-compare"><div class="concl-sub">좌우 비교 결과</div>' +
+      '<p class="tiny easy-lead">좌우 차이는 클수록 한쪽으로 더 쏠린다는 뜻입니다.</p>' +
+      '<table class="tbl"><thead><tr><th>항목</th><th class="num">왼쪽</th><th class="num">오른쪽</th><th class="num">좌우 차이</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<p class="tiny">이 숫자들은 영상에서 본 참고값입니다(진단 아님).</p></div>';
+  }
   function typeDetail(t, res) {
     if (!t) return '';
     var an = (res && res.analysis) || null;
@@ -856,9 +871,10 @@
     return '<div class="card" id="detail-card"><h2>문제 부위 → 원인 가설 → 운동</h2>' +
       '<div class="area-box"><div class="tiny">문제 부위(관찰 소견)</div><div class="pa">' + esc(t.problem_area) + '</div><div class="tiny">하위 문제: ' + esc(t.sub_problem) + '</div></div>' +
       '<p class="tiny">※ “원인”은 진단이 아니라 영상에서 보인 특징으로 추정한 <b>가능한 원인</b>입니다.</p>' +
+      sideCompareHtml(an) +
       '<div id="gp-section">' +
       '<h3 id="gp-heading">관련 잘못된 보행패턴 (GP — 관찰의 언어 · <span class="gp-owner-badge">관찰·분석(치료사) 기록</span>)</h3>' +
-      '<p class="tiny gp-owner-note">GP는 <b>관찰자(치료사·분석자)</b>가 영상에서 본 보행패턴으로, 소비자 자가입력·설문(문진)이 아닙니다. 각 패턴을 확인 체크하고 <b>[왼쪽] [오른쪽] [양쪽]</b> 관찰 위치를 남기면 기록에 저장됩니다' + (sc ? ' — 영상에 좌우 차이가 보이면 AI가 추정한 초기값을 미리 채워 두고, 관찰자가 다르면 버튼으로 고칩니다.' : (an && an.view !== 'side' ? ' — 뒷모습·정면 영상은 좌우 자동 추정을 비워 두었으니 영상을 보고 직접 고릅니다.' : ' — 수동 체크에는 좌우 영상 지표가 없어 위치를 비워 두었으니 관찰자가 직접 고릅니다.')) + '</p>' +
+      '<p class="tiny gp-owner-note">GP는 <b>관찰자(치료사·분석자)</b>가 영상에서 본 보행패턴으로, 소비자 자가입력·설문(문진)이 아닙니다. 각 패턴을 확인 체크하고 <b>[왼쪽] [오른쪽] [양쪽]</b> 관찰 위치를 남기면 기록에 저장됩니다' + (sc ? ' — 영상만 보고 ‘왼쪽 같아요’ 하고 미리 찍어 둡니다. 맞으면 그대로, 다르면 버튼을 눌러 바꿔 주세요.' : (an && an.view !== 'side' ? ' — 뒷모습·정면 영상은 좌우 자동 추정을 비워 두었으니 영상을 보고 직접 고릅니다.' : ' — 수동 체크에는 좌우 영상 지표가 없어 위치를 비워 두었으니 관찰자가 직접 고릅니다.')) + '</p>' +
       ((an && an.view !== 'side' && an.sideAiDisabled) ? '<p class="gp-ai-off" id="gp-ai-off">⚠ ' + esc(an.sideAiNote || ((an.view === 'rear' ? '뒷모습' : '정면') + ' 영상은 좌우 각도 착시 방지를 위해 AI 좌우 자동 추정을 비워 두었습니다. 영상을 보고 직접 골라 주세요.')) + '</p>' : '') +
       gpHtml +
       '</div>' +
@@ -922,7 +938,7 @@
       '<div class="score-sub">판단 신뢰도: <b>' + sc.total.reliability + '</b>' + (res.analysis ? ' · 핵심 관절 가시율 ' + Math.round(res.analysis.visibility * 100) + '% · 걸음 ' + res.analysis.events.steps + '회' : '') + '</div></div>' +
       '<span class="chip">참고용 점검</span></div>' +
       (sc.total.status === '보류' ? '<p class="tiny" style="color:#b45309">종합 점수 보류 — 판단 가능한 항목이 12개에 못 미칩니다(현재 ' + sc.total.judgeable + '/20). 촬영을 다시 해 주세요.</p>' : '') +
-      ((res.view === 'rear' || res.view === 'front') ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '정면') + ' 영상은 시상면(옆모습) 전용 각도 항목(F1·F3·F4·K1·H1·H2·H3·K4)을 판단불가(0)로 두고, 그 쪽에서 볼 수 있는 2D 지표(발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</p>' : '') +
+      ((res.view === 'rear' || res.view === 'front') ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '정면') + ' 영상은 옆모습에서만 볼 수 있는 각도 항목은 빼고(판단 불가), 이 방향에서 볼 수 있는 항목만으로 점수를 냅니다. <details class="info-fold"><summary>어떤 항목을 빼는지 ⓘ</summary><div class="tiny">옆모습 전용 각도 항목(F1·F3·F4·K1·H1·H2·H3·K4)은 판단불가(0)로 두고, 이 방향에서 볼 수 있는 2D 지표(발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</div></details></p>' : '') +
       '<h3>영역별 점수 (5영역 × 20점)</h3>' + domainBars(sc) +
       '<details><summary>20항목 세부 점수·근거 보기</summary>' + itemTable(sc, res.analysis) + '</details></div>';
     var tc = '<div class="card"><h2>알고걷 타입(AGT) 판정 — 최종 시나리오 100선</h2>' + typeCard(res) +
@@ -1369,7 +1385,7 @@
   function updateViewHint() {
     var el = $('#view-hint'); if (!el) return;
     var v = $('#view-select').value;
-    if (v === 'side') el.textContent = '옆모습: 시상면(옆) 각도 15항목을 계산합니다. 걸어가는 모습을 옆에서 찍은 영상을 고르세요.';
+    if (v === 'side') el.textContent = '옆모습: 옆에서 본 각도 15항목을 계산합니다. 걸어가는 모습을 옆에서 찍은 영상을 고르세요.';
     else if (v === 'combined') el.textContent = '통합: 앞·뒤·옆이 섞인 영상을 구간(최소 1.2초·12프레임)으로 나눠 그 구간에서 판단 가능한 항목만 계산합니다. 구간 방향은 영상으로 자동 판별한 추정입니다.';
     else el.textContent = (v === 'rear' ? '뒷모습' : '정면') + ': 옆모습 전용 각도 항목(H1·H2·K4·F1·F3·F4·K1·H3)은 판단불가(0)로 두고, 뒷모습·정면용 2D 지표(F2·K2·P1·P4·A2)와 전용 접지 검출기로 다시 계산한 항목(K3·H4·P2 등)만 계산합니다. 좌우 각도 착시를 막기 위해 GP AI 좌우 자동 추정도 비웁니다.';
   }
