@@ -971,7 +971,7 @@
       '<div class="integ-score"><div class="score-big' + (held ? ' hold' : '') + '">' + (held ? '보류' : fmtScore(sc.total.converted) + '점') + '</div>' +
       '<div class="score-sub">원점수 ' + sc.total.raw + '점 / 판단가능 최대 ' + sc.total.max + '점 (' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단, ' + sc.total.missing + '항목 판단 불가) · 판정 신뢰도 <b>' + sc.total.reliability + '</b></div></div>' +
       (held ? '<p class="tiny hold-line">종합 보류 — 합친 뒤 판단 가능한 항목이 12개에 못 미칩니다(현재 ' + sc.total.judgeable + '/20). 방향을 더 담아 분석해 주세요.</p>' : '') +
-      '<h3>5영역 집수 (5영역 × 20점)</h3>' + domainBars(sc) +
+      '<h3>5가지 점수 (5가지 × 20점)</h3>' + domainBars(sc) +
       '<h3>최종 시나리오 100선 — 알고걷 타입(AGT)</h3>' +
       '<div class="integ-agt">' + badge + ' <b>알고걷 타입 ' + esc(rank.no) + '번 · 「' + esc(rank.name) + '」</b> <span class="tiny">' + esc(rank.simLabel) + ' · ' + (resA.matchedCount !== undefined ? '' : '') + '판단 항목 ' + sc.total.judgeable + '/20' + (sv && sv.pairing ? ' · 3축 짝짓기 점수 ' + sv.pairing.score : '') + '</span>' +
       (tA && tA.plain ? '<div class="concl-plain">' + esc(tA.plain) + '</div>' : '') +
@@ -1201,7 +1201,7 @@
       '<div class="tb-col tb-me"><div class="tb-title">🖐 본인이 느낀 것 <span class="tiny">(내 보행 느낌 — 영상 점수와 따로)</span></div>' +
       '<div class="tiny">이 유형에 연결된 느낌 문항 ' + qids.length + '개는 <b>③ 내 보행 느낌</b> 검사에서 답해요 — 점수·등급은 매기지 않고 영상 점수와 합산하지 않습니다.</div>' +
       '<div id="tb-feel-body">' + feelSummaryBodyHtml() + '</div>' +
-      '<details class="tiny"><summary>ⓘ 영상 채점과 내 보행 느낌은 왜 따로인가요?</summary><div>보행 점수 100(5영역×4항목)은 웹이 영상에서 본 것을 채점하는 것이고, 내 보행 느낌 점수는 걸어 본 본인이 느낀 것을 답한 것입니다 — 둘을 하나의 점수로 합치지 않습니다.</div></details></div></div>';
+      '<details class="tiny"><summary>ⓘ 영상 채점과 내 보행 느낌은 왜 따로인가요?</summary><div>보행 점수 100(5가지×4항목)은 웹이 영상에서 본 것을 채점하는 것이고, 내 보행 느낌 점수는 걸어 본 본인이 느낀 것을 답한 것입니다 — 둘을 하나의 점수로 합치지 않습니다.</div></details></div></div>';
   }
   function fmtDateShort(d) { try { return new Date(d).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
   function feelGsMap() {
@@ -1574,7 +1574,7 @@
       '<span class="chip">참고용 점검</span></div>' +
       (sc.total.status === '보류' ? '<p class="tiny" style="color:#b45309">종합 점수 보류 — 판단 가능한 항목이 12개에 못 미칩니다(현재 ' + sc.total.judgeable + '/20). 촬영을 다시 해 주세요.</p>' : '') +
       ((res.view === 'rear' || res.view === 'front') ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '앞모습(정면)') + ' 영상은 옆모습에서만 볼 수 있는 각도 항목은 빼고(판단 불가), 이 방향에서 볼 수 있는 항목만으로 점수를 냅니다. <details class="info-fold"><summary>어떤 항목을 빼는지 ⓘ</summary><div class="tiny">옆모습 전용 각도 항목(H1·H2·K4·F3·F4·K1·H3)은 판단불가(0)로 두고, 이 방향에서 볼 수 있는 2D 지표(풋 1 뒤꿈치 접촉 위치 F1·발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</div></details></p>' : '') +
-      '<h3>영역별 점수 (5영역 × 20점)</h3>' + domainBars(sc) + lrSummaryHtml(res.analysis) +
+      '<h3>5가지 점수 (5가지 × 20점)</h3>' + domainBars(sc) + lrSummaryHtml(res.analysis) +
       '<details><summary>20항목 세부 점수·근거 보기</summary>' + itemTable(sc, res.analysis) + '</details></div>';
     var tc = '<div class="card"><h2>알고걷 타입(AGT) 판정 — 최종 시나리오 100선</h2>' + typeCard(res) +
       '<details><summary>근거 특징 일치·불일치 표 보기</summary>' + evidenceHtml(res) + '</details>' +
