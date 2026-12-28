@@ -1,0 +1,27 @@
+{
+  "id": "/",
+  "name": "알고 걷자 윤남훈",
+  "short_name": "알고 걷자 윤남훈",
+  "description": "알고 걷자 윤남훈의 보행 연구소",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F7F9",
+  "theme_color": "#4A3F6B",
+  "icons": [
+    {
+      "src": "/algowalk-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/algowalk-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "prefer_related_applications": false
+}
