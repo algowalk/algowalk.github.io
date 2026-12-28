@@ -287,16 +287,14 @@ svg.glyph{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stro
 }
 
 /* ---------- mode switch ---------- */
-.seg{display:flex; gap:4px; background:var(--card); border-radius:14px; padding:4px; margin-bottom:8px}
+.seg{display:flex; gap:4px; background:var(--card); border-radius:14px; padding:4px; margin-bottom:8px; overflow-x:auto; -webkit-overflow-scrolling:touch}
 .segbtn{
-  flex:1; min-width:0; min-height:42px; display:flex; align-items:center; justify-content:center;
-  border-radius:10px; font-size:14.5px; font-weight:600; color:var(--quiet);
+  flex:1 1 auto; min-width:0; min-height:42px; display:flex; align-items:center; justify-content:center;
+  border-radius:10px; font-size:14px; font-weight:600; letter-spacing:-.3px; white-space:nowrap; color:var(--quiet);
   transition:transform .12s ease-out;
 }
 .segbtn.on{background:var(--key); color:var(--on-key)}
-#segAn{font-size:12.5px; letter-spacing:-.2px; white-space:nowrap; padding:0 2px}
 a.segbtn{text-decoration:none}
-#segHand{color:var(--key)}
 @media (max-width:430px){
   .seg{gap:3px}
   .segbtn{font-size:12.5px; letter-spacing:-.3px; white-space:nowrap; padding:0 2px}
@@ -562,7 +560,8 @@ a.segbtn{text-decoration:none}
 /* ---------- 촬영해서 분석 맡기기 ---------- */
 .an-open{background:var(--deep); color:var(--on-deep); border-radius:16px; padding:16px 18px 17px; margin-bottom:10px}
 .an-open .k{margin:0; font-size:13px; font-weight:700; letter-spacing:.16em; color:var(--on-deep-quiet)}
-.an-open .t{margin:8px 0 0; font-family:Hahmlet, serif; font-size:20px; line-height:1.45; text-wrap:balance}
+.an-open .an-title{margin:6px 0 0; font-family:Hahmlet, serif; font-size:27px; line-height:1.28; font-weight:700; letter-spacing:-.01em}
+.an-open .t{margin:8px 0 0; font-size:15.5px; line-height:1.6; text-wrap:balance; color:var(--on-deep-quiet)}
 /* ---------- 통합 보행분석 v1 입구 ---------- */
 .v1-card{display:flex; flex-direction:column; gap:5px; text-decoration:none; color:var(--text); border:1.5px solid var(--key)}
 .v1-card .v1-k{margin:0; font-size:12px; font-weight:700; letter-spacing:.14em; color:var(--green)}
@@ -689,6 +688,7 @@ textarea.up-input{min-height:66px; resize:vertical}
 
       <div class="an-open">
         <p class="k">무료 보행 분석실</p>
+        <h2 class="an-title">무료 보행 분석기</h2>
         <p class="t">걷는 모습을 찍어 올리시면 무료로 보행을 분석해 드리고, 운동 방법을 알려드립니다.</p>
       </div>
 
