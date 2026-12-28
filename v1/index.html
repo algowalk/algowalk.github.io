@@ -18,8 +18,9 @@
 <nav class="tabs" id="tabs">
   <button data-tab="analyze" class="on">① 영상 분석</button>
   <button data-tab="result">② 결과</button>
-  <button data-tab="history">③ 기록·비교</button>
-  <button data-tab="data">④ 자료(100선)</button>
+  <button data-tab="feel">③ 내 보행 느낌</button>
+  <button data-tab="history">④ 기록·비교</button>
+  <button data-tab="data">⑤ 자료(100선)</button>
 </nav>
 
 <main>
@@ -27,6 +28,7 @@
 <p class="three-langs" id="three-langs">정상보행 100선은 움직임의 원리이고, 잘못된 보행패턴 100선은 관찰의 언어이며, 감각 100선(임시)은 느낌의 언어이다.</p>
 <!-- ============ ① 영상 분석 ============ -->
 <section id="tab-analyze" class="tab on">
+  <p class="feel-entry-line" id="feel-entry-line">영상 없이 <b>내 보행 느낌 검사(20개)</b>를 먼저 하려면 → <button type="button" class="link-btn" data-goto-feel>③ 내 보행 느낌</button></p>
   <div class="card">
     <h2>1. 영상으로 분석하기</h2>
     <div class="fist-guide" id="fist-guide" role="note">
@@ -96,21 +98,15 @@
   <div id="result-root"><div class="card"><p class="tiny">아직 분석 결과가 없습니다. ① 영상 분석에서 영상을 올려 분석을 시작해 주세요.</p></div></div>
 </section>
 
-<!-- ============ ③ 기록·비교 ============ -->
-<section id="tab-history" class="tab">
-  <div class="card">
-    <h2>③ 기록·비교 (이 기기에만 저장)</h2>
-    <p class="tiny">운동 후 다시 찍어 두 기록을 고르면 <b>점수 변화 · 바뀐 유형 · 좋아진 항목 / 그대로인 항목</b>을 보여 줍니다.</p>
-    <div class="row">
-      <label>이전 기록 A <select id="cmp-a"></select></label>
-      <label>나중 기록 B <select id="cmp-b"></select></label>
-      <button class="btn primary" id="btn-compare">비교하기</button>
-    </div>
-    <div id="compare-root"></div>
-  </div>
+<!-- ============ ③ 내 보행 느낌 ============ -->
+<section id="tab-feel" class="tab">
+  <div id="feel-home"></div>
+  <div id="feel-quiz" hidden></div>
+  <div id="feel-result" hidden></div>
+  <div id="feel-compare" hidden></div>
   <div class="card" id="gs-card">
-    <h2>본인의 보행 느낌 — 감각 팩터 기록 (GS-100 · 임시)</h2>
-    <p class="tiny">기록을 고르면 그 기록의 복합 유형(AGT)에 연결된 <b>신체감각 질문(10개 분류 중 관련 문항)</b>이 나옵니다. 느낌을 체크하고 <b>위치 속성</b>(왼쪽·오른쪽·양쪽)을 고르면 함께 저장됩니다(이 기기에만). 문장은 순수 감각이고, 해석 가설은 따로 분리해 둡니다.</p>
+    <h2>이전 신체감각 기록 — 영상 기록에 붙여 저장한 GS (호환용)</h2>
+    <p class="tiny">영상 결과 시절에 기록에 붙여 저장한 <b>신체감각(GS-100 · 임시)</b> 체크 기록입니다. 새 검사는 위 「내 보행 느낌 검사」 20·50·70·100에서 하세요 — 이 카드는 예전 기록을 그대로 보여 주기 위해서만 남겨 두었어요.</p>
     <p class="tiny"><span class="gp-owner-badge">영상에서 본 것(관찰 기록)</span> GP 패턴의 관찰 위치(왼쪽·오른쪽·양쪽)는 자가입력 설문이 아니라 관찰자가 영상에서 본 기록입니다 — <b>② 결과</b>의 「영상에서 본 걷기 패턴」 카드에서 고르고, 저장하면 아래 저장된 기록·비교에 함께 표시됩니다.</p>
     <div class="row">
       <label>감각을 기록할 기록 <select id="gs-record"></select></label>
@@ -121,6 +117,20 @@
       <button class="btn primary" id="btn-gs-save">감각 기록 저장(이 기기에만)</button>
     </div>
     <div id="gs-saved-list"></div>
+  </div>
+</section>
+
+<!-- ============ ④ 기록·비교 ============ -->
+<section id="tab-history" class="tab">
+  <div class="card">
+    <h2>④ 기록·비교 (이 기기에만 저장)</h2>
+    <p class="tiny">운동 후 다시 찍어 두 기록을 고르면 <b>점수 변화 · 바뀐 유형 · 좋아진 항목 / 그대로인 항목</b>을 보여 줍니다.</p>
+    <div class="row">
+      <label>이전 기록 A <select id="cmp-a"></select></label>
+      <label>나중 기록 B <select id="cmp-b"></select></label>
+      <button class="btn primary" id="btn-compare">비교하기</button>
+    </div>
+    <div id="compare-root"></div>
   </div>
   <div class="card" id="feedback-card">
     <h2>운동 후 소감 · 변화 남기기 → 다음 단계 해결책</h2>
@@ -152,10 +162,10 @@
   </div>
 </section>
 
-<!-- ============ ④ 자료 ============ -->
+<!-- ============ ⑤ 자료 ============ -->
 <section id="tab-data" class="tab">
   <div class="card">
-    <h2>④ 자료 100선 (원문·초안 구분)</h2>
+    <h2>⑤ 자료 100선 (원문·초안 구분)</h2>
     <div class="abbr-legend" id="abbr-legend" aria-label="줄임말 풀이">
       <div class="abbr-title">줄임말 풀이 — 화면에 쓰는 약어를 여기에서 한 번만 풀어 씁니다</div>
       <ul>
@@ -192,8 +202,10 @@
 <script src="data/ag_normal.js"></script>
 <script src="data/ag_notion.js"></script>
 <script src="data/walk100.js"></script>
+<script src="data/ag_feel.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/features.js"></script>
+<script src="js/feel.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
