@@ -332,7 +332,7 @@
   function areaCodeLabel(code) { var m = String(code || '').match(/^([A-Z])(\d+)$/); return m ? ((AREA_KO[m[1]] || m[1]) + ' ' + parseInt(m[2], 10)) : String(code || ''); }
   var AREA_LEGEND = '영역 이름: F=풋(발) · K=니(무릎) · H=힙(고관절) · P=펠비스(골반) · A=암(팔·어깨)';
   var FEEL_NAMES = {
-    F1: '처음 발이 땅에 닿을 때 위치', F2: '발이 향하는 방향', F3: '발바닥에 체중이 지나가는 길', F4: '발끝으로 밀고 나가는 순간',
+    F1: '처음 발이 땅에 닿을 때 위치', F2: '발이 향하는 방향', F3: '발목이 뒤꿈치→중족부→앞축으로 넘어가는 이동', F4: '발끝으로 밀고 나가는 순간',
     K1: '발이 닿은 뒤 무릎이 받아 주는가', K2: '무릎이 발끝 방향을 향하는가', K3: '좌우 무릎이 받는 리듬이 같은가', K4: '무릎이 대신 버티지 않는가',
     H1: '몸 중심이 지지발 위로 올라가는가', H2: '고관절(엉덩이)이 몸을 받아 주는가', H3: '뒤로 간 다리가 고관절에서 펴지는가', H4: '좌우에 실리는 시간이 비슷한가',
     P1: '걸을 때 골반이 안정적으로 유지되는가', P2: '몸 중심이 발 위로 부드럽게 넘어가는가', P3: '골반과 몸통이 이어져 움직이는가', P4: '걸음마다 골반과 몸통이 번갈아 돌아가는가',
@@ -392,10 +392,11 @@
         '<details class="tiny f1-rule"><summary>점수 규칙 ⓘ</summary><div>유형별 최고 점수 상한: ① 테두리 외측 5 · ② 테두리 가운데 4 · ③ 테두리 내측 3 · ④ 뒤꿈치 중앙 2 (④를 넘어선 발 전체·앞축은 1). 고른 ‘얼마나 잘 되나’ 단계만큼 반 단계씩 내려가고(아주 잘=내림 0, 잘=0.5, 좀 덜=1, 많이 덜=1.5, 아주 안=2), 내림한 값을 1~상한 사이 정수로 계산합니다. 원래 척도: 5 매우 양호 · 4 약간 문제 · 3 중등도 문제 · 2 명확한 문제 · 1 심한 문제 · 0 판단 불가. 소장님 확인 전까지 유형·정도만 저장하고 점수에는 이 규칙대로 반영합니다.</div></details></div>';
     }
     var lad = feelLadder(code);
+    var f3note = code === 'F3' ? '<div class="tiny f3-feel-link">발바닥에서 체중이 어디로 지나가는지는 <a href="#gs-section">본인의 느낌(감각 팩터)</a> 쪽에서 답합니다 — 같은 문항을 두 곳에서 묻지 않습니다.</div>' : '';
     var btns = [5, 4, 3, 2, 1].map(function (v) {
       return '<button type="button" class="feel-btn' + (v0 === v ? ' on' : '') + '" data-code="' + code + '" data-val="' + v + '">' + esc(lad[5 - v]) + '</button>';
     }).join('') + '<button type="button" class="feel-btn zero' + (v0 === 0 ? ' on' : '') + '" data-code="' + code + '" data-val="0">모르겠음</button>';
-    return '<div class="manual-row feel-row" data-code="' + code + '" data-view-ok="' + inView + '">' + head + '<div class="seg mseg feel-btns" role="group" aria-label="' + esc(feelItemName(code)) + '">' + btns + '</div></div>';
+    return '<div class="manual-row feel-row" data-code="' + code + '" data-view-ok="' + inView + '">' + head + f3note + '<div class="seg mseg feel-btns" role="group" aria-label="' + esc(feelItemName(code)) + '">' + btns + '</div></div>';
   }
   function manualFormHtml(view, items) {
     var allow = {}; if (view !== 'all') (SC.views[view] || []).forEach(function (c) { allow[c] = true; });
