@@ -297,3 +297,19 @@ summary { cursor: pointer; font-size: 13px; color: var(--brand); }
 .sum-line { display: block; font-size: 13.5px; text-decoration: none; color: #124b3a; padding: 3px 0; line-height: 1.5; }
 .sum-line b { color: #0b4f39; }
 .sum-line .tiny { margin: 0; }
+/* ---- 2026-12-28 결론 카드: 왜 그렇게 보이나요(쉬운 제목+ⓘ) · 오늘 바로 할 일 ---- */
+.why-item { margin: 8px 0; }
+.why-info { display: inline; }
+.why-info > summary { display: inline; cursor: pointer; color: #0e8a63; font-weight: 800; margin-left: 2px; }
+.why-info > div { margin-top: 3px; }
+.why-line { font-size: 13px; color: #2b3b46; }
+.today-box { margin-top: 12px; border: 2px solid #0b6e4f; border-radius: 10px; padding: 10px 12px; background: #f4fbf7; }
+.today-title { font-weight: 800; color: #0b4f39; font-size: 15.5px; margin-bottom: 4px; }
+.today-list { margin: 4px 0; padding-left: 20px; }
+.today-list li { margin: 6px 0; line-height: 1.55; }
+.today-list li b { font-size: 15px; }
+.today-btns { margin-top: 6px; }
+#result-root.today-only > *:not(#conclusion-card) { display: none !important; }
+#result-root.today-only #conclusion-card > *:not(#today-box) { display: none !important; }
+#result-root.today-only #today-box { border-width: 3px; padding: 14px; font-size: 16.5px; }
+#result-root.today-only #today-box .today-list li b { font-size: 18px; }

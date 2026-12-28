@@ -704,6 +704,46 @@
       var nw = tmp.firstElementChild; if (nw) el.parentNode.replaceChild(nw, el);
     });
     var gf = $('#btn-go-feedback'); if (gf) gf.addEventListener('click', goFeedback);
+    bindResultButtons();
+  }
+
+  /* 왜 그렇게 보이나요? — 근거 갈래를 쉬운 제목으로, 뜻은 ⓘ (접기) 안에 */
+  var EASY_WHY = {
+    F: { title: '발 접지·압력선', desc: '발이 땅에 닿는 순간부터 발끝으로 밀고 나가는 힘까지 이어지는 흐름이에요.' },
+    K: { title: '충격 흡수·무릎', desc: '발이 닿을 때 무릎이 굽혀 충격을 받아주고 발끝 쪽으로 잘 정렬되는지예요.' },
+    H: { title: '체중 수용·고관절', desc: '몸의 무게가 지지발 위로 올라가 고관절이 받아주고 다음 걸음으로 밀어주는 힘이에요.' },
+    P: { title: '중심 이동·리듬', desc: '골반과 몸통이 흔들리지 않고 부드럽게 돌며 몸 중심이 발 위로 넘어가는지예요.' },
+    A: { title: '회전 리듬·팔 흔들림', desc: '머리·어깨가 수평을 지키고 팔이 다리와 번갈아 흔들리는 리듬이에요.' },
+    CHAIN: { title: '보행 사슬', desc: '발부터 손까지 걸음이 한 줄로 이어지는 전체 흐름이에요.' }
+  };
+  function doseFor(cat) {
+    if (!cat) return '10회 × 2세트';
+    if (/근력/.test(cat)) return '10회 × 2세트';
+    if (/보행 드릴/.test(cat)) return '10걸음 × 3번';
+    if (/가동성|스트레칭/.test(cat)) return '30초 × 2번 (양쪽)';
+    if (/호흡|체간/.test(cat)) return '천천히 5번';
+    if (/밸런스/.test(cat)) return '10초 × 3번 (한 발씩)';
+    if (/감각|수용/.test(cat)) return '30초 × 2번';
+    if (/자세/.test(cat)) return '10회 × 2세트';
+    return '10회 × 2세트';
+  }
+  /* 오늘 바로 할 일 — 그 유형의 운동·드릴에서 하나씩만: 무엇을 / 몇 번·몇 초 / 큐 / 확인 질문 */
+  function todayPlanHtml(t) {
+    if (!t) return '';
+    var exId = (t.exercise_ids || [])[0];
+    var ex1 = exId ? (EXBYID[exId] || null) : null;
+    var exName = (ex1 && ex1.name) || (t.exercises && t.exercises[0] && t.exercises[0].name) || '';
+    var exCat = (ex1 && ex1.category) || '';
+    var ask = (ex1 && ex1.awareness && ex1.awareness.ask) || (t.exercises && t.exercises[0] && t.exercises[0].awareness && t.exercises[0].awareness.ask) || '';
+    var drill = (t.drills || [])[0] || null;
+    var items = [];
+    if (exName) items.push('<li><b>① ' + esc(exName) + '</b> <span class="tiny">(운동 ' + esc(idNo(exId)) + '번' + (exCat ? ' · ' + esc(exCat) : '') + ')</span><div>오늘은 <b>' + esc(doseFor(exCat)) + '</b>만 해 보세요.</div>' + (t.cue ? '<div>큐: <b>' + esc(t.cue) + '</b></div>' : '') + (ask ? '<div class="tiny">확인 질문: ' + esc(ask) + '</div>' : '') + '</li>');
+    if (drill && drill.name) items.push('<li><b>② ' + esc(drill.name) + '</b> <span class="tiny">(보행 드릴)</span>' + (drill.cue ? '<div>큐: <b>' + esc(drill.cue) + '</b></div>' : '') + '</li>');
+    if (!items.length) return '';
+    return '<div class="today-box" id="today-box"><div class="today-title">✅ 오늘 바로 할 일 <span class="tiny">— 한두 가지만, 짧게</span></div>' +
+      '<ol class="today-list">' + items.join('') + '</ol>' +
+      '<div class="tiny">횟수·시간은 기본 제안입니다 — 힘들면 줄여서 해 주세요.</div>' +
+      '<div class="row today-btns"><button type="button" class="btn primary small" id="btn-today-only">오늘 할 일만 보기</button><button type="button" class="btn small" id="btn-save-today">기록에 저장</button></div></div>';
   }
 
   /* 결과 카드 한 줄 요약 줄 — 항목명·번호·성격을 한 줄에, 3개까지 + “외 n개”, 누르면 해당 상세로 이동 */
@@ -740,7 +780,8 @@
         ? '최종 시나리오 100선 중 <b>1순위 유력 후보 — ' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b> ' + badge + ' <span class="tiny">(판단 항목 ' + sc.total.judgeable + '/20 · ' + esc(rank.simLabel) + ')</span>'
         : '최종 시나리오 100선 — <b>보류</b> ' + badge + ' <span class="tiny">(판단 항목 ' + sc.total.judgeable + '/20 · 자료 부족)</span><br>1순위 후보: <b>' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b> (' + esc(rank.simLabel) + ')') + plainLine;
     var reasonsHtml = cr.reasons.map(function (r, i) {
-      return '<li><b>' + esc(r.principle) + '</b> — ' + esc(r.line.replace(r.principle + ' — ', '')) + '</li>';
+      var easy = EASY_WHY[r.domain] || { title: r.principle, desc: '' };
+      return '<li class="why-item"><b>' + esc(easy.title) + '</b> <details class="why-info"><summary aria-label="무슨 뜻인가요">ⓘ</summary><div class="tiny">' + esc(easy.desc) + ' <span class="why-jargon">(' + esc(r.principle) + ')</span></div></details><div class="why-line">' + esc(r.line.replace(r.principle + ' — ', '')) + '</div></li>';
     }).join('');
     // 3축 한눈에 — 정상 기준 ↔ 어긋난 패턴 ↔ 감각(임시)
     var axisHtml = '';
@@ -782,10 +823,10 @@
       conclSummaryLines(t) +
       '<div class="tiny">' + esc(ENG.simLabel({ similarity: cr.chosen.similarity, judgedCount: cr.chosen.judgedCount, hitCount: cr.matchedCount })) + ' · 일치 특징 ' + cr.matchedCount + '개/' + cr.chosen.judgedCount + '개 판단 · 종합 보행점수 ' + (sc.total.status === '보류' ? '보류' : fmtScore(sc.total.converted) + '점') + ' · 판단 신뢰도 ' + sc.total.reliability + (decided ? '' : ' · 보류 사유: ' + esc(res.reasons.join(' '))) + prTxt + '</div>' +
       axisHtml +
-      '<div class="concl-reasons-wrap"><div class="concl-sub">보행적 관점에서 타당한 이유</div>' +
+      '<div class="concl-reasons-wrap"><div class="concl-sub">왜 그렇게 보이나요? — 근거 ' + cr.reasons.length + '가지</div>' +
       (reasonsHtml ? '<ol class="concl-reasons">' + reasonsHtml + '</ol>' : '<p class="tiny">일치한 관찰 특징이 적어 이유를 풀어내기 어렵습니다.</p>') +
       (cr.summary ? '<div class="tiny">한 줄 요약: ' + esc(cr.summary) + '</div>' : '') +
-      '</div>' + plan + '</div>';
+      '</div>' + plan + todayPlanHtml(t) + '</div>';
   }
 
   function typeDetail(t, res) {
@@ -910,6 +951,18 @@
     var p = $('#btn-print'); if (p) p.addEventListener('click', function () { window.print(); });
     var a = $('#btn-again'); if (a) a.addEventListener('click', function () { switchTab('analyze'); });
     var gf = $('#btn-go-feedback'); if (gf) gf.addEventListener('click', goFeedback);
+    bindResultButtons();
+  }
+  function bindResultButtons() {
+    var st = $('#btn-save-today'); if (st) st.addEventListener('click', saveRecord);
+    var to = $('#btn-today-only'); if (to) to.addEventListener('click', toggleTodayOnly);
+  }
+  function toggleTodayOnly() {
+    var root = $('#result-root'); if (!root) return;
+    var on = !root.classList.contains('today-only');
+    root.classList.toggle('today-only', on);
+    var b = $('#btn-today-only'); if (b) b.textContent = on ? '전체 결과 보기' : '오늘 할 일만 보기';
+    if (on) { var tb = $('#today-box'); if (tb) tb.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   }
 
   /* ================= ④ 기록·비교 ================= */
