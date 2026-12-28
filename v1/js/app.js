@@ -57,10 +57,20 @@
   var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown', gpObserverMode: false, mirrorChoice: 'normal', mirrorTouched: false, handConfirm: null, handBy: 'self', lastRun: null };
   try { state.gpObserverMode = localStorage.getItem('agv1.gpObserverMode') === '1'; } catch (e) {}
 
-  /* ================= 촬영 좌우(걷는 분 기준) 선택 — 옆모습(과 통합)에서만 보인다 ================= */
-  function currentViewSel() { return ($('#view-select') && $('#view-select').value) || 'side'; }
+  /* ================= 촬영 방향 선택(다섯 칸: 왼쪽 옆모습 · 오른쪽 옆모습 · 뒷모습 · 앞모습(정면) · 통합) =================
+   *  · 왼쪽 옆모습 = 옛 「옆모습」 + 카메라가 걷는 분의 왼쪽 → view 'side', cameraSide 'left'
+   *  · 오른쪽 옆모습 = view 'side', cameraSide 'right' (select 값 'side-right')
+   *  · 아래 카메라 좌우 버튼(모르겠음 포함)으로 바꿀 수 있는 것은 그대로 둔다. */
+  function viewSelRaw() { return ($('#view-select') && $('#view-select').value) || 'side'; }
+  function currentViewSel() { var raw = viewSelRaw(); return raw === 'side-right' ? 'side' : raw; }
+  function viewSelCameraSide() { var raw = viewSelRaw(); return raw === 'side' ? 'left' : (raw === 'side-right' ? 'right' : null); }
   function camSideShownFor(view) { return view === 'side' || view === 'combined'; }
   function currentCameraSide() { if (!camSideShownFor(currentViewSel())) return null; var c = state.camSideChoice; return (c === 'left' || c === 'right') ? c : null; }
+  function syncCamSideFromView() {
+    var vs = viewSelCameraSide();
+    if (vs) state.camSideChoice = vs;
+    try { localStorage.setItem('agv1.camSideChoice', state.camSideChoice); } catch (e) {}
+  }
   function updateCamSideUI() {
     var v = currentViewSel(), wrap = $('#cam-side-wrap');
     var show = camSideShownFor(v);
@@ -79,6 +89,7 @@
     });
   });
   try { var csc = localStorage.getItem('agv1.camSideChoice'); if (csc === 'left' || csc === 'right' || csc === 'unknown') state.camSideChoice = csc; } catch (e) {}
+  syncCamSideFromView();
   /* ================= 거울(셀피) 모드 · 주먹 쥔 손 확인 (2026-12-28) ================= */
   if ($('#mirror-select')) {
     $('#mirror-select').value = state.mirrorChoice;
@@ -101,12 +112,18 @@
   function handConfirmHtml(res) {
     if (!state.lastRun) return '';
     if (res.view !== 'side' && res.view !== 'combined') return '';
+    var fs = (res.analysis && res.analysis.fistScene) || null;
+    if (!fs || !fs.found) {
+      // 주먹 쥔 장면이 실제로 없을 때는 질문을 묻지 않고 한 줄 안내만 남긴다 (촬영 안내 박스는 ① 탭 맨 위에 늘 있음).
+      return '<div class="card fist-none" id="fist-none">영상에 주먹을 쥐어 보여 주는 장면이 없어 좌우를 자동으로만 맞췄습니다 — 다음부터는 오른손을 주먹 쥐고 보여 주세요.</div>';
+    }
     var hc = (res.analysis && res.analysis.handConfirm) || {};
     var ans = state.handConfirm;
     var stateTxt = ans === 'yes' ? '✅ 좌우 확정 — 주먹 쥔 손 = 오른손 (' + esc(handByLabel()) + ' 확인)'
       : ans === 'no' ? '✅ 좌우 확정 — 주먹 쥔 손 = 왼손 → 좌우를 뒤집어 계산했습니다 (' + esc(handByLabel()) + ' 확인)'
         : '⚠ 좌우는 아직 확인되지 않았습니다';
     return '<div class="card hand-confirm" id="hand-confirm"><div class="hc-q"><b>영상에서 주먹을 쥔 손이 오른손입니까?</b></div>' +
+      '<div class="tiny hc-found" id="hc-found">' + esc(fs.basis || '') + '</div>' +
       '<div class="row"><button type="button" class="btn small ' + (ans === 'yes' ? 'on primary' : '') + '" id="btn-hand-yes">예, 오른손입니다</button><button type="button" class="btn small ' + (ans === 'no' ? 'on primary' : '') + '" id="btn-hand-no">아니요, 왼손입니다</button></div>' +
       '<div class="row"><label class="tiny">답한 사람 <select id="hand-by-select"><option value="self"' + (state.handBy === 'self' ? ' selected' : '') + '>영상 올린 분</option><option value="observer"' + (state.handBy === 'observer' ? ' selected' : '') + '>옆에서 본 사람</option></select></label></div>' +
       '<div class="tiny hc-state" id="hand-confirm-state">' + stateTxt + (hc.applied === false && ans ? ' — 가까운 쪽 다리를 판별하지 못해 계산에는 적용하지 못했습니다' : '') + '</div></div>';
@@ -222,7 +239,7 @@
     return '<div class="item-card gp-item' + (g.source === 'notion' ? '' : ' draft-card') + (checked ? ' is-on' : '') + '" data-gp-item="' + esc(g.id) + '" data-side-source="' + src + '"' + (side ? ' data-ai-side="' + esc(side) + '"' : '') + '>' +
       '<label class="gp-check"><input type="checkbox" data-gp="' + esc(g.id) + '"' + (checked ? ' checked' : '') + '> <span class="gs-id">' + esc(gpNo(g)) + '번</span> <span class="gp-name">' + esc(gpPlainName(g)) + '</span> <span class="chip ' + (g.source === 'notion' ? 'ok' : 'draft') + '">' + (g.source === 'notion' ? '노션 원문' : '가상 초안') + '</span></label>' +
       '<div class="tiny"><b>' + esc(g.problem_area || g.category || '') + '</b> <span class="gp-code-i">ⓘ <details class="gp-code-info"><summary>근거·코드 보기</summary><div>잘못된 걷기 패턴 ' + esc(gpNo(g)) + '번 · 원문 코드 ' + esc(g.pattern_code || '없음') + ' · 분류 ' + esc(g.category || '없음') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + '</div></details></span></div>' +
-      '<div class="gp-side-row" role="group" aria-label="관찰 위치 선택 — 관찰자(치료사) 기록"><span class="gp-side-label">관찰 위치 <small>(치료사·분석 기록)</small></span>' +
+      '<div class="gp-side-row" role="group" aria-label="관찰 위치 선택 — 관찰자 기록"><span class="gp-side-label">관찰 위치 <small>(관찰 기록)</small></span>' +
       SIDE_OPTS.map(function (s) { return '<button type="button" class="side-btn gp-side-btn' + (side === s ? ' on' : '') + '" data-gp-side="' + esc(g.id) + '" data-side="' + esc(s) + '" aria-pressed="' + (side === s ? 'true' : 'false') + '">' + esc(s) + '</button>'; }).join('') +
       '<span class="gp-side-src tiny">' + (side ? (src === 'ai' ? '영상으로 추정' : '관찰자 확인') : '고르면 기록에 남습니다') + '</span></div>' +
       (hint && hint.basis ? '<div class="gp-ai-note" data-ai-basis="' + esc(hint.basis) + '"><b>영상으로 추정</b> — ' + esc(hint.basis) + ' · 다르면 버튼을 눌러 바꿔 주세요</div>' : '') +
@@ -352,6 +369,13 @@
     '<circle cx="166" cy="40" r="5" fill="#b45309"/><text x="156" y="72" font-size="10" fill="#8a5a00">내측 ③</text>' +
     '<circle cx="95" cy="40" r="6" fill="#b91c1c"/><text x="104" y="44" font-size="10" fill="#7f1d1d">중앙 ④</text></svg></div>';
   var F1_DEGREE = ['아주 잘 된다', '잘 된다', '좀 덜 된다', '많이 덜 된다', '아주 안 된다'];
+  /* 풋 2 세 단계 도해 — 위에서 본 발 두 개(일자 · 약간 팔자 · 많이 팔자) */
+  var F2_DIAGRAM = (function () {
+    function pair(cx, deg, label) {
+      return '<g transform="translate(' + cx + ',36)"><ellipse cx="-8" cy="-13" rx="4.2" ry="10.5" transform="rotate(' + (-deg) + ' -8 0)" fill="#e8f5ee" stroke="#0b6e4f" stroke-width="1.4"/><ellipse cx="8" cy="-13" rx="4.2" ry="10.5" transform="rotate(' + deg + ' 8 0)" fill="#e8f5ee" stroke="#0b6e4f" stroke-width="1.4"/><text x="-16" y="11" font-size="8.5" fill="#14532d">' + label + '</text></g>';
+    }
+    return '<div class="f2-diagram" aria-label="위에서 본 발 세 단계: 일자·약간 팔자·많이 팔자"><svg viewBox="0 0 210 52" width="210" height="52" role="img">' + pair(34, 0, '① 일자') + pair(104, 12, '② 약간 팔자') + pair(174, 28, '③ 많이 팔자') + '</svg></div>';
+  })();
   function feelLadder(code) {
     if (code === 'F1') return ['뒤꿈치 바깥쪽이 분명하게 먼저 닿는다', '뒤꿈치가 잘 닿는다', '뒤꿈치가 넓게 뭉개져 닿는다', '발 전체가 툭 떨어진다', '앞꿈치부터 닿는다'];
     var v = FEEL_VERB[code] || '된다';
@@ -359,7 +383,12 @@
     if (v === '같다') return ['아주 잘 같다', '잘 같다', '좀 덜 같다', '많이 덜 같다', '거의 안 같다'];
     return ['아주 잘 ' + v, '잘 ' + v, '좀 덜 ' + v, '많이 덜 ' + v, '거의 안 ' + v];
   }
-  function feelWord(code, val) { if (!val) return '모르겠음'; var l = feelLadder(code); return l[5 - val] || ''; }
+  function feelWord(code, val) {
+    if (!val) return '모르겠음';
+    // 2026-12-28(소장 확정): 풋 2 발 진행 방향은 세 단계 — 일자 / 약간 바깥으로 벌어짐(약간 팔자) / 많이 바깥으로 벌어짐(많이 팔자)
+    if (code === 'F2') return val >= 5 ? '일자다' : (val === 4 ? '거의 일자다(약간 바깥)' : (val === 3 ? '약간 바깥으로 벌어졌다(약간 팔자)' : (val === 2 ? '꽤 바깥으로 벌어졌다' : '많이 바깥으로 벌어졌다(많이 팔자)')));
+    var l = feelLadder(code); return l[5 - val] || '';
+  }
   function f1Type(key) { return F1_TYPES.filter(function (x) { return x.key === key; })[0] || null; }
   function f1Score(typeKey, degreeIdx) { var t = f1Type(typeKey); if (!t || degreeIdx === null || degreeIdx === undefined || degreeIdx < 0) return 0; return Math.max(1, Math.min(t.upper, Math.round(t.upper - 0.5 * degreeIdx - 0.001))); }
   function feelItemName(code) { return FEEL_NAMES[code] || code; }
@@ -390,6 +419,15 @@
         F1_DIAGRAM + '<div class="f1-types" role="group" aria-label="F1 접촉 유형 (좋은 순서)">' + types + '</div>' +
         '<div class="f1-degs" role="group" aria-label="F1 얼마나 잘 되나">' + degs + '</div>' +
         '<details class="tiny f1-rule"><summary>점수 규칙 ⓘ</summary><div>유형별 최고 점수 상한: ① 테두리 외측 5 · ② 테두리 가운데 4 · ③ 테두리 내측 3 · ④ 뒤꿈치 중앙 2 (④를 넘어선 발 전체·앞축은 1). 고른 ‘얼마나 잘 되나’ 단계만큼 반 단계씩 내려가고(아주 잘=내림 0, 잘=0.5, 좀 덜=1, 많이 덜=1.5, 아주 안=2), 내림한 값을 1~상한 사이 정수로 계산합니다. 원래 척도: 5 매우 양호 · 4 약간 문제 · 3 중등도 문제 · 2 명확한 문제 · 1 심한 문제 · 0 판단 불가. 소장님 확인 전까지 유형·정도만 저장하고 점수에는 이 규칙대로 반영합니다.</div></details></div>';
+    }
+    if (code === 'F2') {
+      var f2sel = v0;
+      var f2opts = [[5, '일자다'], [3, '약간 바깥으로 벌어졌다 (약간 팔자)'], [1, '많이 바깥으로 벌어졌다 (많이 팔자)']].map(function (o) {
+        return '<button type="button" class="feel-btn f2b' + (f2sel === o[0] ? ' on' : '') + '" data-code="F2" data-val="' + o[0] + '">' + esc(o[1]) + '</button>';
+      }).join('') + '<button type="button" class="feel-btn zero' + (f2sel === 0 ? ' on' : '') + '" data-code="F2" data-val="0">모르겠음</button>';
+      return '<div class="manual-row feel-row f2-row" data-code="F2" data-view-ok="' + inView + '">' + head +
+        '<div class="tiny">위에서 본 발 모양을 떠올려 보세요. 옆모습에서도 대략 보입니다(확신도 낮음) — 왼발·오른발 중 더 벌어진 쪽을 고르세요.</div>' +
+        F2_DIAGRAM + '<div class="seg mseg feel-btns f2-btns" role="group" aria-label="풋 2 발 진행 방향 (세 단계)">' + f2opts + '</div></div>';
     }
     var lad = feelLadder(code);
     var f3note = code === 'F3' ? '<div class="tiny f3-feel-link">발바닥에서 체중이 어디로 지나가는지는 <a href="#gs-section">본인의 느낌(감각 팩터)</a> 쪽에서 답합니다 — 같은 문항을 두 곳에서 묻지 않습니다.</div>' : '';
@@ -475,7 +513,7 @@
   /* ================= ① 영상 분석 ================= */
   $('#btn-demo-synth').addEventListener('click', function () {
     // 합성 랜드마크 시퀀스(걸음 사건 검출→각도→점수→판정 전체 경로 시험)
-    var view = $('#view-select').value, an;
+    var view = currentViewSel(), an;
     var mirrorR = { value: state.mirrorTouched ? state.mirrorChoice : 'normal', source: state.mirrorTouched ? 'user' : 'default', basis: null };
     var hOpts = { handConfirm: state.handConfirm, handBy: handByLabel() };
     var frames0;
@@ -570,7 +608,7 @@
       if (frames.length < 10) throw new Error('자세를 충분히 인식하지 못했습니다(프레임 ' + frames.length + '). 전신이 화면에 꽉 차게, 옆모습으로 다시 찍어 주세요.');
       var spanT = frames[frames.length - 1].t - frames[0].t;
       var fps = spanT > 0 ? (frames.length - 1) / spanT : SAMPLE_FPS; // 실제 샘플 타임스탐프 기준 fps(고정 5 클램프 없음)
-      var view = $('#view-select').value;
+      var view = currentViewSel();
       var mirrorR = resolveMirror(frames, 'video', view);
       var vOpts = { fps: fps, cameraSide: currentCameraSide(), mirror: mirrorR.value, mirrorSource: mirrorR.source, mirrorBasis: mirrorR.basis, handConfirm: state.handConfirm, handBy: handByLabel() };
       var an = view === 'combined' ? FEAT.analyzeCombined(frames, vOpts) : FEAT.analyzeFrames(frames, Object.assign({ view: view }, vOpts));
@@ -708,10 +746,41 @@
         var ev = analysis && analysis.evidence && analysis.evidence[it.code];
         var crit = SC.domains.filter(function (x) { return x.code === d.code; })[0].items.filter(function (x) { return x.code === it.code; })[0].criterion;
         var infoTxt = it.code + ' · ' + AREA_LEGEND + ' · 원래 항목명: ' + it.name + ' · 숫자 ' + v + ' (5 매우 양호 · 4 약간 문제 · 3 중등도 문제 · 2 명확한 문제 · 1 심한 문제 · 0 판단 불가)';
-        rows += '<tr' + (v === 0 ? ' style="color:#8a8f98"' : '') + '><td><b>' + esc(areaCodeLabel(it.code) + ' · ' + feelItemName(it.code)) + '</b> <details class="why-info"><summary aria-label="코드와 원래 숫자">ⓘ</summary><div class="tiny">' + esc(infoTxt) + '</div></details></td><td><b>' + esc(feelWord(it.code, v)) + '</b> <span class="chip tiny">웹이 영상에서 봄</span></td><td>' + esc(ev ? ev.reason : crit) + '</td></tr>';
+        rows += '<tr' + (v === 0 ? ' style="color:#8a8f98"' : '') + '><td><b>' + esc(areaCodeLabel(it.code) + ' · ' + feelItemName(it.code)) + '</b> <details class="why-info"><summary aria-label="코드와 원래 숫자">ⓘ</summary><div class="tiny">' + esc(infoTxt) + '</div></details></td><td><b>' + esc(feelWord(it.code, v)) + '</b> <span class="chip tiny">웹이 영상에서 봄</span>' + lrLineHtml(analysis, it.code) + '</td><td>' + esc(ev ? ev.reason : crit) + '</td></tr>';
       });
     });
     return '<table class="tbl"><thead><tr><th>항목</th><th>웹이 영상에서 봄</th><th>근거·관찰 기준</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+  /* 2026-12-28: 풋 1·풋 2는 왼발·오른발 점수를 따로 적고, 출처(뒤에서 봄 / 옆에서 봄)와 확신도를 나란히 보여 준다 */
+  function lrLineHtml(analysis, code) {
+    var d = analysis && analysis.itemLR && analysis.itemLR[code]; if (!d) return '';
+    function viewTag(v) { return v === 'rear' ? '뒤에서 봄' : (v === 'front' ? '앞에서 봄' : '옆에서 봄'); }
+    function one(tag, x) {
+      if (!x) return '';
+      var L = x.L ? ('왼발 ' + x.L.score + '점' + (x.L.label ? ' · ' + x.L.label : '')) : '왼발 판단불가';
+      var R = x.R ? ('오른발 ' + x.R.score + '점' + (x.R.label ? ' · ' + x.R.label : '')) : '오른발 판단불가';
+      return tag + ': ' + L + ' / ' + R + (x.confidence ? ' (확신도 ' + x.confidence + ')' : '');
+    }
+    var parts = [one(viewTag(d.view), d)];
+    (d.others || []).forEach(function (o) { parts.push(one(viewTag(o.view), o)); });
+    return '<div class="lr-line" data-lr="' + code + '">' + esc(parts.join(' / ')) + '</div>';
+  }
+  function lrSummaryHtml(analysis) {
+    if (!analysis || !analysis.itemLR) return '';
+    var out = [];
+    ['F1', 'F2'].forEach(function (code) {
+      var h = lrLineHtml(analysis, code);
+      if (h) out.push('<div class="lr-sum-item"><b>' + esc(areaCodeLabel(code) + ' · ' + feelItemName(code)) + '</b> ' + h + '</div>');
+    });
+    return out.length ? '<div class="lr-summary" id="lr-summary"><div class="concl-sub">풋 1·풋 2 — 왼발·오른발 점수</div>' + out.join('') + '</div>' : '';
+  }
+  function wrapTbl(root) {
+    if (!root) return;
+    $$('table.tbl', root).forEach(function (tb) {
+      if (tb.parentNode && tb.parentNode.classList && tb.parentNode.classList.contains('tbl-wrap')) return;
+      var w = document.createElement('div'); w.className = 'tbl-wrap';
+      tb.parentNode.insertBefore(w, tb); w.appendChild(tb);
+    });
   }
 
   function typeCard(res) {
@@ -1159,14 +1228,15 @@
       '<div class="score-sub">판단 신뢰도: <b>' + sc.total.reliability + '</b>' + (res.analysis ? ' · 핵심 관절 가시율 ' + Math.round(res.analysis.visibility * 100) + '% · 걸음 ' + res.analysis.events.steps + '회' : '') + '</div></div>' +
       '<span class="chip">참고용 점검</span></div>' +
       (sc.total.status === '보류' ? '<p class="tiny" style="color:#b45309">종합 점수 보류 — 판단 가능한 항목이 12개에 못 미칩니다(현재 ' + sc.total.judgeable + '/20). 촬영을 다시 해 주세요.</p>' : '') +
-      ((res.view === 'rear' || res.view === 'front') ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '정면') + ' 영상은 옆모습에서만 볼 수 있는 각도 항목은 빼고(판단 불가), 이 방향에서 볼 수 있는 항목만으로 점수를 냅니다. <details class="info-fold"><summary>어떤 항목을 빼는지 ⓘ</summary><div class="tiny">옆모습 전용 각도 항목(F1·F3·F4·K1·H1·H2·H3·K4)은 판단불가(0)로 두고, 이 방향에서 볼 수 있는 2D 지표(발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</div></details></p>' : '') +
-      '<h3>영역별 점수 (5영역 × 20점)</h3>' + domainBars(sc) +
+      ((res.view === 'rear' || res.view === 'front') ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '앞모습(정면)') + ' 영상은 옆모습에서만 볼 수 있는 각도 항목은 빼고(판단 불가), 이 방향에서 볼 수 있는 항목만으로 점수를 냅니다. <details class="info-fold"><summary>어떤 항목을 빼는지 ⓘ</summary><div class="tiny">옆모습 전용 각도 항목(H1·H2·K4·F3·F4·K1·H3)은 판단불가(0)로 두고, 이 방향에서 볼 수 있는 2D 지표(풋 1 뒤꿈치 접촉 위치 F1·발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</div></details></p>' : '') +
+      '<h3>영역별 점수 (5영역 × 20점)</h3>' + domainBars(sc) + lrSummaryHtml(res.analysis) +
       '<details><summary>20항목 세부 점수·근거 보기</summary>' + itemTable(sc, res.analysis) + '</details></div>';
     var tc = '<div class="card"><h2>알고걷 타입(AGT) 판정 — 최종 시나리오 100선</h2>' + typeCard(res) +
       '<details><summary>근거 특징 일치·불일치 표 보기</summary>' + evidenceHtml(res) + '</details>' +
       (res.representative ? '<p class="tiny">대표 유형 조건: 판단가능 ≥ 12/20 · 일치 가중 ≥ 4 · 1·2위 차이 ≥ 2. 연구용 분류입니다. 통증의 원인·질환을 영상으로 단정하지 않습니다.</p>' : '') + '</div>';
     var fixView = (res.view === 'side' || res.view === 'rear' || res.view === 'front' || res.view === 'all') ? res.view : 'side';
     root.innerHTML = mirrorNoticeHtml(res) + handConfirmHtml(res) + camSideNoticeHtml(res) + conclusionHtml(res, {}) + twoBranchHtml(res, {}) + scenarioCardHtml(res, {}) + head + manualFixBoxHtml(fixView) + tc + (t ? typeDetail(t, res) : '');
+    wrapTbl(root);
     bindGsContainer(root); bindGpContainer(root); bindManualFix(root); updateGsSafety(root); refreshFeelCount();
     if (!root._svBound) {
       root._svBound = true;
@@ -1258,7 +1328,7 @@
   function nextStepObj(B, A, fb) {
     var delta = (A && A.converted != null && B.converted != null) ? Math.round((B.converted - A.converted) * 10) / 10 : null;
     return ENG.nextStep({
-      agtId: B.agt || (A ? A.agt : null), delta: delta,
+      agtId: B.agt || (B.top1 && B.top1.id) || (A ? A.agt : null), delta: delta,
       fromScore: A ? A.converted : null, toScore: B.converted,
       change: fb ? fb.change : null, tags: fb ? fb.tags : [], agt: AGT, ex: EX
     });
@@ -1306,7 +1376,7 @@
   function gpSummaryHtml(r) {
     var chips = gpChipsHtml(r && r.gp);
     if (!chips) return '';
-    return '<br><span class="tiny gp-obs-line"><b>관찰 기록(GP 위치)</b> <span class="gp-owner-badge">치료사·분석 기록</span> ' + chips + '</span>';
+    return '<br><span class="tiny gp-obs-line"><b>관찰 기록(GP 위치)</b> <span class="gp-owner-badge">영상에서 본 것(관찰 기록)</span> ' + chips + '</span>';
   }
 
   /* ---- 신체감각 기록(④) — 위치 속성(side)과 함께 localStorage 저장 ---- */
@@ -1338,13 +1408,19 @@
     }
     var saved = loadGsRecord(rec.id);
     var t = rec.agt ? AGTBYID[rec.agt] : null;
+    var candNote = '';
+    if (!t && rec.top1 && AGTBYID[rec.top1.id]) {
+      // 판정 보류(대표 유형 없음) 기록도 결과 화면에서 보여 준 1순위 후보의 GS 문항을 그대로 이어 보여 준다.
+      t = AGTBYID[rec.top1.id];
+      candNote = '<p class="tiny gs-cand-note">이 기록은 판정 보류(대표 판정 없음)라 ② 결과에서 보여 드린 1순위 후보(' + esc(agtLabel(agtNo(t))) + ' · ' + esc(t.name) + ')의 신체감각 문항을 그대로 이어 보여 드립니다.</p>';
+    }
     var ids = (t && t.sensations) ? t.sensations.slice() : [];
     Object.keys(saved).forEach(function (id) { if (ids.indexOf(id) < 0 && GSBYID[id]) ids.push(id); });
     if (!ids.length) {
       root.innerHTML = '<p class="tiny">이 기록에는 연결된 신체감각 문항이 없습니다.</p>';
       updateGsSafety($('#gs-card')); renderGsSavedList(rec.id); return;
     }
-    root.innerHTML = ids.map(function (id) {
+    root.innerHTML = candNote + ids.map(function (id) {
       var q = GSBYID[id]; if (!q) return '';
       var s = saved[id];
       var checked = s ? (typeof s === 'boolean' ? s : !!s.checked) : false;
@@ -1472,7 +1548,7 @@
       (dTotal === null ? '' : ' <span class="' + (dTotal > 0 ? 'delta-up' : (dTotal < 0 ? 'delta-down' : 'delta-same')) + '">(' + (dTotal > 0 ? '+' : '') + fmtScore(dTotal) + ')</span>') + '</div>' +
       '<div class="tiny">타입 A: ' + esc(A.agt ? agtLabelId(A.agt) : '보류') + ' ' + esc(A.agtName || '') + ' → B: ' + esc(B.agt ? agtLabelId(B.agt) : '보류') + ' ' + esc(B.agtName || '') + '</div>' +
       '<div class="tiny">판단 항목 A ' + A.judgeable + '/20 → B ' + B.judgeable + '/20</div>' +
-      '<div class="gp-cmp"><b>관찰 기록 — GP 패턴 위치(side)</b> <span class="gp-owner-badge">치료사·분석 기록</span>' +
+      '<div class="gp-cmp"><b>관찰 기록 — GP 패턴 위치(side)</b> <span class="gp-owner-badge">영상에서 본 것(관찰 기록)</span>' +
       '<div class="tiny">A ' + (gpChipsHtml(A.gp) || 'GP 위치 기록 없음') + '</div>' +
       '<div class="tiny">B ' + (gpChipsHtml(B.gp) || 'GP 위치 기록 없음') + '</div></div></div>' +
       '<p><b>좋아진 항목</b> (' + improved.length + '): ' + (improved.length ? improved.map(function (r) { return '<span class="chip ok">' + esc(r.it.code + ' ' + r.it.name) + ' +' + r.d + '</span>'; }).join('') : '없음') + '</p>' +
@@ -1483,6 +1559,7 @@
       '</tbody></table></details>';
     html += '<h3>운동 후 소감 → 다음 단계 해결책</h3>' + nextStepHtml(nextStepObj(B, A, loadFeedback()[B.id] || null));
     $('#compare-root').innerHTML = html;
+    wrapTbl($('#compare-root'));
   }
   $('#btn-compare').addEventListener('click', function () {
     var list = loadRecords(); var A = list.filter(function (x) { return x.id === $('#cmp-a').value; })[0], B = list.filter(function (x) { return x.id === $('#cmp-b').value; })[0];
@@ -1525,7 +1602,7 @@
     } else if (kind === 'agt') {
       h = '<p class="tiny">알고걷 타입(AGT) 100선 = 최종 시나리오 100선 — 3축 짝짓기: ① 정상보행 100선 ② 영상에서 본 걷기 패턴 ③ 신체감각(임시) + ④ 보행점수 20항목.</p>' +
         AGT.types.map(function (t) {
-        return '<details class="item-card"><summary><b>' + esc(agtLabel(t)) + ' · ' + esc(t.name) + '</b> <span class="concl-plain-inline">' + esc(t.plain || '') + '</span> <span class="tiny">' + esc(t.problem_area) + '</span></summary>' +
+        return '<details class="item-card"><summary><b>' + esc(agtLabel(agtNo(t))) + ' · ' + esc(t.name) + '</b> <span class="concl-plain-inline">' + esc(t.plain || '') + '</span> <span class="tiny">' + esc(t.problem_area) + '</span></summary>' +
           '<div><b>' + esc(t.plain || '') + '</b></div>' +
           '<div class="tiny">' + esc(t.summary) + '</div>' +
           '<div class="tiny">① 정상 기준: ' + esc((t.normal_refs || []).join(', ')) + '</div>' +
@@ -1544,6 +1621,7 @@
         }).join('');
     }
     root.innerHTML = h;
+    wrapTbl(root);
     if (kind === 'gs') {
       $$('#gs-filter button').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -1607,12 +1685,12 @@
   /* ================= 시작 ================= */
   function updateViewHint() {
     var el = $('#view-hint'); if (!el) return;
-    var v = $('#view-select').value;
-    if (v === 'side') el.textContent = '옆모습: 옆에서 본 각도 15항목을 계산합니다. 걸어가는 모습을 옆에서 찍은 영상을 고르세요.';
-    else if (v === 'combined') el.textContent = '통합: 앞·뒤·옆이 섞인 영상을 구간(최소 1.2초·12프레임)으로 나눠 그 구간에서 판단 가능한 항목만 계산합니다. 구간 방향은 영상으로 자동 판별한 추정입니다.';
-    else el.textContent = (v === 'rear' ? '뒷모습' : '정면') + ': 옆모습 전용 각도 항목(H1·H2·K4·F1·F3·F4·K1·H3)은 판단불가(0)로 두고, 뒷모습·정면용 2D 지표(F2·K2·P1·P4·A2)와 전용 접지 검출기로 다시 계산한 항목(K3·H4·P2 등)만 계산합니다. 좌우 각도 착시를 막기 위해 GP AI 좌우 자동 추정도 비웁니다.';
+    var v = currentViewSel();
+    if (v === 'side') el.textContent = (viewSelRaw() === 'side-right' ? '오른쪽 옆모습' : '왼쪽 옆모습') + ': 옆에서 본 각도 항목 16개(풋 1 뒤꿈치 접촉 위치·풋 2 발 진행 방향은 대략 판단)를 계산합니다. 걸어가는 모습을 옆에서 찍은 영상을 고르세요.';
+    else if (v === 'combined') el.textContent = '통합: 앞·뒤·옆이 섞인 영상을 구간(최소 1.2초·12프레임)으로 나눠 그 구간에서 판단 가능한 항목만 계산합니다. 구간 방향은 영상으로 자동 판별한 추정입니다. 풋 1·풋 2는 뒤·앞 구간 값이 있으면 그 값을 우선합니다.';
+    else el.textContent = (v === 'rear' ? '뒷모습' : '앞모습(정면)') + ': 옆모습 전용 각도 항목(H1·H2·K4·F3·F4·K1·H3)은 판단불가(0)로 두고, 뒤·앞에서 보는 2D 지표(풋 1 뒤꿈치 접촉 위치·풋 2 발 진행 방향·K2·P1·P4·A2)와 전용 접지 검출기로 다시 계산한 항목(K3·H4·P2 등)만 계산합니다. 좌우 각도 착시를 막기 위해 GP AI 좌우 자동 추정도 비웁니다.';
   }
-  if ($('#view-select')) { $('#view-select').addEventListener('change', function () { updateViewHint(); updateCamSideUI(); }); updateViewHint(); }
+  if ($('#view-select')) { $('#view-select').addEventListener('change', function () { syncCamSideFromView(); updateViewHint(); updateCamSideUI(); }); updateViewHint(); }
   updateCamSideUI();
   state.items = emptyItems();
   bindManualFix($('#result-root'));

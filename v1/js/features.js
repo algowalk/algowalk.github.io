@@ -12,9 +12,12 @@
   var VIEW_NAME = { side: '옆모습', rear: '뒷모습', front: '정면', combined: '통합 모드' };
   // 시상면(옆모습) 각도 기하(hipFlex·footPitch·kneeFlex)로 계산하는 항목.
   // 뒷모습·정면에서는 무릎의 좌우 위치·발끝의 원근 때문에 각도가 착시가 되므로 판단불가(0)로 둔다.
-  var SAGITTAL_ONLY = { F1: 1, F3: 1, F4: 1, K1: 1, H1: 1, H2: 1, H3: 1, K4: 1 };
+  // 2026-12-28(소장 확정): F1(뒤꿈치 접촉 위치)은 좌우 폭 항목이라 뒤·앞에서 주로 보고(주 채점), 옆에서도 대략 본다.
+  //   F2(발 진행 방향)는 뒤·앞이 주 채점이고 옆에서도 세 단계(일자/약간 팔자/많이 팔자)로 대략 판단한다.
+  var SAGITTAL_ONLY = { F3: 1, F4: 1, K1: 1, H1: 1, H2: 1, H3: 1, K4: 1 };
   // 뒷모습·정면 2D 지표의 가드(표본 부족)로 판단 불가(0)가 될 때의 안내 문구. 상수 점수 금지.
   var NO_METRIC_REASON = {
+    F1: '뒤꿈치 접촉 위치(뒷면·정면) — 어깨폭·접지 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
     F2: '발 진행 방향(뒷면·정면) — 지지기 발 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
     K2: '무릎 정렬(뒷면·정면) — 지지기 무릎 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
     P1: '골반 좌우 흔들림(뒷면·정면) — 걸음·표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
@@ -314,23 +317,44 @@
       return out;
     }
 
+    // ---------- F1 뒤꿈치 접촉 위치 (뒷모습·정면 주 채점 — 2026-12-28) ----------
+    // 잡지 직후(0.15초) 뒤꿈치 관절점이 발목선보다 바깥쪽으로 벗어난 거리 ÷ 어깨폭. + 바깥 테두리 / − 안쪽·중앙.
+    // 쪽마다 따로 낸다. 어깨폭이 잡히지 않으면(옆모습용 데이터 등) 판단 불가.
+    var f1vals = { L: [], R: [] }, f1n = { L: 0, R: 0 };
+    ['L', 'R'].forEach(function (side) {
+      var outSign = (side === 'L' ? -1 : 1) * latSign;
+      stanceFrames(side).forEach(function (sf) {
+        var end = Math.min(sf.to, sf.c + Math.round(fps * 0.15));
+        for (var i = sf.c; i <= end; i++) {
+          var leg = series[i].legs[side];
+          if (leg.vis < 0.5) continue;
+          f1vals[side].push(outSign * (leg.heel.x - leg.ankle.x) / (shW || 1)); f1n[side]++;
+        }
+      });
+    });
+    var f1okL = shWok && f1n.L >= 2, f1okR = shWok && f1n.R >= 2;
+    var f1ratioL = f1okL ? mean(f1vals.L) : null, f1ratioR = f1okR ? mean(f1vals.R) : null;
+    res.items.F1 = { ok: f1okL || f1okR, L: f1ratioL, R: f1ratioR, nL: f1n.L, nR: f1n.R, reason: (f1okL || f1okR) ? null : NO_METRIC_REASON.F1 };
+
     // ---------- F2 발 진행 방향 (뒤에서 본 발끝-뒤꿈치 바깥 벌어짐 비율) ----------
     // 화면 깊이(앞쪽) 성분은 원근 때문에 실제 각도가 왜곡되므로 쓰지 않는다. 좌우(x) 성분만 사용:
     //   toeOutRatio = (발끝이 뒤꿈치보다 바깥쪽(=몸 중심선 반대쪽)으로 벌어진 x 거리) ÷ 어깨폭   (지지기 프레임 평균)
     //   +면 toe-out(바깥 벌어짐), −면 toe-in(안쪽 말림). 참고: toe-out 10° ≈ 발길이 25cm×sin10° ≈ 4.3cm ≈ 어깨폭(40cm)의 11%.
-    var f2vals = [], f2n = 0;
+    var f2vals = [], f2n = 0, f2valsSide = { L: [], R: [] }, f2nSide = { L: 0, R: 0 };
     ['L', 'R'].forEach(function (side) {
       stanceFrames(side).forEach(function (sf) {
         for (var i = sf.c; i <= sf.to; i++) {
           var leg = series[i].legs[side];
           if (leg.vis < 0.5) continue;
           var outU = (side === 'L' ? -1 : 1) * latSign * (leg.toe.x - leg.heel.x);
-          f2vals.push(outU); f2n++;
+          f2vals.push(outU); f2n++; f2valsSide[side].push(outU); f2nSide[side]++;
         }
       });
     });
     var f2ok = shWok && f2n >= 6;
-    res.items.F2 = { ok: f2ok, n: f2n, ratio: f2ok ? mean(f2vals) / shW : null, reason: f2ok ? null : NO_METRIC_REASON.F2 };
+    var f2L = shWok && f2nSide.L >= 3 ? mean(f2valsSide.L) / shW : null;
+    var f2R = shWok && f2nSide.R >= 3 ? mean(f2valsSide.R) / shW : null;
+    res.items.F2 = { ok: f2ok, n: f2n, ratio: f2ok ? mean(f2vals) / shW : null, ratioL: f2L, ratioR: f2R, reason: f2ok ? null : NO_METRIC_REASON.F2 };
 
     // ---------- K2 무릎 정렬 (정면 투영 내·외반 경향) ----------
     // 지지기 프레임에서 무릎이 '엉덩이–발목 선'에서 좌우로 벗어난 각(도). + 안쪽(외반/X 경향), − 바깥(내반/O 경향).
@@ -426,6 +450,102 @@
     if (v >= cuts[0]) return 5; if (v >= cuts[1]) return 4; if (v >= cuts[2]) return 3; if (v >= cuts[3]) return 2; return 1;
   }
 
+  /* ---------- 2026-12-28 F1·F2 방향 교정 (소장 확정) ----------
+   *  F1(뒤꿈치 접촉 위치) — 뒤꿈치를 원으로 보았을 때 테두리 외측/가운데/내측/중앙 중 어디가 먼저 닿는가.
+   *    좌우 폭 방향 항목이라 뒷모습·정면이 주 채점, 옆모습은 「대략 판단 · 확신도 낮음」 보조.
+   *    뒤·앞(2D): 접지 직후 뒤꿈치 관절점이 발목선(종아리 축)보다 바깥쪽으로 벗어난 거리 ÷ 어깨폭. + 바깥(외측) / − 안쪽·중앙.
+   *      기준값은 실제 영상 보정 전 임시값이다. 왼발·오른발 점수를 따로 낸다.
+   *  F2(발 진행 방향) — 옆모습에서도 세 단계(일자 / 약간 바깥으로 벌어짐 / 많이 바깥으로 벌어짐)로 대략 판단.
+   *    옆(2D): 발바닥이 바닥에 평평한 지지 구간에서 발끝-뒤꿈치의 깊이(z) 차이 대 좌우(x) 길이의 각(도).
+   *      발끝이 몸 바깥으로 돌아간 팔자발일수록 이 각이 커진다. 확신도 낮음. */
+  // F1 지표(ratio) = 접지 직후 뒤꿈치 관절점이 발목선보다 몸 바깥쪽으로 벗어난 거리 ÷ 어깨폭.
+  //   접지 때 발뒤꿈치는 살짝 안쪽으로 기울어 **바깥(외측) 테두리**가 먼저 닿는다(정상) → ratio가 작을수록(음수, 안쪽 쏠림) 외측 테두리,
+  //   0 근처는 뒤꿈치 중앙·내측, 클수록(양수) 내측 테두리·앞꿈치 쪽. 실제 영상 보정 전 임시값.
+  var F1_OUT_CUTS = [-0.04, -0.02, 0.0, 0.03];   // ratio ≤ −0.04 외측 5 · ≤ −0.02 가운데 4 · ≤ 0 내측 3 · ≤ +0.03 중앙 2 · 그 밖 1 (작을수록 좋음)
+  var F1_HEEL_LABELS = ['외측 테두리', '가운데 테두리', '내측 테두리', '뒤꿈치 중앙', '앞꿈치·발 전체 쪽'];
+  function f1HeelLabel(ratio) {
+    if (ratio === null || ratio === undefined || isNaN(ratio)) return '';
+    var s = f1HeelScore(ratio);
+    return F1_HEEL_LABELS[5 - s] || '';
+  }
+  function f1HeelScore(ratio) { return levelScore(ratio, F1_OUT_CUTS, true); }
+  // 옆모습 F2 세 단계 — MediaPipe 깊이(z) 추정이라 오차가 크다(실영상 '발끝 약간 바깥'이 35~40도로 측정) → 확신도 낮음
+  var F2_SIDE_CUTS = [25, 45]; // ≤25° 일자 · 25~45° 약간 팔자 · >45° 많이 팔자
+  function f2SideLevel(degv) {
+    if (degv === null || degv === undefined || isNaN(degv)) return { score: 0, label: '판단 불가' };
+    if (degv <= F2_SIDE_CUTS[0]) return { score: 5, label: '일자' };
+    if (degv <= F2_SIDE_CUTS[1]) return { score: 3, label: '약간 바깥으로 벌어짐(약간 팔자)' };
+    return { score: 1, label: '많이 바깥으로 벌어짐(많이 팔자)' };
+  }
+  /** 옆모습 F2 — 발바닥이 평평한 지지 구간에서 발끝-뒤꿈치의 z(깊이) 각. perL/perR: collectSide 결과 */
+  function computeSideF2(series, perL, perR) {
+    function sideVal(side, per) {
+      var vals = [];
+      per.forEach(function (p) {
+        for (var i = p.c; i <= p.to; i++) {
+          var leg = series[i].legs[side];
+          if (leg.vis < 0.5) continue;
+          if (leg.toe && leg.toe.visibility !== undefined && leg.toe.visibility < 0.5) continue;
+          if (Math.abs(leg.footPitch) > 8) continue; // 평평한 구간만
+          var dx = Math.abs(leg.toe.x - leg.heel.x), dz = Math.abs((leg.toe.z || 0) - (leg.heel.z || 0));
+          if (dx < 1e-4) continue;
+          vals.push(Math.atan2(dz, dx) * 180 / Math.PI);
+        }
+      });
+      return vals.length >= 2 ? mean(vals) : null;
+    }
+    var dL = sideVal('L', perL), dR = sideVal('R', perR);
+    var sL = dL === null ? null : f2SideLevel(dL), sR = dR === null ? null : f2SideLevel(dR);
+    var ones = [sL, sR].filter(function (x) { return x !== null; });
+    if (!ones.length) return { ok: false, L: null, R: null, deg: null, score: 0, label: '', reason: '옆모습에서 발바닥이 평평한 지지 구간 표본이 부족해 발 진행 방향을 판단 불가(0)' };
+    var deg = mean([dL, dR].filter(function (x) { return x !== null; }));
+    var score = f2SideLevel(deg).score;
+    return {
+      ok: true, L: dL === null ? null : { deg: round1(dL), score: sL.score, label: sL.label }, R: dR === null ? null : { deg: round1(dR), score: sR.score, label: sR.label },
+      deg: round1(deg), score: score, label: f2SideLevel(deg).label
+    };
+  }
+  /* ---------- 2026-12-28 주먹 쥔 손 장면 검출 ----------
+   *  촬영 안내: 영상 맨 앞에서 오른손 주먹을 한 번 보여 주면 좌우를 확실히 맞춘다.
+   *  영상 앞 4초 안에서 손이 어깨 높이 이상으로 들어 올려졌으며(보여 주는 자세) 손가락 관절점이 보이면
+   *  손끝이 손목 가까이로 말려 있는지(주먹)를 본다. 손가락이 안 보이면 높이 든 자세만으로 '낮음' 확신으로 센다.
+   *  검출된 장면이 있을 때만 주먹 확인 질문을 묻는다. */
+  function detectFistScene(frames) {
+    var out = { found: false, hand: null, tStart: null, tEnd: null, frames: 0, confidence: '없음', basis: '영상에서 주먹을 쥐어 보여 주는 장면을 찾지 못했습니다.' };
+    if (!frames || frames.length < 5) return out;
+    function d2(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+    var hits = { L: [], R: [] };
+    frames.forEach(function (fr) {
+      if (fr.t !== undefined && fr.t > 4.0) return; // 맨 앞 4초만 (촬영 안내: 맨 앞에서 보여 주기)
+      var p = fr.landmarks || [];
+      [['L', 11, 13, 15, 17, 19, 21], ['R', 12, 14, 16, 18, 20, 22]].forEach(function (c) {
+        var side = c[0], sh = p[c[1]], el = p[c[2]], wr = p[c[3]], pk = p[c[4]], pi = p[c[5]], th = p[c[6]];
+        if (!sh || !wr || vis(wr) < 0.5 || vis(sh) < 0.5) return;
+        if (wr.y > sh.y - 0.02) return; // 손이 어깨 높이 이상으로 들려 있어야 '보여 주는' 자세
+        var curled = null;
+        if (el && pi && pk && vis(pi) >= 0.3 && vis(pk) >= 0.3 && vis(el) >= 0.4) {
+          var forearm = d2(wr, el) || 1e-6;
+          var dI = d2(pi, wr), dP = d2(pk, wr), dT = (th && vis(th) >= 0.3) ? d2(th, wr) : dI;
+          curled = ((dI + dP + dT) / 3) / forearm < 0.42;
+        }
+        var hit = curled === true || (curled === null && wr.y <= sh.y - 0.08);
+        if (hit) hits[side].push({ t: fr.t || 0, curled: curled });
+      });
+    });
+    var best = null;
+    ['R', 'L'].forEach(function (side) {
+      if (hits[side].length >= 3 && (!best || hits[side].length > best.hits.length)) best = { side: side, hits: hits[side] };
+    });
+    if (!best) return out;
+    var ts = best.hits.map(function (h) { return h.t; });
+    var anyCurled = best.hits.some(function (h) { return h.curled === true; });
+    out.found = true; out.hand = best.side; out.frames = best.hits.length;
+    out.tStart = round1(Math.min.apply(null, ts)); out.tEnd = round1(Math.max.apply(null, ts));
+    out.confidence = anyCurled ? '높음' : '낮음';
+    out.basis = '영상 ' + out.tStart + '~' + out.tEnd + '초에 ' + (best.side === 'R' ? '오른손' : '왼손') + ' 주먹 쥔 장면이 보였습니다(' + best.hits.length + '프레임' + (anyCurled ? '' : ' · 손가락 관절점이 적게 보여 높이 든 자세만으로 판단') + ').';
+    return out;
+  }
+
   /* ---------- 촬영 좌우(카메라가 걷는 사람의 어느 쪽에 있었나) 판정 · 좌우 다리 고정 (2026-12-28) ----------
    * 거울 아님 영상 기준: 걷는 분이 화면 왼쪽으로 걸어가면 카메라가 그분의 왼쪽을 보고, 오른쪽으로 걸어가면 오른쪽을 봅니다.
    * 사용자가 고른 값(cameraSide: 'left'|'right' — 걷는 분 기준)이 있으면 그 값을 우선하고,
@@ -480,6 +600,12 @@
       var lm = fr.landmarks.map(function (p) { return p ? { x: 1 - p.x, y: p.y, z: p.z || 0, visibility: p.visibility } : p; });
       MIRROR_PAIRS.forEach(function (pr) { var t = lm[pr[0]]; lm[pr[0]] = lm[pr[1]]; lm[pr[1]] = t; });
       return { t: fr.t, landmarks: lm };
+    });
+  }
+  /** 뒷모습 랜드마크를 좌우만 뒤집어 '정면(걸어오는)' 장면으로 바꿔 준다(표지 L/R은 그대로 — 사람이 돌아선 것). */
+  function flipPoseX(frames) {
+    return frames.map(function (fr) {
+      return { t: fr.t, landmarks: fr.landmarks.map(function (p) { return p ? { x: 1 - p.x, y: p.y, z: p.z || 0, visibility: p.visibility } : p; }) };
     });
   }
   /** 얼굴(코·귀) 좌우 배치로 거울 모드 여부를 추정한다 — 확신 없으면 unknown.
@@ -620,21 +746,74 @@
       res.evidence[code] = { score: val, reason: reason, metric: metric };
     }
 
-    // F1 뒤꿈치 접촉 위치 — 접지 순간 발끝이 위로 들려 있는가
+    // F1 뒤꿈치 접촉 위치 — 2026-12-28 교정: 좌우 폭 항목이라 뒷모습·정면이 주 채점, 옆모습은 「대략 판단·확신도 낮음」 보조.
+    res.itemLR = res.itemLR || {};
+    res.fistScene = detectFistScene(frames);
     var pitchC = avgPer('pitchContact');
     res.metrics.footPitchAtContactDeg = Math.round(pitchC * 10) / 10;
-    var sF1 = levelScore(pitchC, [8, 5, 2, -1]);
-    setItem('F1', sF1, '접지 순간 발끝 들림 ' + res.metrics.footPitchAtContactDeg + '° (뒤꿈치 먼저 닿을수록 높음)', res.metrics.footPitchAtContactDeg);
+    if (view === 'side') {
+      var pitchL = perL.length ? mean(perL.map(function (p) { return p.pitchContact; })) : null;
+      var pitchR = perR.length ? mean(perR.map(function (p) { return p.pitchContact; })) : null;
+      var sF1L = pitchL === null ? 0 : levelScore(pitchL, [8, 5, 2, -1]);
+      var sF1R = pitchR === null ? 0 : levelScore(pitchR, [8, 5, 2, -1]);
+      var f1sideOnes = [sF1L, sF1R].filter(function (x) { return x > 0; });
+      var sF1side = f1sideOnes.length ? clamp(Math.round(mean(f1sideOnes)), 0, 5) : 0;
+      setItem('F1', sF1side, '옆에서 본 대략 판단(확신도 낮음) — 접지 순간 발끝 들림 왼쪽 ' + (pitchL === null ? '—' : round1(pitchL) + '°') + ' · 오른쪽 ' + (pitchR === null ? '—' : round1(pitchR) + '°') + ' (뒤꿈치가 먼저 닿을수록 높음 · 좌우 폭은 뒤·앞에서 더 정확)', res.metrics.footPitchAtContactDeg);
+      if (res.items.F1 > 0) {
+        res.evidence.F1.confidence = '낮음'; res.evidence.F1.source = 'side'; res.evidence.F1.approx = true;
+        res.itemLR.F1 = { view: 'side', confidence: '낮음',
+          L: pitchL === null ? null : { score: sF1L, value: round1(pitchL), label: F1_HEEL_LABELS[5 - sF1L] || '' },
+          R: pitchR === null ? null : { score: sF1R, value: round1(pitchR), label: F1_HEEL_LABELS[5 - sF1R] || '' } };
+      }
+    } else if (rear) {
+      var f1i = rear.items.F1;
+      if (f1i.ok) {
+        var sF1Lr = f1i.L !== null ? f1HeelScore(f1i.L) : 0, sF1Rr = f1i.R !== null ? f1HeelScore(f1i.R) : 0;
+        var f1rOnes = [sF1Lr, sF1Rr].filter(function (x) { return x > 0; });
+        var sF1r = f1rOnes.length ? clamp(Math.round(mean(f1rOnes)), 1, 5) : 0;
+        var pctL = f1i.L !== null ? Math.round(f1i.L * 1000) / 10 : null, pctR = f1i.R !== null ? Math.round(f1i.R * 1000) / 10 : null;
+        res.metrics.heelContactOutRatioPctL = pctL; res.metrics.heelContactOutRatioPctR = pctR;
+        var f1viewTxt = view === 'rear' ? '뒤에서 봄' : '앞에서 봄';
+        setItem('F1', sF1r, f1viewTxt + ' — 뒤꿈치가 발목선보다 몸 안쪽으로 기울어 닿는 정도(음수일수록 외측 테두리 먼저 · 어깨폭 대비) 왼발 ' + (pctL === null ? '판단불가' : pctL + '% ' + f1HeelLabel(f1i.L) + ' ' + sF1Lr + '점') + ' · 오른발 ' + (pctR === null ? '판단불가' : pctR + '% ' + f1HeelLabel(f1i.R) + ' ' + sF1Rr + '점'), pctL !== null ? pctL : pctR);
+        if (res.items.F1 > 0) {
+          res.evidence.F1.confidence = '중간'; res.evidence.F1.source = view;
+          res.itemLR.F1 = { view: view, confidence: '중간',
+            L: f1i.L === null ? null : { score: sF1Lr, value: pctL, label: f1HeelLabel(f1i.L) },
+            R: f1i.R === null ? null : { score: sF1Rr, value: pctR, label: f1HeelLabel(f1i.R) } };
+        }
+      } else setItem('F1', 0, f1i.reason, null);
+    } else setItem('F1', 0, NO_METRIC_REASON.F1, null);
 
     // F2 발 진행 방향 — 뒷모습·정면: (발끝이 뒤꿈치보다 바깥쪽으로 벌어진 x 거리) ÷ 어깨폭, 지지기 평균. + toe-out / − toe-in
+    //   옆모습(2026-12-28 교정): 발끝 벌어짐을 세 단계(일자 / 약간 팔자 / 많이 팔자)로 대략 판단 · 확신도 낮음. 뒤·앞 값이 있으면 그 값을 우선.
     if (rear) {
       var f2i = rear.items.F2;
       if (f2i.ok) {
         res.metrics.toeOutRatioPct = Math.round(f2i.ratio * 1000) / 10;
-        var f2Score = f2i.ratio < 0 ? levelScore(-f2i.ratio, [0.02, 0.05, 0.09, 0.14], true) : levelScore(f2i.ratio, [0.15, 0.22, 0.30, 0.40], true);
-        setItem('F2', f2Score, '발끝-뒤꿈치 바깥 벌어짐 어깨폭 대비 ' + res.metrics.toeOutRatioPct + '% — ' + (f2i.ratio < 0 ? '안쪽(toe-in) 말림' : '바깥(toe-out) 벌어짐') + ' 방향 (양발·지지기 평균 · 지지 프레임 ' + f2i.n + ')', res.metrics.toeOutRatioPct);
+        function f2HeadScore(r) { return r === null ? 0 : (r < 0 ? levelScore(-r, [0.02, 0.05, 0.09, 0.14], true) : levelScore(r, [0.15, 0.22, 0.30, 0.40], true)); }
+        var f2sL = f2HeadScore(f2i.ratioL), f2sR = f2HeadScore(f2i.ratioR);
+        var f2Score = (f2sL > 0 && f2sR > 0) ? clamp(Math.round((f2sL + f2sR) / 2), 1, 5) : (f2i.ratio < 0 ? levelScore(-f2i.ratio, [0.02, 0.05, 0.09, 0.14], true) : levelScore(f2i.ratio, [0.15, 0.22, 0.30, 0.40], true));
+        var f2pctL = f2i.ratioL === null ? null : Math.round(f2i.ratioL * 1000) / 10, f2pctR = f2i.ratioR === null ? null : Math.round(f2i.ratioR * 1000) / 10;
+        setItem('F2', f2Score, '발끝-뒤꿈치 바깥 벌어짐 어깨폭 대비 ' + res.metrics.toeOutRatioPct + '% — ' + (f2i.ratio < 0 ? '안쪽(toe-in) 말림' : '바깥(toe-out) 벌어짐') + ' 방향 (양발·지지기 평균 · 지지 프레임 ' + f2i.n + ') · 왼발 ' + (f2pctL === null ? '판단불가' : f2pctL + '% ' + f2sL + '점') + ' · 오른발 ' + (f2pctR === null ? '판단불가' : f2pctR + '% ' + f2sR + '점'), res.metrics.toeOutRatioPct);
+        if (res.items.F2 > 0) {
+          res.evidence.F2.confidence = '중간'; res.evidence.F2.source = view;
+          res.itemLR.F2 = { view: view, confidence: '중간',
+            L: f2i.ratioL === null ? null : { score: f2sL, value: f2pctL, label: f2i.ratioL < 0 ? '안쪽 말림' : '바깥 벌어짐' },
+            R: f2i.ratioR === null ? null : { score: f2sR, value: f2pctR, label: f2i.ratioR < 0 ? '안쪽 말림' : '바깥 벌어짐' } };
+        }
       } else setItem('F2', 0, f2i.reason, null);
-    } else setItem('F2', 0, NO_METRIC_REASON.F2, null);
+    } else {
+      var sf2 = computeSideF2(series, perL, perR);
+      if (sf2.ok) {
+        setItem('F2', sf2.score, '옆에서 본 대략 판단(확신도 낮음) — 발끝 벌어짐 약 ' + sf2.deg + '° → ' + sf2.label + (sf2.L ? ' (왼발 ' + sf2.L.deg + '° ' + sf2.L.label + ')' : '') + (sf2.R ? ' · 오른발 ' + sf2.R.deg + '° ' + sf2.R.label : ''), sf2.deg);
+        if (res.items.F2 > 0) {
+          res.evidence.F2.confidence = '낮음'; res.evidence.F2.source = 'side'; res.evidence.F2.approx = true;
+          res.itemLR.F2 = { view: 'side', confidence: '낮음', label: sf2.label, value: sf2.deg,
+            L: sf2.L ? { score: sf2.L.score, value: sf2.L.deg, label: sf2.L.label } : null,
+            R: sf2.R ? { score: sf2.R.score, value: sf2.R.deg, label: sf2.R.label } : null };
+        }
+      } else setItem('F2', 0, sf2.reason, null);
+    }
 
     // F3 발바닥 압력 이동 — 접지→토오프까지 발목의 전방 이동 거리와 발 각도 전환
     var travel = allPer.map(function (p, k) {
@@ -837,7 +1016,7 @@
       heelFirstDeg: 10, pressureRoll: 1, toeOffDeg: 14, kneeLoadDeg: 14, kneeAsym: 0.05,
       hyperExtDeg: 0, hipContactDeg: 20, hipAcceptDeg: 10, hipExtDeg: 12, stanceAsym: 0.05,
       stepCv: 0.04, shoulderHipCoupling: 0.9, headForward: 0.02, armSwingAmp: 0.06, armAsym: 0.05,
-      trunkOscDeg: 2, trunkLeanDeg: 6
+      trunkOscDeg: 2, trunkLeanDeg: 6, toeOutDeg: 0
     }, profile || {});
     var frames = [];
     var n = Math.round(p.fps * p.duration);
@@ -906,9 +1085,11 @@
         var knee = { x: hipPt.x + off + L1 * Math.sin(thighAng), y: hipPt.y + L1 * Math.cos(thighAng) };
         var ankle = { x: knee.x + L2 * Math.sin(shankAng), y: knee.y + L2 * Math.cos(shankAng) };
         var heel = { x: ankle.x - 0.01, y: ankle.y + 0.012 };
-        var toe = { x: heel.x + L3 * Math.cos(rad(lp.pitch)), y: heel.y - L3 * Math.sin(rad(lp.pitch)) };
+        // toeOutDeg: 옆모습에서 발끝이 몸 바깥으로 돈 각(팔자). 발끝을 깊이(z) 쪽으로 돌리고 x 투영을 줄인다.
+        var toeOutRad = rad(p.toeOutDeg || 0);
+        var toe = { x: heel.x + L3 * Math.cos(rad(lp.pitch)) * Math.cos(toeOutRad), y: heel.y - L3 * Math.sin(rad(lp.pitch)), z: (side === 'L' ? -1 : 1) * L3 * Math.sin(toeOutRad) };
         var idx = side === 'L' ? [LM.L_HIP, LM.L_KNEE, LM.L_ANKLE, LM.L_HEEL, LM.L_FOOT_INDEX] : [LM.R_HIP, LM.R_KNEE, LM.R_ANKLE, LM.R_HEEL, LM.R_FOOT_INDEX];
-        function put(i, pt, v) { lm[i] = { x: pt.x, y: pt.y, z: 0, visibility: v === undefined ? p.visibility : v }; }
+        function put(i, pt, v) { lm[i] = { x: pt.x, y: pt.y, z: pt.z || 0, visibility: v === undefined ? p.visibility : v }; }
         put(idx[0], { x: hipPt.x + off, y: hipPt.y });
         put(idx[1], knee);
         put(idx[2], ankle);
@@ -945,7 +1126,8 @@
       kneeValgusDeg: 3,     // 무릎 안쪽(외반) 벗어난 각(도)
       stanceAsym: 0,        // 좌우 지지 시간 비대칭
       armSwing: 0.03,       // 팔 좌우 흔들 진폭(정규화 좌표)
-      faceVisibility: null  // 얼굴(코·눈·귀) 가시율 — 기본은 visibility 와 같다. 통합 모드 앞/뒤 구분 시험에서 낮춰 쓴다.
+      faceVisibility: null, // 얼굴(코·눈·귀) 가시율 — 기본은 visibility 와 같다. 통합 모드 앞/뒤 구분 시험에서 낮춰 쓴다.
+      heelContactOutRatio: -0.10 // 접지 때 뒤꿈치가 발목선보다 몸 바깥쪽으로 벗어난 거리 ÷ 어깨폭 (음수 = 안쪽 쏠림 = 외측 테두리 먼저 = 정상)
     }, profile || {});
     var faceV = p.faceVisibility === null || p.faceVisibility === undefined ? p.visibility : p.faceVisibility;
     var frames = [], n = Math.round(p.fps * p.duration);
@@ -987,8 +1169,8 @@
         var knY = hipP.y + 0.5 * (anP.y - hipP.y), xLine = hipP.x + 0.5 * (anP.x - hipP.x);
         var inward = -sgn; // 왼쪽 다리 안쪽 = +x, 오른쪽 다리 안쪽 = −x
         var knP = { x: xLine + inward * Math.tan(p.kneeValgusDeg * Math.PI / 180) * Math.abs(knY - hipP.y), y: knY };
-        var heP = { x: anP.x, y: anP.y + 0.02 };
-        var toP = { x: anP.x + sgn * p.toeOutRatio * shW, y: anP.y - 0.03 }; // sgn: L(−) 바깥 = −x
+        var heP = { x: anP.x + sgn * p.heelContactOutRatio * shW, y: anP.y + 0.02 };
+        var toP = { x: anP.x + sgn * (p.toeOutRatio + p.heelContactOutRatio) * shW, y: anP.y - 0.03 }; // sgn: L(−) 바깥 = −x · 발끝-뒤꿈치 벌어짐은 toeOutRatio 그대로
         var shP = side === 'L' ? sLp : sRp;
         var armPh = 2 * Math.PI * (ph + (side === 'L' ? 0.5 : 0));
         var wrP = { x: shP.x + sgn * 0.02 + p.armSwing * Math.cos(armPh), y: shP.y + 0.30 };
@@ -1064,6 +1246,8 @@
     };
     res.mirror = mirrorVal; res.mirrorSource = opts.mirrorSource || (mirrorVal === 'normal' ? 'default' : 'user'); res.mirrorBasis = opts.mirrorBasis || null;
     res.mirrorInfo = { value: mirrorVal, source: res.mirrorSource, basis: res.mirrorBasis, note: mirrorNote(mirrorVal, res.mirrorSource, res.mirrorBasis) };
+    res.fistScene = detectFistScene(frames);
+    res.itemLR = {};
     res.handConfirm = { answer: (opts.handConfirm === 'yes' || opts.handConfirm === 'no') ? opts.handConfirm : null, applied: false, by: opts.handBy || null, note: (opts.handConfirm === 'yes' || opts.handConfirm === 'no') ? '옆 구간에 적용' : '좌우는 아직 확인되지 않았습니다' };
     var itCodes = []; scoring.domains.forEach(function (d) { d.items.forEach(function (it) { itCodes.push(it.code); }); });
     itCodes.forEach(function (c) { res.items[c] = 0; res.evidence[c] = { score: 0, reason: '통합 영상에서 이 항목을 판단할 수 있는 구간이 없었습니다' }; });
@@ -1128,12 +1312,38 @@
         confidence: an.ok ? (r.conf >= 0.55 ? '중간' : '낮음') : '낮음', directionText: directionText,
         imageDir: dir, cameraSees: camSees, cameraSource: camSource, sideInfo: an.sideInfo || null,
         items: an.ok ? an.items : null, evidence: an.ok ? an.evidence : null, metrics: an.ok ? an.metrics : null,
+        itemLR: an.ok ? an.itemLR : null,
         visibility: an.visibility, steps: an.ok ? (an.events.steps || 0) : 0, _an: an
       });
     });
     itCodes.forEach(function (c) {
-      var parts = segs.filter(function (s) { return s.ok && s._an.items[c] > 0; }).map(function (s) { return { no: s.no, view: s.viewLabel, score: s._an.items[c], reason: s._an.evidence[c].reason, metric: s._an.evidence[c].metric }; });
+      var parts = segs.filter(function (s) { return s.ok && s._an.items[c] > 0; }).map(function (s) { return { no: s.no, view: s.viewLabel, viewKey: s.view, score: s._an.items[c], reason: s._an.evidence[c].reason, metric: s._an.evidence[c].metric, lr: s.itemLR ? s.itemLR[c] : null, ev: s._an.evidence[c] }; });
       if (!parts.length) return;
+      // 2026-12-28(소장 확정): F1(뒤꿈치 접촉 위치)·F2(발 진행 방향)는 뒷모습·정면 값이 있으면 그 값을 우선하고, 옆모습 값은 「대략」으로 나란히 남긴다.
+      if (c === 'F1' || c === 'F2') {
+        var prim = parts.filter(function (p) { return p.viewKey === 'rear' || p.viewKey === 'front'; });
+        var sideP = parts.filter(function (p) { return p.viewKey === 'side'; });
+        var rp = prim.filter(function (p) { return p.viewKey === 'rear'; });
+        var useParts = prim.length ? (rp.length ? rp : prim) : sideP;
+        var sc2p = clamp(Math.round(mean(useParts.map(function (p) { return p.score; }))), 1, 5);
+        res.items[c] = sc2p;
+        var reasonP = useParts.map(function (p) { return '[구간' + p.no + ' ' + p.view + '] ' + p.reason; }).join(' / ');
+        if (prim.length && sideP.length) {
+          reasonP += ' · 옆에서 본 대략: ' + sideP.map(function (p) {
+            var lr = p.lr;
+            if (!lr) return p.reason;
+            return (lr.L ? '왼발 ' + lr.L.score + '점' : '왼발 판단불가') + ' · ' + (lr.R ? '오른발 ' + lr.R.score + '점' : '오른발 판단불가');
+          }).join(' / ');
+        }
+        res.evidence[c] = { score: sc2p, reason: reasonP, metric: useParts.length === 1 ? useParts[0].metric : null, source: useParts[0].viewKey, confidence: useParts[0].viewKey === 'side' ? '낮음' : '중간' };
+        var primLR = prim.length ? (rp.length ? rp[0].lr : prim[0].lr) : null;
+        var sideLR = sideP.length ? sideP[0].lr : null;
+        var baseLR = primLR || sideLR;
+        if (baseLR) {
+          res.itemLR[c] = Object.assign({}, baseLR, { others: (primLR && sideLR) ? [sideLR] : [] });
+        }
+        return;
+      }
       var sc2 = clamp(Math.round(mean(parts.map(function (p) { return p.score; }))), 1, 5);
       res.items[c] = sc2;
       res.evidence[c] = { score: sc2, reason: parts.map(function (p) { return '[구간' + p.no + ' ' + p.view + '] ' + p.reason; }).join(' / '), metric: parts.length === 1 ? parts[0].metric : null };
@@ -1168,8 +1378,8 @@
     var p = Object.assign({ fps: 30, segSec: 3, front: true, rear: true, side: true, vxSide: 0.12, shortFrontSec: 0 }, profile || {});
     var frames = [], t0 = 0, fs = p.fps;
     function add(arr) { var dur = arr.length ? (arr[arr.length - 1].t + 1 / fs) : 0; arr.forEach(function (fr) { fr.t = fr.t + t0; frames.push(fr); }); t0 += dur; }
-    if (p.shortFrontSec > 0) add(makeSyntheticRearGait({ fps: fs, duration: p.shortFrontSec, faceVisibility: 0.95 }));
-    if (p.front) add(makeSyntheticRearGait({ fps: fs, duration: p.segSec, faceVisibility: 0.95 }));
+    if (p.shortFrontSec > 0) add(flipPoseX(makeSyntheticRearGait({ fps: fs, duration: p.shortFrontSec, faceVisibility: 0.95 })));
+    if (p.front) add(flipPoseX(makeSyntheticRearGait({ fps: fs, duration: p.segSec, faceVisibility: 0.95 })));
     if (p.rear) add(makeSyntheticRearGait({ fps: fs, duration: p.segSec, faceVisibility: 0.15 }));
     if (p.side) {
       var c = makeSyntheticGait({ fps: fs, duration: p.segSec });
@@ -1183,8 +1393,9 @@
     LM: LM, smoothFrames: smoothFrames, visibilityRate: visibilityRate, resolveSideAssignment: resolveSideAssignment,
     buildSeries: buildSeries, detectContacts: detectContacts, detectRearContacts: detectRearContacts, mergeRearContacts: mergeRearContacts, analyzeFrames: analyzeFrames,
     analyzeCombined: analyzeCombined, frameViewSignals: frameViewSignals, segDirection: segDirection,
-    unmirrorFrames: unmirrorFrames, estimateMirror: estimateMirror, mirrorNote: mirrorNote,
-    bandPass: bandPass, median: median, computeRearMetrics: computeRearMetrics,
+    unmirrorFrames: unmirrorFrames, flipPoseX: flipPoseX, estimateMirror: estimateMirror, mirrorNote: mirrorNote,
+    bandPass: bandPass, median: median, computeRearMetrics: computeRearMetrics, computeSideF2: computeSideF2,
+    f1HeelScore: f1HeelScore, f1HeelLabel: f1HeelLabel, f2SideLevel: f2SideLevel, detectFistScene: detectFistScene, F1_OUT_CUTS: F1_OUT_CUTS, F2_SIDE_CUTS: F2_SIDE_CUTS,
     makeSyntheticGait: makeSyntheticGait, makeSyntheticRearGait: makeSyntheticRearGait, makeSyntheticCombined: makeSyntheticCombined, levelScore: levelScore,
     VIEW_NAME: VIEW_NAME, SAGITTAL_ONLY: SAGITTAL_ONLY, NO_METRIC_REASON: NO_METRIC_REASON,
     COMBINED_MIN_FRAMES: COMBINED_MIN_FRAMES, COMBINED_MIN_SEC: COMBINED_MIN_SEC
