@@ -346,12 +346,16 @@
   /* ================= ① 영상 분석 ================= */
   $('#btn-demo-synth').addEventListener('click', function () {
     // 합성 랜드마크 시퀀스(걸음 사건 검출→각도→점수→판정 전체 경로 시험)
-    var view = $('#view-select').value;
-    var prof = { heelFirstDeg: 3, toeOffDeg: 5, kneeLoadDeg: 5, hyperExtDeg: 4, hipContactDeg: 12, hipAcceptDeg: 5, hipExtDeg: 4, shoulderHipCoupling: 0.5, headForward: 0.09, armSwingAmp: 0.05, armAsym: 0.45, trunkOscDeg: 5, stanceAsym: 0.12, kneeAsym: 0.25, stepCv: 0.11 };
-    if (view === 'rear' || view === 'front') prof = { heelFirstDeg: 8, toeOffDeg: 12, kneeLoadDeg: 14, hyperExtDeg: 1, hipContactDeg: 16, hipAcceptDeg: 7, hipExtDeg: 8, shoulderHipCoupling: 0.4, headForward: 0.05, armSwingAmp: 0.05, armAsym: 0.35, trunkOscDeg: 4, stanceAsym: 0.08, kneeAsym: 0.15, stepCv: 0.06 };
-    // 뒷모습·정면은 같은 2D 투영(좌우 부호만 다름)이라 뒷모습 합성 시퀀스(reach 접지)를 쓴다.
-    var frames = (view === 'rear' || view === 'front') ? FEAT.makeSyntheticRearGait(prof) : FEAT.makeSyntheticGait(prof);
-    var an = FEAT.analyzeFrames(frames, { view: view, fps: 30, cameraSide: currentCameraSide() });
+    var view = $('#view-select').value, an;
+    if (view === 'combined') {
+      an = FEAT.analyzeCombined(FEAT.makeSyntheticCombined({}), { fps: 30, cameraSide: currentCameraSide() });
+    } else {
+      var prof = { heelFirstDeg: 3, toeOffDeg: 5, kneeLoadDeg: 5, hyperExtDeg: 4, hipContactDeg: 12, hipAcceptDeg: 5, hipExtDeg: 4, shoulderHipCoupling: 0.5, headForward: 0.09, armSwingAmp: 0.05, armAsym: 0.45, trunkOscDeg: 5, stanceAsym: 0.12, kneeAsym: 0.25, stepCv: 0.11 };
+      if (view === 'rear' || view === 'front') prof = { heelFirstDeg: 8, toeOffDeg: 12, kneeLoadDeg: 14, hyperExtDeg: 1, hipContactDeg: 16, hipAcceptDeg: 7, hipExtDeg: 8, shoulderHipCoupling: 0.4, headForward: 0.05, armSwingAmp: 0.05, armAsym: 0.35, trunkOscDeg: 4, stanceAsym: 0.08, kneeAsym: 0.15, stepCv: 0.06 };
+      // 뒷모습·정면은 같은 2D 투영(좌우 부호만 다름)이라 뒷모습 합성 시퀀스(reach 접지)를 쓴다.
+      var frames = (view === 'rear' || view === 'front') ? FEAT.makeSyntheticRearGait(prof) : FEAT.makeSyntheticGait(prof);
+      an = FEAT.analyzeFrames(frames, { view: view, fps: 30, cameraSide: currentCameraSide() });
+    }
     if (!an.ok) { toast(an.error || '합성 분석 실패'); return; }
     finishAnalysis(an, 'synthetic');
   });
@@ -434,11 +438,13 @@
       var spanT = frames[frames.length - 1].t - frames[0].t;
       var fps = spanT > 0 ? (frames.length - 1) / spanT : SAMPLE_FPS; // 실제 샘플 타임스탐프 기준 fps(고정 5 클램프 없음)
       var view = $('#view-select').value;
-      var an = FEAT.analyzeFrames(frames, { view: view, fps: fps, cameraSide: currentCameraSide() });
+      var an = view === 'combined' ? FEAT.analyzeCombined(frames, { fps: fps, cameraSide: currentCameraSide() }) : FEAT.analyzeFrames(frames, { view: view, fps: fps, cameraSide: currentCameraSide() });
       if (!an.ok) throw new Error(an.error || '걸음 검출 실패');
       an.sampling = { targetFps: SAMPLE_FPS, requested: times.length, captured: frames.length, durationSec: Math.round(maxDur * 1000) / 1000, fps: Math.round(fps * 100) / 100 };
       finishAnalysis(an, 'video');
-      msg.textContent = '완료 — ' + frames.length + '프레임 · 걸음 ' + an.events.steps + '회 · 관절 가시율 ' + Math.round(an.visibility * 100) + '% · ' + SAMPLE_FPS + 'fps 고정 샘플링';
+      msg.textContent = view === 'combined'
+        ? ('완료 — 통합 ' + an.segments.length + '구간 (' + an.segmentSummary.text + ') · ' + frames.length + '프레임 · ' + SAMPLE_FPS + 'fps 고정 샘플링')
+        : ('완료 — ' + frames.length + '프레임 · 걸음 ' + an.events.steps + '회 · 관절 가시율 ' + Math.round(an.visibility * 100) + '% · ' + SAMPLE_FPS + 'fps 고정 샘플링');
     } catch (err) {
       console.error(err);
       prog.hidden = true;
@@ -801,8 +807,27 @@
       '</div><h3 class="card" style="display:block">관련 「정상보행 100선」 (NORMAL-100 · N-001~N-100)</h3>' + wHtml + '</div>';
   }
 
+  function combinedNoticeHtml(res) {
+    var an = res && res.analysis; if (!an || !an.segmentSummary) return '';
+    var sm = an.segmentSummary, cam = cameraSideInfo(res);
+    var segRows = (an.segments || []).map(function (s) {
+      var sideTxt = s.view === 'side' ? (s.directionText || '옆') + (s.cameraSees ? ' · ' + (s.cameraSees === 'left' ? '왼쪽' : '오른쪽') + ' 시점' : '') : '—';
+      return '<tr' + (s.ok ? '' : ' style="color:#8a8f98"') + '><td class="num">' + s.no + '</td><td>' + esc(s.viewLabel) + (s.view === 'front' ? ' (걷어옴)' : s.view === 'rear' ? ' (걷어감)' : '') + '</td><td class="num">' + s.startT.toFixed(1) + '~' + s.endT.toFixed(1) + '초</td><td class="num">' + s.frames + '</td><td class="num">' + (s.ok ? s.judgeable + '/20' : '판단 불가') + '</td><td class="tiny">' + esc(sideTxt) + '</td></tr>';
+    }).join('');
+    var h = '<div class="card combined-notice" id="combined-notice">' +
+      '<div class="tiny"><b>통합 촬영 · 구간 자동 판별(확신 ' + esc(sm.confidence) + ')</b> — 구간 방향은 영상으로 자동 판별한 추정입니다. 확정이 아니니 참고로 봐 주세요.</div>' +
+      '<div class="cmb-summary" id="combined-summary"><b>' + esc(sm.text) + '</b> <span class="tiny">(판별 ' + sm.classifiedSec.toFixed(1) + '초 / 전체 ' + sm.totalSec.toFixed(1) + '초 · 구간 ' + sm.count + '개 중 ' + sm.okCount + '개 판단' + (sm.droppedShort ? ' · 짧은 조각 ' + sm.droppedShort + '개 버림' : '') + ')</span></div>' +
+      '<div class="tiny">카메라 좌우(걷는 분 기준): <span class="chip cam-chip ' + cam.cls + '">' + esc(cam.label) + '</span>' + (cam.estimated ? ' — 옆 구간은 화면 이동 방향으로 왼쪽/오른쪽 시점을 나눠 계산했습니다.' : '') + '</div>' +
+      '<details class="cmb-table-wrap" open><summary>구간 표 보기 (번호·방향·시간·프레임·판단 항목)</summary>' +
+      '<table class="tbl cmb-tbl"><thead><tr><th class="num">구간</th><th>방향</th><th class="num">시간</th><th class="num">프레임</th><th class="num">판단 항목</th><th>이동·좌우</th></tr></thead><tbody>' + (segRows || '<tr><td colspan="6">구간 없음</td></tr>') + '</tbody></table></details>' +
+      '<p class="tiny">각 구간에서 그 방향으로 판단 가능한 항목만 계산해 모았습니다. 판단하지 못한 항목은 0(판단불가)으로 분모에서 제외하며, 판단 항목이 12개 미만이면 종합 보류입니다(현재 ' + res.score.total.judgeable + '/20).</p>' +
+      '</div>';
+    return h;
+  }
   function camSideNoticeHtml(res) {
-    if (!res || res.view !== 'side') return '';
+    if (!res) return '';
+    if (res.view === 'combined') return combinedNoticeHtml(res);
+    if (res.view !== 'side') return '';
     var cam = cameraSideInfo(res);
     var si = res.analysis && res.analysis.sideInfo;
     var h = '<div class="card cam-notice" id="cam-notice"><div class="tiny"><b>촬영 방향</b> 옆모습 · <b>카메라 좌우(걷는 분 기준)</b> <span class="chip cam-chip ' + cam.cls + '" id="cam-side-chip">' + esc(cam.label) + '</span></div>';
@@ -829,7 +854,7 @@
       '<div class="score-sub">판단 신뢰도: <b>' + sc.total.reliability + '</b>' + (res.analysis ? ' · 핵심 관절 가시율 ' + Math.round(res.analysis.visibility * 100) + '% · 걸음 ' + res.analysis.events.steps + '회' : '') + '</div></div>' +
       '<span class="chip">참고용 점검</span></div>' +
       (sc.total.status === '보류' ? '<p class="tiny" style="color:#b45309">종합 점수 보류 — 판단 가능한 항목이 12개에 못 미칩니다(현재 ' + sc.total.judgeable + '/20). 촬영을 다시 해 주세요.</p>' : '') +
-      (res.view !== 'side' ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '정면') + ' 영상은 시상면(옆모습) 전용 각도 항목(F1·F3·F4·K1·H1·H2·H3·K4)을 판단불가(0)로 두고, 그 쪽에서 볼 수 있는 2D 지표(발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</p>' : '') +
+      ((res.view === 'rear' || res.view === 'front') ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '정면') + ' 영상은 시상면(옆모습) 전용 각도 항목(F1·F3·F4·K1·H1·H2·H3·K4)을 판단불가(0)로 두고, 그 쪽에서 볼 수 있는 2D 지표(발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</p>' : '') +
       '<h3>영역별 점수 (5영역 × 20점)</h3>' + domainBars(sc) +
       '<details><summary>20항목 세부 점수·근거 보기</summary>' + itemTable(sc, res.analysis) + '</details></div>';
     var tc = '<div class="card"><h2>복합 보행 유형 판정 (AGT-100)</h2>' + typeCard(res) +
@@ -867,7 +892,10 @@
       items: Object.assign({}, state.items), converted: res.score.total.converted, raw: res.score.total.raw, max: res.score.total.max,
       judgeable: res.score.total.judgeable, agt: t ? t.id : null, agtName: t ? t.name : null,
       top1: res.top[0] ? { id: res.top[0].id, name: res.top[0].name, similarity: res.top[0].similarity } : null,
-      gp: gp
+      gp: gp,
+      combined: res.view === 'combined',
+      segments: (res.analysis && res.analysis.segmentSummary) ? { text: res.analysis.segmentSummary.text, confidence: res.analysis.segmentSummary.confidence, count: res.analysis.segmentSummary.count, seconds: res.analysis.segmentSummary.seconds } : null,
+      segmentsDetail: (res.analysis && res.analysis.segments) ? res.analysis.segments.map(function (s) { return { no: s.no, view: s.view, viewLabel: s.viewLabel, startT: s.startT, endT: s.endT, durSec: s.durSec, frames: s.frames, ok: s.ok, judgeable: s.judgeable, directionText: s.directionText, cameraSees: s.cameraSees }; }) : null
     };
     list.unshift(rec); saveRecords(list);
     // GS 체크(감각) 저장(있으면) — 위치 속성(side: 왼쪽/오른쪽/양쪽) 포함
@@ -1025,6 +1053,7 @@
     var cs = r && r.cameraSide;
     if (cs === 'left') return '<span class="chip cam-chip left" data-cam="left">왼쪽에서 촬영</span>';
     if (cs === 'right') return '<span class="chip cam-chip right" data-cam="right">오른쪽에서 촬영</span>';
+    if (r && r.view === 'combined' && r.cameraSideEstimated) return '<span class="chip cam-chip unknown" data-cam="unknown">모르겠음(옆 구간 이동 방향으로 추정)</span>';
     if (r && r.view === 'side' && (r.cameraSideEstimated || r.mode === 'video' || r.mode === 'synthetic')) return '<span class="chip cam-chip unknown" data-cam="unknown">모르겠음(영상 추정)</span>';
     return '<span class="chip cam-chip na" data-cam="na">카메라 좌우 해당 없음</span>';
   }
@@ -1070,7 +1099,7 @@
       var dirTxt = Object.keys(dirs).map(function (v) { return viewLabel(v); }).join(' · ');
       return '<div class="record-group" data-group-date="' + esc(g.date) + '"><div class="record-group-head"><b>' + esc(g.date) + '</b> <span class="tiny">기록 ' + g.rows.length + '개 · ' + esc(dirTxt) + '</span></div>' +
         g.rows.map(function (r) {
-          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt || '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + ' ' + recordCamChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(viewLabel(r.view)) + ' · 판단 ' + r.judgeable + '/20</span>' + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
+          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt || '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + ' ' + recordCamChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(viewLabel(r.view)) + ' · 판단 ' + r.judgeable + '/20</span>' + (r.segments ? '<br><span class="tiny cmb-seg-line"><b>통합 구간</b> ' + esc(r.segments.text) + ' · 확신 ' + esc(r.segments.confidence) + (r.segmentsDetail ? ' · ' + r.segmentsDetail.map(function (s) { return s.no + ' ' + esc(s.viewLabel) + (s.directionText ? ' (' + esc(s.directionText) + ')' : ''); }).join(', ') : '') + '</span>' : '') + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
             '<button class="btn small danger" data-del="' + r.id + '">삭제</button></div>';
         }).join('') + '</div>';
     }).join('');
@@ -1117,6 +1146,7 @@
     var dTotal = (A.converted !== null && B.converted !== null) ? (B.converted - A.converted) : null;
     var html = '<div class="area-box"><div class="tiny">비교 A → B</div>' +
       '<div class="tiny cmp-dirs">A ' + recordDirChip(A) + ' ' + recordCamChip(A) + ' → B ' + recordDirChip(B) + ' ' + recordCamChip(B) + (A.view !== B.view ? ' <span class="chip warn">서로 다른 촬영 방향 묶음</span>' : '') + (A.view === 'side' && B.view === 'side' && (A.cameraSide || null) !== (B.cameraSide || null) ? ' <span class="chip warn">카메라 좌우 값이 다름</span>' : '') + '</div>' +
+      (A.segments || B.segments ? '<div class="tiny cmp-segs">A 구간: ' + esc(A.segments ? A.segments.text : '—') + ' · B 구간: ' + esc(B.segments ? B.segments.text : '—') + '</div>' : '') +
       '<div class="pa">' + (A.converted === null ? '보류' : fmtScore(A.converted) + '점') + ' → ' + (B.converted === null ? '보류' : fmtScore(B.converted) + '점') +
       (dTotal === null ? '' : ' <span class="' + (dTotal > 0 ? 'delta-up' : (dTotal < 0 ? 'delta-down' : 'delta-same')) + '">(' + (dTotal > 0 ? '+' : '') + fmtScore(dTotal) + ')</span>') + '</div>' +
       '<div class="tiny">유형 A: ' + esc(A.agt || '보류') + ' ' + esc(A.agtName || '') + ' → B: ' + esc(B.agt || '보류') + ' ' + esc(B.agtName || '') + '</div>' +
@@ -1258,6 +1288,7 @@
     var el = $('#view-hint'); if (!el) return;
     var v = $('#view-select').value;
     if (v === 'side') el.textContent = '옆모습: 시상면(옆) 각도 15항목을 계산합니다. 걸어가는 모습을 옆에서 찍은 영상을 고르세요.';
+    else if (v === 'combined') el.textContent = '통합: 앞·뒤·옆이 섞인 영상을 구간(최소 1.2초·12프레임)으로 나눠 그 구간에서 판단 가능한 항목만 계산합니다. 구간 방향은 영상으로 자동 판별한 추정입니다.';
     else el.textContent = (v === 'rear' ? '뒷모습' : '정면') + ': 옆모습 전용 각도 항목(H1·H2·K4·F1·F3·F4·K1·H3)은 판단불가(0)로 두고, 뒷모습·정면용 2D 지표(F2·K2·P1·P4·A2)와 전용 접지 검출기로 다시 계산한 항목(K3·H4·P2 등)만 계산합니다. 좌우 각도 착시를 막기 위해 GP AI 좌우 자동 추정도 비웁니다.';
   }
   if ($('#view-select')) { $('#view-select').addEventListener('change', function () { updateViewHint(); updateCamSideUI(); }); updateViewHint(); }
