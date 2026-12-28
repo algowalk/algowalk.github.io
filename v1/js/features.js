@@ -9,12 +9,67 @@
     L_HEEL: 29, R_HEEL: 30, L_FOOT_INDEX: 31, R_FOOT_INDEX: 32
   };
   var CORE_LM = [11, 12, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 7, 8, 15, 16];
+  var VIEW_NAME = { side: '옆모습', rear: '뒷모습', front: '정면' };
+  // 시상면(옆모습) 각도 기하(hipFlex·footPitch·kneeFlex)로 계산하는 항목.
+  // 뒷모습·정면에서는 무릎의 좌우 위치·발끝의 원근 때문에 각도가 착시가 되므로 판단불가(0)로 둔다.
+  var SAGITTAL_ONLY = { F1: 1, F3: 1, F4: 1, K1: 1, H1: 1, H2: 1, H3: 1, K4: 1 };
+  // 뒷모습·정면 2D 지표의 가드(표본 부족)로 판단 불가(0)가 될 때의 안내 문구. 상수 점수 금지.
+  var NO_METRIC_REASON = {
+    F2: '발 진행 방향(뒷면·정면) — 지지기 발 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
+    K2: '무릎 정렬(뒷면·정면) — 지지기 무릎 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
+    P1: '골반 좌우 흔들림(뒷면·정면) — 걸음·표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
+    P4: '회전 리듬(뒷면·정면) — 걸음 주기 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
+    A2: '어깨 높이와 긴장(뒷면·정면) — 어깨 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.'
+  };
 
   function deg(r) { return r * 180 / Math.PI; }
+  function round1(x) { return Math.round(x * 10) / 10; }
   function rad(d) { return d * Math.PI / 180; }
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
   function mean(a) { var s = 0; a.forEach(function (x) { s += x; }); return a.length ? s / a.length : 0; }
   function std(a) { if (!a.length) return 0; var m = mean(a); var s = 0; a.forEach(function (x) { s += (x - m) * (x - m); }); return Math.sqrt(s / a.length); }
+  function median(a) { if (!a.length) return 0; var b = a.slice().sort(function (x, y) { return x - y; }); var m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }
+  function vis(p) { return p && p.visibility !== undefined ? p.visibility : (p ? 1 : 0); }
+
+  /** DFT 대역 통과(기본 0.5~3.0 Hz).
+   *  손으로 든 카메라의 느린 좌우 이동(드리프트)·머리 흔들림 같은 저주파와 고주파 잡음을 걷어내고
+   *  보행 주기(걸음·한 걸음 반복)의 좌우 흔들림만 남긴다. n ≤ 수백 프레임이라 O(n²·대역 bin)도 충분히 빠르다.
+   *  반환: 평균 0으로 만든 대역 성분(입력과 같은 길이). */
+  function bandPass(arr, fps, lo, hi) {
+    var n = arr.length, out = new Array(n);
+    for (var i0 = 0; i0 < n; i0++) out[i0] = 0;
+    if (n < 8 || !fps) return out;
+    var m0 = mean(arr), x = arr.map(function (v) { return v - m0; });
+    var kMax = Math.floor((n - 1) / 2);
+    for (var k = 1; k <= kMax; k++) {
+      var f = k * fps / n;
+      if (f < lo || f > hi) continue;
+      var re = 0, im = 0;
+      for (var i = 0; i < n; i++) { var a = 2 * Math.PI * k * i / n; re += x[i] * Math.cos(a); im += x[i] * Math.sin(a); }
+      re = 2 * re / n; im = 2 * im / n;
+      for (var j = 0; j < n; j++) { var b = 2 * Math.PI * k * j / n; out[j] += re * Math.cos(b) + im * Math.sin(b); }
+    }
+    if (n % 2 === 0) { // 나이퀴스트 bin(실수 하나)
+      var kN = n / 2, fN = fps / 2;
+      if (fN >= lo && fN <= hi) { var rN = 0; for (var i2 = 0; i2 < n; i2++) rN += x[i2] * (i2 % 2 ? -1 : 1); rN /= n; for (var j2 = 0; j2 < n; j2++) out[j2] += rN * (j2 % 2 ? -1 : 1); }
+    }
+    return out;
+  }
+
+  /** 주기 T(초)의 사인파 cos·sin 최소제곱 적합 → { amp(진폭), r2(설명도), a, b }. 대역 통과 신호(평균 0)에 쓴다. */
+  function sinusoidFit(sig, ts, T) {
+    var n = sig.length, cc = 0, ss = 0, sc = 0, yc = 0, ys = 0, yy = 0;
+    for (var i = 0; i < n; i++) {
+      var ph = 2 * Math.PI * ts[i] / T, c = Math.cos(ph), s = Math.sin(ph);
+      cc += c * c; ss += s * s; sc += c * s; yc += sig[i] * c; ys += sig[i] * s; yy += sig[i] * sig[i];
+    }
+    var det = cc * ss - sc * sc;
+    if (Math.abs(det) < 1e-12) return { amp: 0, r2: 0, a: 0, b: 0 };
+    var a = (yc * ss - ys * sc) / det, b = (ys * cc - yc * sc) / det;
+    var sse = 0;
+    for (var j = 0; j < n; j++) { var ph2 = 2 * Math.PI * ts[j] / T, p = a * Math.cos(ph2) + b * Math.sin(ph2); sse += (sig[j] - p) * (sig[j] - p); }
+    return { amp: Math.hypot(a, b), r2: yy > 1e-12 ? 1 - sse / yy : 0, a: a, b: b };
+  }
 
   /* ---------- 평활화 ---------- */
   function smoothFrames(frames, alpha) {
@@ -48,6 +103,9 @@
   function segAngleFromDown(a, b) { // 벡터 a→b의 아래쪽 수직 기준 각(도, +면 진행방향 앞)
     return deg(Math.atan2(b.x - a.x, b.y - a.y));
   }
+  function segAngleFromUp(a, b) { // 벡터 a→b의 위쪽 수직 기준 각(도). 몸통처럼 위로 선 벡터는 ±180° 랩이 없다
+    return deg(Math.atan2(b.x - a.x, a.y - b.y));
+  }
   function interiorAngle(a, b, c) { // b에서의 내각
     var v1 = { x: a.x - b.x, y: a.y - b.y }, v2 = { x: c.x - b.x, y: c.y - b.y };
     var d = (v1.x * v2.x + v1.y * v2.y) / (Math.hypot(v1.x, v1.y) * Math.hypot(v2.x, v2.y) || 1);
@@ -67,28 +125,38 @@
       var hip = { x: (hipL.x + hipR.x) / 2, y: (hipL.y + hipR.y) / 2 };
       var sh = { x: (shL.x + shR.x) / 2, y: (shL.y + shR.y) / 2 };
       var ear = { x: (P(LM.L_EAR).x + P(LM.R_EAR).x) / 2, y: (P(LM.L_EAR).y + P(LM.R_EAR).y) / 2 };
+      var trunkScale = Math.hypot(sh.x - hip.x, sh.y - hip.y) || 0.3; // 몸통 길이를 기준 척도로
       var legs = {};
       [['L', LM.L_HIP, LM.L_KNEE, LM.L_ANKLE, LM.L_HEEL, LM.L_FOOT_INDEX, LM.L_WRIST, LM.L_SHOULDER, LM.L_ELBOW],
        ['R', LM.R_HIP, LM.R_KNEE, LM.R_ANKLE, LM.R_HEEL, LM.R_FOOT_INDEX, LM.R_WRIST, LM.R_SHOULDER, LM.R_ELBOW]].forEach(function (cfg) {
         var side = cfg[0], hp = P(cfg[1]), kn = P(cfg[2]), an = P(cfg[3]), he = P(cfg[4]), to = P(cfg[5]), wr = P(cfg[6]), sr = P(cfg[7]), er = P(cfg[8]);
         var crossK = (kn.x - hp.x) * (an.y - kn.y) - (kn.y - hp.y) * (an.x - kn.x);
         var kneeFlex = (180 - interiorAngle(hp, kn, an)) * (crossK >= 0 ? 1 : -1);
-        var hipFlex = segAngleFromDown(hp, kn); // + 굴곡
-        var trunk = segAngleFromDown(hip, sh); // 몸통 각(앞 +)
+        var hipFlex = segAngleFromDown(hp, kn); // + 굴곡 (시상면 옆모습 전용)
         var arm = deg(Math.atan2(wr.x - sr.x, wr.y - sr.y));
         legs[side] = {
           hip: hp, knee: kn, ankle: an, heel: he, toe: to, wrist: wr, shoulder: sr, elbow: er,
           kneeFlex: kneeFlex, hipFlex: hipFlex, footPitch: footPitch(he, to),
+          // 2D 화면 내각의 굽힘 크기(|180° − 내각|) — 뒷모습·정면에서는 좌우 방향 부호(cross)가 화면 보기에 따라 뒤집히므로 부호 없이 크기만 쓴다(K3).
+          kneeFlexAbs: 180 - interiorAngle(hp, kn, an),
           ankleRelX: an.x - hip.x, ankleY: an.y,
+          // 뒷모습·정면용 '발 도달' 신호: 엉덩이 중간점에서 발목까지의 화면 세로 거리 ÷ 몸통 길이.
+          // 발이 몸에서 멀어져 다리가 펴져 디디는 순간(접지 직후)에 국소 최대, 발이 들려 몸에 가까워지거나
+          // 뒤꿈치가 들리는 순간(토오프 무렵)에 국소 최소가 된다(실영상 10fps로 확인).
+          reach: (an.y - hip.y) / trunkScale,
           vis: Math.min(hp.visibility === undefined ? 1 : hp.visibility, kn.visibility === undefined ? 1 : kn.visibility, an.visibility === undefined ? 1 : an.visibility, he.visibility === undefined ? 1 : he.visibility)
         };
       });
       s.push({
-        idx: idx, t: fr.t, hip: hip, sh: sh, ear: ear, trunkAngle: segAngleFromDown(hip, sh),
+        idx: idx, t: fr.t, hip: hip, sh: sh, ear: ear,
+        trunkAngle: segAngleFromUp(hip, sh), // 위쪽 기준(±180° 랩 없음) — A4 몸통 리듬
         headOffset: ear.x - sh.x,
         shoulderRelX: sh.x - hip.x,
+        shoulderWidth: Math.abs(shL.x - shR.x),
+        hipWidth: Math.abs(hipL.x - hipR.x),
+        hipShiftX: hip.x - sh.x, // 골반 중심의 어깨 중심 대비 좌우 오프셋(카메라 좌우 이동 상쇄) — P1·P4
         legs: legs,
-        scale: Math.hypot(sh.x - hip.x, sh.y - hip.y) || 0.3 // 몸통 길이를 기준 척도로
+        scale: trunkScale
       });
     });
     return s;
@@ -120,8 +188,9 @@
     return picked.map(function (p) { return p.idx; });
   }
 
-  function detectToeOffs(series, side, fps, contacts) {
-    var arr = series.map(function (f) { return f.legs[side].ankleRelX; });
+  function detectToeOffs(series, side, fps, contacts, field) {
+    field = field || 'ankleRelX';
+    var arr = series.map(function (f) { return f.legs[side][field]; });
     var n = series.length, outs = [];
     contacts.forEach(function (c, k) {
       var end = k + 1 < contacts.length ? contacts[k + 1] : n - 1;
@@ -130,6 +199,221 @@
       if (minI > c + 1) outs.push(minI);
     });
     return outs;
+  }
+
+  /* ---------- 뒷모습·정면 전용 접지(heel strike) 검출기 (2026-12-27) ----------
+   *  옆모습용 ankleRelX(발이 앞으로 뻗은 최대 지점)는 뒷모습에서 쓸 수 없다 — 뒷모습에서는 발이 몸 정면(화면 깊이)으로
+   *  움직여 x 변화가 좌우 흔들림과 섞이고, 그 피크를 쓰면 좌우가 같은 프레임에 잡히거나 같은 발이 연달아 잡힌다.
+   *  대신 reach(t) = (ankle.y − 엉덩이 중간점 y) ÷ 몸통 길이 를 쓴다.
+   *   - 발이 스윙으로 들려 몸에 가까워지거나 뒤꿈치가 들리는 순간(토오프 무렵): reach 가 국소 최소
+   *   - 다리가 펴져 발이 몸에서 가장 멀어지며 무게가 실리는 순간(접지 직후–입각기 초반): reach 가 국소 최대
+   *  접지 시점은 앞쪽 골(trough)에서 이 피크까지의 상승 구간의 60%를 지나는 프레임으로 잡는다.
+   *  (실영상 10fps 검증: 검출 접지가 영상의 뒤꿈치 착지 프레임과 0.1초 이내로 맞았고, 좌우가 0.4~0.5초 간격으로 번갈았다.)
+   *  가드: 돌출도(prominence) ≥ 0.08 몸통길이, 같은 쪽 최소 간격 fps×0.35초, 좌우 접지 최소 간격 fps×0.2초,
+   *        좌우 번갈기(같은 쪽 연속이면 약한 쪽 버림), 지지 시간 0.15~1.6초. */
+  var REAR_PROM = 0.08, REAR_FRAC = 0.6;
+  function peakCandidates(arr) {
+    var n = arr.length, out = [];
+    for (var i = 1; i < n - 1; i++) {
+      if (arr[i] >= arr[i - 1] && arr[i] >= arr[i + 1] && (arr[i] > arr[i - 1] || arr[i] > arr[i + 1])) {
+        // 표준 prominence: i에서 양쪽으로 arr[i] 이상 값을 만날 때까지 내려가며 최솟값 추적
+        var j = i, lmin = arr[i];
+        while (j > 0 && arr[j - 1] <= arr[i]) { j--; if (arr[j] < lmin) lmin = arr[j]; }
+        var j2 = i, rmin = arr[i];
+        while (j2 < n - 1 && arr[j2 + 1] <= arr[i]) { j2++; if (arr[j2] < rmin) rmin = arr[j2]; }
+        var prom = arr[i] - Math.max(lmin, rmin);
+        var t = i; // 상승 구간의 시작 = 왼쪽의 가장 가까운 국소 최소
+        while (t > 0 && arr[t - 1] <= arr[t]) t--;
+        out.push({ i: i, val: arr[i], prom: prom, trough: t });
+      }
+    }
+    return out;
+  }
+
+  function detectRearContacts(series, side, fps) {
+    var arr = series.map(function (f) { return f.legs[side].reach; });
+    var n = arr.length;
+    if (n < 8) return [];
+    var minDist = Math.max(3, Math.round(fps * 0.35));
+    var med = median(arr);
+    var cands = peakCandidates(arr).filter(function (p) { return p.prom >= REAR_PROM && p.trough > 0 && p.trough < p.i && arr[p.i] >= med; });
+    cands.sort(function (a, b) { return b.prom - a.prom; });
+    var picked = [];
+    cands.forEach(function (c) { if (picked.every(function (p) { return Math.abs(p.i - c.i) >= minDist; })) picked.push(c); });
+    picked.sort(function (a, b) { return a.i - b.i; });
+    var out = [];
+    picked.forEach(function (p) {
+      var thr = arr[p.trough] + REAR_FRAC * (arr[p.i] - arr[p.trough]);
+      var ci = p.i;
+      for (var k = p.trough; k <= p.i; k++) { if (arr[k] >= thr) { ci = k; break; } }
+      if (!out.length || ci - out[out.length - 1].i >= minDist) out.push({ i: ci, peak: p.i, prom: p.prom, side: side });
+    });
+    return out;
+  }
+
+  /** 좌우 접지를 합쳐 현실적인 가드 적용: 최소 간격·좌우 번갈기·지지 시간(0.15~1.6초). 반환: [{i, side, prom}] 시간순 */
+  function mergeRearContacts(all, series, fps) {
+    var minGap = Math.max(2, Math.round(fps * 0.2));
+    var minStance = 0.15, maxStance = 1.6;
+    all = all.slice().sort(function (a, b) { return a.i - b.i; });
+    // 1) 같은 프레임·너무 가까운 접지(좌우 동시 접지 포함): 돌출도가 큰 쪽만 남긴다
+    var out = [];
+    all.forEach(function (c) {
+      if (out.length && c.i - out[out.length - 1].i < minGap) {
+        if (c.prom > out[out.length - 1].prom) out[out.length - 1] = c;
+        return;
+      }
+      out.push(c);
+    });
+    // 2) 좌우 번갈기: 같은 쪽이 연달아 나오면 약한 쪽(돌출도 작은 쪽) 제거
+    var changed = true;
+    while (changed) {
+      changed = false;
+      for (var k = 1; k < out.length; k++) {
+        if (out[k].side === out[k - 1].side) { out.splice(out[k - 1].prom < out[k].prom ? k - 1 : k, 1); changed = true; break; }
+      }
+    }
+    // 3) 지지 시간: 같은 쪽 다음 접지까지의 reach 최소 지점을 토오프로 보아 지지 시간이 현실 범위인지 확인
+    return out.filter(function (c) {
+      var same = out.filter(function (x) { return x.side === c.side; });
+      var pos = same.indexOf(c);
+      var isLast = pos + 1 === same.length;
+      var end = isLast ? series.length - 1 : same[pos + 1].i;
+      var mi = c.i, mv = series[c.i].legs[c.side].reach;
+      for (var i = c.i; i <= end; i++) { if (series[i].legs[c.side].reach < mv) { mv = series[i].legs[c.side].reach; mi = i; } }
+      var stance = series[mi].t - series[c.i].t;
+      return stance >= minStance && (isLast || stance <= maxStance);
+    });
+  }
+
+  /* ---------- 뒷모습·정면 전용 2D 지표 5개 (F2·K2·P1·P4·A2) ----------
+   *  공통 표기: u = latSign × x, latSign = +1(뒷모습) / −1(정면) → 어느 방향에서 찍어도 '사람의 왼쪽'이 u<0.
+   *  shW = 어깨폭(|어깨 왼−오른 x| 중앙값, 사람이 잠깐 튀는 프레임에 강하도록 중앙값).
+   *  모든 기준값은 문헌·실영상 보정 전 임시값이다(보고서에 한계로 명시). */
+  function computeRearMetrics(series, view, fps, ev) {
+    var n = series.length;
+    var latSign = view === 'front' ? -1 : 1;
+    var res = { latSign: latSign, shW: null, items: {} };
+    // --- 어깨폭 기준 ---
+    var swVals = [];
+    series.forEach(function (f) {
+      if (vis(f.legs.L.shoulder) >= 0.5 && vis(f.legs.R.shoulder) >= 0.5) { var w = Math.abs(f.legs.L.shoulder.x - f.legs.R.shoulder.x); if (w > 0.02) swVals.push(w); }
+    });
+    var shW = median(swVals);
+    var shWok = shW >= 0.04 && swVals.length >= Math.max(10, Math.round(n * 0.4));
+    res.shW = shWok ? shW : null;
+    function stanceFrames(side) { // [{c, to}] (to: 토오프 대용 — 없으면 c + fps*0.35)
+      var cs = side === 'L' ? ev.contactsL : ev.contactsR, ts = side === 'L' ? ev.toeL : ev.toeR;
+      var out = [];
+      for (var k = 0; k < cs.length; k++) {
+        var c = cs[k];
+        var to = ts[k] !== undefined ? ts[k] : Math.min(n - 1, c + Math.round(fps * 0.35));
+        if (to < c) to = c;
+        out.push({ c: c, to: to });
+      }
+      return out;
+    }
+
+    // ---------- F2 발 진행 방향 (뒤에서 본 발끝-뒤꿈치 바깥 벌어짐 비율) ----------
+    // 화면 깊이(앞쪽) 성분은 원근 때문에 실제 각도가 왜곡되므로 쓰지 않는다. 좌우(x) 성분만 사용:
+    //   toeOutRatio = (발끝이 뒤꿈치보다 바깥쪽(=몸 중심선 반대쪽)으로 벌어진 x 거리) ÷ 어깨폭   (지지기 프레임 평균)
+    //   +면 toe-out(바깥 벌어짐), −면 toe-in(안쪽 말림). 참고: toe-out 10° ≈ 발길이 25cm×sin10° ≈ 4.3cm ≈ 어깨폭(40cm)의 11%.
+    var f2vals = [], f2n = 0;
+    ['L', 'R'].forEach(function (side) {
+      stanceFrames(side).forEach(function (sf) {
+        for (var i = sf.c; i <= sf.to; i++) {
+          var leg = series[i].legs[side];
+          if (leg.vis < 0.5) continue;
+          var outU = (side === 'L' ? -1 : 1) * latSign * (leg.toe.x - leg.heel.x);
+          f2vals.push(outU); f2n++;
+        }
+      });
+    });
+    var f2ok = shWok && f2n >= 6;
+    res.items.F2 = { ok: f2ok, n: f2n, ratio: f2ok ? mean(f2vals) / shW : null, reason: f2ok ? null : NO_METRIC_REASON.F2 };
+
+    // ---------- K2 무릎 정렬 (정면 투영 내·외반 경향) ----------
+    // 지지기 프레임에서 무릎이 '엉덩이–발목 선'에서 좌우로 벗어난 각(도). + 안쪽(외반/X 경향), − 바깥(내반/O 경향).
+    //   t = (knee.y − hip.y)/(ankle.y − hip.y) ∈ [0.15, 0.9] 인 프레임만, xLine = hip.x + t(ankle.x − hip.x),
+    //   dev = knee.u − xLine.u,  inward = (L: +dev, R: −dev),  angle = atan2(inward, |knee.y − hip.y|)
+    var k2v = [], k2n = 0;
+    ['L', 'R'].forEach(function (side) {
+      var inSign = side === 'L' ? 1 : -1;
+      stanceFrames(side).forEach(function (sf) {
+        for (var i = sf.c; i <= sf.to; i++) {
+          var leg = series[i].legs[side];
+          if (leg.vis < 0.5) continue;
+          var hp = leg.hip, kn = leg.knee, an = leg.ankle;
+          var dy = an.y - hp.y; if (dy <= 0.02) continue;
+          var t = (kn.y - hp.y) / dy; if (t < 0.15 || t > 0.9) continue;
+          var xLineU = latSign * hp.x + t * latSign * (an.x - hp.x);
+          var inward = inSign * (latSign * kn.x - xLineU);
+          var degv = Math.atan2(inward, Math.abs(kn.y - hp.y) || 1e-6) * 180 / Math.PI;
+          k2v.push(degv); k2n++;
+        }
+      });
+    });
+    var k2ok = k2n >= 8;
+    res.items.K2 = { ok: k2ok, n: k2n, meanSignedDeg: k2ok ? mean(k2v) : null, meanAbsDeg: k2ok ? mean(k2v.map(Math.abs)) : null, reason: k2ok ? null : NO_METRIC_REASON.K2 };
+
+    // ---------- A2 어깨 높이와 긴장 ----------
+    // shoulderHeightDiffRatio = |어깨 왼 y − 어깨 오른 y| ÷ 어깨폭 (프레임별 값의 중앙값). 카메라가 기울면 같이 커지므로 기준을 넉넉히 둔다.
+    var a2v = [];
+    if (shWok) {
+      series.forEach(function (f) {
+        var sL = f.legs.L.shoulder, sR = f.legs.R.shoulder;
+        if (Math.min(vis(sL), vis(sR)) < 0.5) return;
+        a2v.push(Math.abs(sL.y - sR.y) / shW);
+      });
+    }
+    var a2ok = shWok && a2v.length >= Math.max(10, Math.round(n * 0.4));
+    res.items.A2 = { ok: a2ok, n: a2v.length, ratio: a2ok ? median(a2v) : null, reason: a2ok ? null : NO_METRIC_REASON.A2 };
+
+    // ---------- P1 골반 좌우 흔들림 / P4 회전 리듬 (공통 신호: 골반의 어깨 중심 대비 좌우 오프셋) ----------
+    // hipShift = hip.x − sh.x (부호 무관, 좌우 진폭만 봄). 같은 깊이의 두 점 차이라서 손으로 든 카메라의 좌우 팬·전체 이동이 상쇄된다.
+    //   (참고값 hipAbs = hip.x 자체의 대역 진폭은 카메라 좌우 흔들림이 섞이므로 증거에 참고로만 남긴다.)
+    // 두 신호 모두 0.5~3.0 Hz 대역 통과(느린 드리프트·고주파 잡음 제거).
+    var ts = series.map(function (f) { return f.t; });
+    var hipShift = series.map(function (f) { return f.hipShiftX; });
+    var hipAbs = series.map(function (f) { return latSign * f.hip.x; });
+    var bpShift = bandPass(hipShift, fps, 0.5, 3.0);
+    var bpAbs = bandPass(hipAbs, fps, 0.5, 3.0);
+    // P1 지표: 골반이 어깨 중심선 아래에서 좌우로 벗어난 진폭(표준편차×√2 = 사인 진폭) ÷ 어깨폭
+    //  예: 어깨폭 40cm · 지표 0.05 → 좌우로 ±2cm 흔들림. 기준값 [5, 8, 12, 18]% (임시 — 정상 성인 문헌의 골반 측방 이동 ±1.5~2.5cm를 참고).
+    var p1ok = shWok && n >= Math.max(20, Math.round(fps * 3)) && ev.allCU >= 6;
+    var p1amp = p1ok ? std(bpShift) * Math.SQRT2 / shW : null;
+    var p1absAmp = p1ok ? std(bpAbs) * Math.SQRT2 / shW : null;
+    res.items.P1 = { ok: p1ok, amp: p1amp, absAmp: p1absAmp, reason: p1ok ? null : NO_METRIC_REASON.P1 };
+
+    // P4 회전 리듬: 골반–어깨 좌우 교차 이동의 (a) 좌우 대칭 (b) 보행 주기 규칙성
+    //   strideT = 같은 쪽 접지 간격 평균(한 걸음 주기, 초).
+    //   (a) 대칭: 왼발 단일지지 구간과 오른발 단일지지 구간의 대역 신호 RMS 차이 ÷ 큰 쪽 (%)
+    //   (b) 규칙성: strideT 주기 사인파 최소제곱 적합의 설명도 R² (0~1)
+    var strideT = null;
+    [ev.contactsL, ev.contactsR].forEach(function (cs) {
+      if (cs.length >= 3) { var d = []; for (var k = 1; k < cs.length; k++) d.push(series[cs[k]].t - series[cs[k - 1]].t); strideT = mean(d); }
+    });
+    var p4ok = p1ok && strideT && strideT > 0.3 && strideT < 2.5;
+    var p4sym = null, p4fit = null, p4amp = null;
+    if (p4ok) {
+      // 단일지지 프레임 판정
+      var inL = {}, inR = {};
+      stanceFrames('L').forEach(function (sf) { for (var i = sf.c; i <= sf.to; i++) inL[i] = 1; });
+      stanceFrames('R').forEach(function (sf) { for (var i = sf.c; i <= sf.to; i++) inR[i] = 1; });
+      var sqL = 0, nL = 0, sqR = 0, nR = 0;
+      for (var i2 = 0; i2 < n; i2++) {
+        if (inL[i2] && !inR[i2]) { sqL += bpShift[i2] * bpShift[i2]; nL++; }
+        if (inR[i2] && !inL[i2]) { sqR += bpShift[i2] * bpShift[i2]; nR++; }
+      }
+      if (nL >= 2 && nR >= 2) {
+        var rmsL = Math.sqrt(sqL / nL), rmsR = Math.sqrt(sqR / nR);
+        p4sym = Math.abs(rmsL - rmsR) / Math.max(rmsL, rmsR, 1e-9);
+      }
+      var fit = sinusoidFit(bpShift, ts, strideT);
+      p4fit = fit.r2; p4amp = fit.amp / shW;
+    }
+    res.items.P4 = { ok: p4ok && p4sym !== null, strideT: strideT, sym: p4sym, fit: p4fit, amp: p4amp, reason: p4ok && p4sym !== null ? null : NO_METRIC_REASON.P4 };
+    return res;
   }
 
   function levelScore(v, cuts, lowerIsBetter) {
@@ -162,38 +446,56 @@
     (scoring.views[view] || []).forEach(function (c) { viewSet[c] = true; });
 
     // 접지 사건
-    var contactsL = detectContacts(series, 'L', fps), contactsR = detectContacts(series, 'R', fps);
+    // 접지 사건 — 옆모습은 기존 ankleRelX 피크, 뒷모습·정면은 전용 reach 피크 검출기(2026-12-27)
+    var contactsL, contactsR, mergedRear = null;
+    if (view === 'side') {
+      contactsL = detectContacts(series, 'L', fps); contactsR = detectContacts(series, 'R', fps);
+    } else {
+      var candAll = detectRearContacts(series, 'L', fps).concat(detectRearContacts(series, 'R', fps));
+      mergedRear = mergeRearContacts(candAll, series, fps);
+      contactsL = mergedRear.filter(function (c) { return c.side === 'L'; }).map(function (c) { return c.i; });
+      contactsR = mergedRear.filter(function (c) { return c.side === 'R'; }).map(function (c) { return c.i; });
+    }
     var allC = contactsL.map(function (i) { return { i: i, side: 'L' }; }).concat(contactsR.map(function (i) { return { i: i, side: 'R' }; })).sort(function (a, b) { return a.i - b.i; });
-    res.events = { contactsL: contactsL, contactsR: contactsR, steps: allC.length };
+    res.events = { contactsL: contactsL, contactsR: contactsR, steps: allC.length, detector: view === 'side' ? 'ankleRelX-peak' : 'reach-peak(rear/front)' };
     if (allC.length < 4 || contactsL.length < 2 || contactsR.length < 2) {
       res.ok = false; res.error = '걸음(뒤꿈치 접지)을 충분히 찾지 못했습니다 (접지 ' + allC.length + '회). 전신이 화면에 꽉 차게, 옆모습이나 뒷모습으로 5~10걸음 다시 찍어 주세요.';
       return res;
     }
-    var toeL = detectToeOffs(series, 'L', fps, contactsL), toeR = detectToeOffs(series, 'R', fps, contactsR);
+    var toeL = detectToeOffs(series, 'L', fps, contactsL, view === 'side' ? 'ankleRelX' : 'reach'), toeR = detectToeOffs(series, 'R', fps, contactsR, view === 'side' ? 'ankleRelX' : 'reach');
+    var rear = view === 'side' ? null : computeRearMetrics(series, view, fps, { contactsL: contactsL, contactsR: contactsR, toeL: toeL, toeR: toeR, allCU: allC.length });
+    if (rear) res.rear = { shoulderWidth: rear.shW, strideSec: rear.items.P4.strideT || null };
 
     function at(field, side, idx) { return series[idx].legs[side][field]; }
 
     // --- 접지 이벤트별 측정 ---
+    // 뒷모습·정면은 화면 내각의 굽힘 크기(kneeFlexAbs), 옆모습은 기존 부호 있는 kneeFlex(신전 = 음수)
+    var kfField = view === 'side' ? 'kneeFlex' : 'kneeFlexAbs';
     function collectSide(side, contacts, toeOffs) {
       var per = [];
       contacts.forEach(function (c, k) {
         var to = toeOffs[k] !== undefined ? toeOffs[k] : Math.min(series.length - 1, c + Math.round(fps * 0.35));
         var stanceLen = Math.max(1, to - c);
+        var tC = series[c].t, tTo = series[to].t, stanceSec = Math.max(0, tTo - tC);
         var kneePeak = 0, kneePeakI = c, extMin = 999, hipMin = 999, hipAccept = [], pitchC = at('footPitch', side, c);
         for (var i = c; i <= to; i++) {
-          var kf = at('kneeFlex', side, i);
+          var kf = at(kfField, side, i);
           if (kf > kneePeak) { kneePeak = kf; kneePeakI = i; }
           if (kf < extMin) extMin = kf;
           var hf = at('hipFlex', side, i);
           if (hf < hipMin) hipMin = hf;
         }
-        var loadEnd = Math.min(to, c + Math.max(1, Math.round(stanceLen * 0.3)));
+        // 입각기 초반 30% 구간(실제 초 단위 시간 기준)의 최대 무릎 굽힘
+        var loadEnd = c;
+        for (var j = c; j <= to; j++) { if (series[j].t <= tC + 0.30 * stanceSec + 1e-9) loadEnd = j; }
         var kneeLoad = 0;
-        for (var j = c; j <= loadEnd; j++) kneeLoad = Math.max(kneeLoad, at('kneeFlex', side, j));
-        // 15% 지점 고관절 굴곡(수용)
-        var aIdx = Math.min(to, c + Math.round(stanceLen * 0.15));
+        for (var j2 = c; j2 <= loadEnd; j2++) kneeLoad = Math.max(kneeLoad, at(kfField, side, j2));
+        // 15% 지점(실제 초 단위 시간) 고관절 굴곡(수용)
+        var aIdx = c;
+        for (var j3 = c; j3 <= to; j3++) { if (series[j3].t <= tC + 0.15 * stanceSec + 1e-9) aIdx = j3; }
+        aIdx = Math.min(to, aIdx);
         per.push({
-          c: c, to: to, stanceLen: stanceLen, pitchContact: pitchC,
+          c: c, to: to, stanceLen: stanceLen, stanceSec: stanceSec, pitchContact: pitchC,
           pitchToeOff: at('footPitch', side, to), kneeLoad: kneeLoad, kneePeakAll: kneePeak,
           extMin: extMin, hipContact: at('hipFlex', side, c), hipAccept: at('hipFlex', side, aIdx), hipMin: hipMin
         });
@@ -206,6 +508,11 @@
     function avgPer(field) { return mean(allPer.map(function (p) { return p[field]; })); }
     function setItem(code, val, reason, metric) {
       if (!viewSet[code]) { res.items[code] = 0; res.evidence[code] = { score: 0, reason: '이 촬영 방향(' + view + ')에서는 판단 불가 — 추가 영상 필요' }; return; }
+      if (view !== 'side' && SAGITTAL_ONLY[code]) {
+        res.items[code] = 0;
+        res.evidence[code] = { score: 0, reason: (VIEW_NAME[view] || view) + '에서는 시상면(옆모습) 전용 각도 지표를 쓸 수 없어 판단 불가(0) — 옆모습 영상 필요' };
+        return;
+      }
       if (visRate < 0.75) { res.items[code] = 0; res.evidence[code] = { score: 0, reason: '핵심 관절 가시율이 75% 미만(' + Math.round(visRate * 100) + '%)이라 판단 불가' }; return; }
       val = clamp(Math.round(val), 0, 5);
       res.items[code] = val;
@@ -218,8 +525,15 @@
     var sF1 = levelScore(pitchC, [8, 5, 2, -1]);
     setItem('F1', sF1, '접지 순간 발끝 들림 ' + res.metrics.footPitchAtContactDeg + '° (뒤꿈치 먼저 닿을수록 높음)', res.metrics.footPitchAtContactDeg);
 
-    // F2 발 진행 방향 — 옆모습에서는 판단 불가(뒷면/정면 필요) → viewSet 처리
-    setItem('F2', 3, '발끝이 진행 방향과 나란한지(정면·뒷면에서 판단)', null);
+    // F2 발 진행 방향 — 뒷모습·정면: (발끝이 뒤꿈치보다 바깥쪽으로 벌어진 x 거리) ÷ 어깨폭, 지지기 평균. + toe-out / − toe-in
+    if (rear) {
+      var f2i = rear.items.F2;
+      if (f2i.ok) {
+        res.metrics.toeOutRatioPct = Math.round(f2i.ratio * 1000) / 10;
+        var f2Score = f2i.ratio < 0 ? levelScore(-f2i.ratio, [0.02, 0.05, 0.09, 0.14], true) : levelScore(f2i.ratio, [0.15, 0.22, 0.30, 0.40], true);
+        setItem('F2', f2Score, '발끝-뒤꿈치 바깥 벌어짐 어깨폭 대비 ' + res.metrics.toeOutRatioPct + '% — ' + (f2i.ratio < 0 ? '안쪽(toe-in) 말림' : '바깥(toe-out) 벌어짐') + ' 방향 (양발·지지기 평균 · 지지 프레임 ' + f2i.n + ')', res.metrics.toeOutRatioPct);
+      } else setItem('F2', 0, f2i.reason, null);
+    } else setItem('F2', 0, NO_METRIC_REASON.F2, null);
 
     // F3 발바닥 압력 이동 — 접지→토오프까지 발목의 전방 이동 거리와 발 각도 전환
     var travel = allPer.map(function (p, k) {
@@ -246,14 +560,28 @@
     if (kneeLoad > 28) sK1 = 2;
     setItem('K1', sK1, '접지 후 초반 무릎 굽힘 ' + res.metrics.kneeLoadingFlexDeg + '° (참고 8~20°)', res.metrics.kneeLoadingFlexDeg);
 
-    // K2 무릎 정렬 — 옆모습은 판단 불가(정면·뒷면에서 판단)
-    setItem('K2', 3, '무릎이 안쪽으로 무너지지 않는지(정면·뒷면에서 판단)', null);
+    // K2 무릎 정렬 — 뒷모습·정면: 무릎이 엉덩이–발목 선에서 좌우로 벗어난 정면 투영 각(도, 절댓값 평균). + 안쪽(X 경향) / − 바깥(O 경향)
+    if (rear) {
+      var k2i = rear.items.K2;
+      if (k2i.ok) {
+        res.metrics.kneeAlignDevDeg = Math.round(k2i.meanAbsDeg * 10) / 10;
+        res.metrics.kneeAlignSignedDeg = Math.round(k2i.meanSignedDeg * 10) / 10;
+        setItem('K2', levelScore(k2i.meanAbsDeg, [7, 11, 15, 21], true), '무릎이 엉덩이–발목 선에서 좌우로 벗어난 각 평균 ' + res.metrics.kneeAlignDevDeg + '° (부호 평균 ' + res.metrics.kneeAlignSignedDeg + '° · +안쪽(X) / −바깥(O) · 지지 프레임 ' + k2i.n + ')', res.metrics.kneeAlignDevDeg);
+      } else setItem('K2', 0, k2i.reason, null);
+    } else setItem('K2', 0, NO_METRIC_REASON.K2, null);
 
-    // K3 좌우 무릎 리듬 차이
+    // K3 좌우 무릎 리듬 차이 — 한쪽 kneeLoad 평균이 2° 미만이면 비율이 100%로 부풀려져 판단 불가(0)
     var kl = mean(perL.map(function (p) { return p.kneeLoad; })), kr = mean(perR.map(function (p) { return p.kneeLoad; }));
-    var diffK = Math.abs(kl - kr) / (Math.max(kl, kr, 1e-6));
-    res.metrics.kneeRhythmDiffPct = Math.round(diffK * 1000) / 10;
-    setItem('K3', levelScore(diffK, [0.1, 0.2, 0.3, 0.45], true), '좌우 무릎 굽힘 차이 ' + res.metrics.kneeRhythmDiffPct + '%', res.metrics.kneeRhythmDiffPct);
+    if (Math.min(kl, kr) < 2) {
+      res.metrics.kneeRhythmDiffPct = null;
+      res.metrics.kneeLoadMeanL = round1(kl); res.metrics.kneeLoadMeanR = round1(kr);
+      setItem('K3', 0, '한쪽 무릎 굽힘 평균이 2° 미만(왼쪽 ' + round1(kl) + '° · 오른쪽 ' + round1(kr) + '°)이라 좌우 차이를 판단 불가(0)', null);
+    } else {
+      var diffK = Math.abs(kl - kr) / (Math.max(kl, kr, 1e-6));
+      res.metrics.kneeRhythmDiffPct = Math.round(diffK * 1000) / 10;
+      res.metrics.kneeLoadMeanL = round1(kl); res.metrics.kneeLoadMeanR = round1(kr);
+      setItem('K3', levelScore(diffK, [0.1, 0.2, 0.3, 0.45], true), '좌우 무릎 굽힘 차이 ' + res.metrics.kneeRhythmDiffPct + '% (왼쪽 ' + round1(kl) + '° · 오른쪽 ' + round1(kr) + '°)', res.metrics.kneeRhythmDiffPct);
+    }
 
     // K4 무릎 보상 여부 — 과신전(음의 굴곡) 또는 과도한 굽힘
     var extMin = avgPer('extMin'); // 최소 무릎 굴곡값(음수면 과신전)
@@ -277,24 +605,46 @@
     res.metrics.hipExtensionMaxDeg = Math.round(hipExt * 10) / 10;
     setItem('H3', levelScore(hipExt, [10, 6, 3, 0]), '지지기 후반 고관절 신전 ' + res.metrics.hipExtensionMaxDeg + '° (참고 10° 이상)', res.metrics.hipExtensionMaxDeg);
 
-    // H4 좌우 체중수용 차이(지지 시간)
-    var stL = mean(perL.map(function (p) { return p.stanceLen; })), stR = mean(perR.map(function (p) { return p.stanceLen; }));
-    var diffSt = Math.abs(stL - stR) / Math.max(stL, stR, 1e-6);
-    res.metrics.stanceTimeDiffPct = Math.round(diffSt * 1000) / 10;
-    setItem('H4', levelScore(diffSt, [0.05, 0.1, 0.15, 0.25], true), '좌우 지지 시간 차이 ' + res.metrics.stanceTimeDiffPct + '%', res.metrics.stanceTimeDiffPct);
-
-    // P1 골반 좌우 흔들림 — 측면에서는 판단 못 함(뒷면에서 판단)
-    setItem('P1', 3, '골반 좌우 높이·빠짐(뒷면에서 판단)', null);
-
-    // P2 중심이동의 부드러움 — 걸음 길이 변동계수
-    var stepXs = allC.map(function (c) { return series[c.i].legs[c.side].ankleRelX; });
-    var stepLen = [];
-    for (var si = 1; si < allC.length; si++) {
-      stepLen.push(Math.abs(series[allC[si].i].legs[allC[si].side].ankle.x - series[allC[si - 1].i].legs[allC[si - 1].side].ankle.x));
+    // H4 좌우 체중수용 차이(지지 시간) — 프레임 수 대신 실제 초 단위 시간(접지~토오프), 좌우 각 3회 이상 접지 가드
+    var stL = mean(perL.map(function (p) { return p.stanceSec; })), stR = mean(perR.map(function (p) { return p.stanceSec; }));
+    res.metrics.stanceTimeSecL = Math.round(stL * 100) / 100; res.metrics.stanceTimeSecR = Math.round(stR * 100) / 100;
+    if (contactsL.length < 3 || contactsR.length < 3 || allC.length < 6) {
+      res.metrics.stanceTimeDiffPct = null;
+      setItem('H4', 0, '좌우 접지가 각 3회 이상(걸음 6회 이상) 검출되지 않아 지지 시간 차이를 판단 불가(0) — 접지 왼쪽 ' + contactsL.length + '회 · 오른쪽 ' + contactsR.length + '회', null);
+    } else {
+      var diffSt = Math.abs(stL - stR) / Math.max(stL, stR, 1e-6);
+      res.metrics.stanceTimeDiffPct = Math.round(diffSt * 1000) / 10;
+      setItem('H4', levelScore(diffSt, [0.08, 0.15, 0.25, 0.40], true), '좌우 지지 시간 차이 ' + res.metrics.stanceTimeDiffPct + '% (왼쪽 평균 ' + res.metrics.stanceTimeSecL + '초 · 오른쪽 ' + res.metrics.stanceTimeSecR + '초)', res.metrics.stanceTimeDiffPct);
     }
-    var cv = std(stepLen) / (mean(stepLen) || 1e-6);
-    res.metrics.stepLengthCV = Math.round(cv * 1000) / 10;
-    setItem('P2', levelScore(cv, [0.05, 0.09, 0.14, 0.2], true), '한 걸음 길이 변동 ' + res.metrics.stepLengthCV + '%', res.metrics.stepLengthCV);
+
+    // P1 골반 좌우 흔들림 — 뒷모습·정면: 골반 중심이 어깨 중심선 아래에서 좌우로 벗어난 진폭(0.5~3Hz 대역, 표준편차×√2) ÷ 어깨폭
+    if (rear) {
+      var p1i = rear.items.P1;
+      if (p1i.ok) {
+        res.metrics.pelvicSwayAmpPct = Math.round(p1i.amp * 1000) / 10;
+        res.metrics.pelvicSwayAbsPct = Math.round(p1i.absAmp * 1000) / 10;
+        setItem('P1', levelScore(p1i.amp, [0.05, 0.08, 0.12, 0.18], true), '골반이 어깨 중심선 아래에서 좌우로 흔들린 진폭 어깨폭 대비 ' + res.metrics.pelvicSwayAmpPct + '% (참고: 카메라 흔들림 포함 절대 진폭 ' + res.metrics.pelvicSwayAbsPct + '%)', res.metrics.pelvicSwayAmpPct);
+      } else setItem('P1', 0, p1i.reason, null);
+    } else setItem('P1', 0, NO_METRIC_REASON.P1, null);
+
+    // P2 중심이동의 부드러움 — 걸음 길이 변동계수(접지 간 발 위치 거리 ÷ 몸통 길이). 걸음 6회 이상 가드
+    if (allC.length < 6) {
+      res.metrics.stepLengthCV = null;
+      setItem('P2', 0, '걸음(접지)이 6회 이상 검출되지 않아(현재 ' + allC.length + '회) 걸음 길이 변동을 판단 불가(0)', null);
+    } else {
+      var stepLen = [];
+      for (var si = 1; si < allC.length; si++) {
+        var c0i = allC[si - 1], c1i = allC[si];
+        var a0 = series[c0i.i].legs[c0i.side].ankle, a1 = series[c1i.i].legs[c1i.side].ankle;
+        var distStep = Math.hypot(a1.x - a0.x, a1.y - a0.y);
+        var scMean = ((series[c0i.i].scale || 0.3) + (series[c1i.i].scale || 0.3)) / 2;
+        stepLen.push(distStep / Math.max(0.05, scMean));
+      }
+      var cv = std(stepLen) / (mean(stepLen) || 1e-6);
+      res.metrics.stepLengthCV = Math.round(cv * 1000) / 10;
+      res.metrics.stepCount = allC.length;
+      setItem('P2', levelScore(cv, [0.10, 0.16, 0.24, 0.35], true), '한 걸음 길이 변동 ' + res.metrics.stepLengthCV + '% (걸음 ' + allC.length + '회 · 몸통 길이 기준)', res.metrics.stepLengthCV);
+    }
 
     // P3 골반과 몸통의 연결 — 어깨-골반 앞뒤 위상 변화 진폭
     var shRel = series.map(function (f) { return f.shoulderRelX; });
@@ -302,8 +652,18 @@
     res.metrics.trunkRotationAmp = Math.round(shAmp * 1000) / 1000;
     setItem('P3', levelScore(shAmp, [0.03, 0.02, 0.012, 0.005]), '어깨-골반 앞뒤 교차 진폭 ' + res.metrics.trunkRotationAmp, res.metrics.trunkRotationAmp);
 
-    // P4 회전 리듬 — 측면에서는 판단 못 함(뒷면/정면에서 판단)
-    setItem('P4', 3, '골반과 흉곽의 교차 회전(뒷면·정면에서 판단)', null);
+    // P4 회전 리듬 — 뒷모습·정면: 골반–어깨 좌우 교차 이동의 (a) 좌우 대칭 차 (b) 보행주기 사인파 설명도 R²
+    if (rear) {
+      var p4i = rear.items.P4;
+      if (p4i.ok) {
+        res.metrics.rotRhythmSymPct = Math.round(p4i.sym * 1000) / 10;
+        res.metrics.rotRhythmFit = Math.round(p4i.fit * 100) / 100;
+        res.metrics.rotRhythmAmpPct = Math.round(p4i.amp * 1000) / 10;
+        res.metrics.strideSecRear = Math.round(p4i.strideT * 100) / 100;
+        var p4s = (p4i.sym <= 0.10 && p4i.fit >= 0.60) ? 5 : (p4i.sym <= 0.18 && p4i.fit >= 0.45) ? 4 : (p4i.sym <= 0.28 && p4i.fit >= 0.30) ? 3 : (p4i.sym <= 0.40 && p4i.fit >= 0.20) ? 2 : 1;
+        setItem('P4', p4s, '골반–어깨 좌우 교차 리듬 — 좌우 대칭 차 ' + res.metrics.rotRhythmSymPct + '% · 보행주기 ' + p4i.strideT.toFixed(2) + '초 리듬 설명도 ' + res.metrics.rotRhythmFit + ' · 교차 진폭 어깨폭 대비 ' + res.metrics.rotRhythmAmpPct + '%', res.metrics.rotRhythmSymPct);
+      } else setItem('P4', 0, p4i.reason, null);
+    } else setItem('P4', 0, NO_METRIC_REASON.P4, null);
 
     // A1 머리 중심선 — 귀가 어깨 중심보다 앞으로 나온 정도(몸통 길이 기준 비율)
     var headOffs = series.map(function (f) { return f.headOffset / (f.scale || 0.3); });
@@ -311,50 +671,61 @@
     res.metrics.headForwardRatio = Math.round(headMean * 1000) / 1000;
     setItem('A1', levelScore(headMean, [0.06, 0.12, 0.2, 0.3], true), '머리(귀)가 어깨보다 앞으로 나온 비율 ' + res.metrics.headForwardRatio, res.metrics.headForwardRatio);
 
-    // A2 어깨 높이와 긴장 — 옆모습 판단 불가(정면·뒷면)
-    setItem('A2', 3, '좌우 어깨 높이와 긴장(뒷면·정면에서 판단)', null);
+    // A2 어깨 높이와 긴장 — 뒷모습·정면: |어깨 왼 y − 오른 y| ÷ 어깨폭 (프레임별 값의 중앙값)
+    if (rear) {
+      var a2i = rear.items.A2;
+      if (a2i.ok) {
+        res.metrics.shoulderHeightDiffPct = Math.round(a2i.ratio * 1000) / 10;
+        res.metrics.shoulderTiltDeg = Math.round(Math.atan(a2i.ratio) * 1800 / Math.PI) / 10;
+        setItem('A2', levelScore(a2i.ratio, [0.03, 0.05, 0.08, 0.12], true), '어깨 좌우 높이 차 어깨폭 대비 ' + res.metrics.shoulderHeightDiffPct + '% (약 ' + res.metrics.shoulderTiltDeg + '° · 중앙값)', res.metrics.shoulderHeightDiffPct);
+      } else setItem('A2', 0, a2i.reason, null);
+    } else setItem('A2', 0, NO_METRIC_REASON.A2, null);
 
-    // A3 팔 흔들림 — 손목 앞뒤 진폭(좌우 차이)
-    function wristRange(wristIdx) {
-      var xs = series.map(function (f) { return (f.legs.L.wrist && wristIdx === 'L' ? f.legs.L.wrist.x : f.legs.R.wrist.x); });
-      return Math.max.apply(null, xs) - Math.min.apply(null, xs);
-    }
-    var wrL = wristRange('L'), wrR = wristRange('R');
-    var armDiff = Math.abs(wrL - wrR) / Math.max(wrL, wrR, 1e-6);
-    res.metrics.armSwingRange = Math.round(Math.max(wrL, wrR) * 1000) / 1000;
-    res.metrics.armSwingDiffPct = Math.round(armDiff * 1000) / 10;
-    var armS = armDiff <= 0.2 && Math.max(wrL, wrR) >= 0.05 ? 5 : (armDiff <= 0.3 ? 4 : (armDiff <= 0.45 ? 3 : (armDiff <= 0.6 ? 2 : 1)));
-    setItem('A3', armS, '팔 흔들기 진폭 ' + res.metrics.armSwingRange + ' · 좌우 차 ' + res.metrics.armSwingDiffPct + '%', res.metrics.armSwingDiffPct);
-
-    // A4 상체 리듬 — 몸통 앞뒤 흔들림 진폭
-    var trRel = series.map(function (f) { return f.trunkAngle; });
-    var trAmp = std(trRel);
-    res.metrics.trunkRhythmAmpDeg = Math.round(trAmp * 10) / 10;
-    setItem('A4', levelScore(trAmp, [3, 5, 7, 10], true), '몸통 각도 흔들림 ' + res.metrics.trunkRhythmAmpDeg + '°', res.metrics.trunkRhythmAmpDeg);
-
-    // 좌우 비교 지표(부호 있는 왼쪽/오른쪽 값) — GP(관찰 패턴) 위치 속성(side)의 초기 추정 근거.
-    // 관찰자(치료사)가 언제든 다른 버튼으로 고칠 수 있는 참고값이다(진단 아님).
-    function sideAvg(per, fn) { return mean(per.map(fn)); }
-    function r1x(v) { return Math.round(v * 10) / 10; }
+    // A3 팔 흔들림 — 어깨 기준 상대 x 진폭(좌우 차이). 절대 x(사람의 화면 이동 폭)가 섞이지 않게 상대 x로 계산
     function wristRelRange(side) {
       var xs = series.map(function (f) { return f.legs[side].wrist.x - f.legs[side].shoulder.x; });
       return Math.max.apply(null, xs) - Math.min.apply(null, xs);
     }
-    res.sideCompare = {
-      heelPitch: { L: r1x(sideAvg(perL, function (p) { return p.pitchContact; })), R: r1x(sideAvg(perR, function (p) { return p.pitchContact; })) },
-      footRoll: { L: r1x(sideAvg(perL, function (p) { return Math.abs(p.pitchContact) + Math.abs(p.pitchToeOff); })), R: r1x(sideAvg(perR, function (p) { return Math.abs(p.pitchContact) + Math.abs(p.pitchToeOff); })) },
-      toeOffPitch: { L: r1x(-sideAvg(perL, function (p) { return p.pitchToeOff; })), R: r1x(-sideAvg(perR, function (p) { return p.pitchToeOff; })) },
-      kneeLoad: { L: r1x(kl), R: r1x(kr) },
-      kneeHyperExt: { L: r1x(Math.max(0, -Math.min.apply(null, perL.map(function (p) { return p.extMin; })))), R: r1x(Math.max(0, -Math.min.apply(null, perR.map(function (p) { return p.extMin; })))) },
-      hipContact: { L: r1x(sideAvg(perL, function (p) { return p.hipContact; })), R: r1x(sideAvg(perR, function (p) { return p.hipContact; })) },
-      hipAccept: { L: r1x(sideAvg(perL, function (p) { return p.hipAccept; })), R: r1x(sideAvg(perR, function (p) { return p.hipAccept; })) },
-      hipExtension: { L: r1x(-sideAvg(perL, function (p) { return p.hipMin; })), R: r1x(-sideAvg(perR, function (p) { return p.hipMin; })) },
-      stanceLen: { L: r1x(stL), R: r1x(stR) },
-      armSwing: { L: Math.round(wristRelRange('L') * 1000) / 1000, R: Math.round(wristRelRange('R') * 1000) / 1000 }
-    };
+    var wrL = wristRelRange('L'), wrR = wristRelRange('R');
+    var armDiff = Math.abs(wrL - wrR) / Math.max(wrL, wrR, 1e-6);
+    res.metrics.armSwingRange = Math.round(Math.max(wrL, wrR) * 1000) / 1000;
+    res.metrics.armSwingRangeL = Math.round(wrL * 1000) / 1000; res.metrics.armSwingRangeR = Math.round(wrR * 1000) / 1000;
+    res.metrics.armSwingDiffPct = Math.round(armDiff * 1000) / 10;
+    var armS = armDiff <= 0.2 && Math.max(wrL, wrR) >= 0.05 ? 5 : (armDiff <= 0.3 ? 4 : (armDiff <= 0.45 ? 3 : (armDiff <= 0.6 ? 2 : 1)));
+    setItem('A3', armS, '팔 흔들기 진폭(어깨 기준) 왼쪽 ' + res.metrics.armSwingRangeL + ' · 오른쪽 ' + res.metrics.armSwingRangeR + ' · 좌우 차 ' + res.metrics.armSwingDiffPct + '%', res.metrics.armSwingDiffPct);
+
+    // A4 상체 리듬 — 몸통 기울기(위쪽 기준 각)의 흔들림 진폭
+    var trRel = series.map(function (f) { return f.trunkAngle; });
+    var trAmp = std(trRel);
+    res.metrics.trunkRhythmAmpDeg = Math.round(trAmp * 10) / 10;
+    setItem('A4', levelScore(trAmp, [3, 5, 7, 10], true), '몸통 기울기 흔들림 ' + res.metrics.trunkRhythmAmpDeg + '° (위쪽 수직 기준)', res.metrics.trunkRhythmAmpDeg);
+
+    // 좌우 비교 지표(부호 있는 왼쪽/오른쪽 값) — GP(관찰 패턴) 위치 속성(side)의 초기 추정 근거.
+    // 시상면(옆모습) 전용 각도(hipFlex·footPitch·kneeHyperExt)가 들어가므로 옆모습에서만 만든다.
+    // 뒷모습·정면에서 이 값으로 GP 좌우를 채우면 "무릎의 좌우 위치" 같은 착시가 그대로 점선택이 된다 → 비움.
+    res.sideCompare = null;
+    res.sideAiDisabled = view !== 'side';
+    res.sideAiNote = view !== 'side' ? ((VIEW_NAME[view] || view) + ' 영상은 좌우 각도 착시 방지를 위해 AI 좌우 자동 추정을 비워 두었습니다. 영상을 보고 직접 골라 주세요.') : null;
+    if (view === 'side') {
+      function sideAvg(per, fn) { return mean(per.map(fn)); }
+      function r1x(v) { return Math.round(v * 10) / 10; }
+      res.sideCompare = {
+        heelPitch: { L: r1x(sideAvg(perL, function (p) { return p.pitchContact; })), R: r1x(sideAvg(perR, function (p) { return p.pitchContact; })) },
+        footRoll: { L: r1x(sideAvg(perL, function (p) { return Math.abs(p.pitchContact) + Math.abs(p.pitchToeOff); })), R: r1x(sideAvg(perR, function (p) { return Math.abs(p.pitchContact) + Math.abs(p.pitchToeOff); })) },
+        toeOffPitch: { L: r1x(-sideAvg(perL, function (p) { return p.pitchToeOff; })), R: r1x(-sideAvg(perR, function (p) { return p.pitchToeOff; })) },
+        kneeLoad: { L: r1x(kl), R: r1x(kr) },
+        kneeHyperExt: { L: r1x(Math.max(0, -Math.min.apply(null, perL.map(function (p) { return p.extMin; })))), R: r1x(Math.max(0, -Math.min.apply(null, perR.map(function (p) { return p.extMin; })))) },
+        hipContact: { L: r1x(sideAvg(perL, function (p) { return p.hipContact; })), R: r1x(sideAvg(perR, function (p) { return p.hipContact; })) },
+        hipAccept: { L: r1x(sideAvg(perL, function (p) { return p.hipAccept; })), R: r1x(sideAvg(perR, function (p) { return p.hipAccept; })) },
+        hipExtension: { L: r1x(-sideAvg(perL, function (p) { return p.hipMin; })), R: r1x(-sideAvg(perR, function (p) { return p.hipMin; })) },
+        stanceLen: { L: Math.round(stL * 100) / 100, R: Math.round(stR * 100) / 100 }, // 초(sec) 단위
+        armSwing: { L: Math.round(wrL * 1000) / 1000, R: Math.round(wrR * 1000) / 1000 }
+      };
+    }
 
     res.contacts = allC.length;
-    res.cadence = Math.round(60 / ((allC[allC.length - 1].i - allC[0].i) / Math.max(1, allC.length - 1) / fps));
+    var spanSec = series[allC[allC.length - 1].i].t - series[allC[0].i].t;
+    res.cadence = spanSec > 0 ? Math.round(60 / (spanSec / Math.max(1, allC.length - 1))) : null;
     return res;
   }
 
@@ -459,9 +830,78 @@
     return frames;
   }
 
+  /* ========== 합성 뒷모습 랜드마크 시퀀스(뒷모습 전용 지표 회귀 검증용) ==========
+   *  뒷모습에서 실제로 보이는 2D 성분만 만든다: 좌우(x)·세로(y)만 있고, 발은 깊이(화면 앞뒤)로 나가는
+   *  대신 'reach 템플릿'(입각기 초반 국소 최대 → 토오프 무렵 국소 최소)으로 화면 세로 거리를 흥내낸다.
+   *  파라미터를 바꿔 지표가 의도한 방향으로 반응하는지(회귀 테스트) 확인한다. */
+  function makeSyntheticRearGait(profile) {
+    var p = Object.assign({
+      fps: 30, duration: 6, cycleHz: 1.0, visibility: 0.95,
+      swayAmp: 0.03,        // 골반 좌우 흔들림 진폭(어깨폭 대비)
+      swayAsym: 0,          // 좌우 단일지지 진폭 비대칭(0=대칭)
+      shoulderHeightRatio: 0, // |어깨 y 높이차| / 어깨폭
+      toeOutRatio: 0.08,    // (발끝−뒤꿈치 바깥 x) / 어깨폭 (+ toe-out / − toe-in)
+      kneeValgusDeg: 3,     // 무릎 안쪽(외반) 벗어난 각(도)
+      stanceAsym: 0,        // 좌우 지지 시간 비대칭
+      armSwing: 0.03        // 팔 좌우 흔들 진폭(정규화 좌표)
+    }, profile || {});
+    var frames = [], n = Math.round(p.fps * p.duration);
+    var trunkLen = 0.30, shW = 0.26, hipW = 0.13, hipX0 = 0.5, hipY0 = 0.40;
+    var sL = 0.60 * (1 + p.stanceAsym / 2), sR = 0.60 * (1 - p.stanceAsym / 2);
+    var footHalf = 0.22; // 지지 발 좌우 반폭 ÷ 어깨폭
+    function tmpl(q, s) { // hip→ankle 화면 세로 거리 ÷ 몸통 길이. q=0 접지, q=s 토오프
+      if (q < s) {
+        var u = q / s;
+        if (u < 0.15) return 1.30 + 0.10 * (u / 0.15);
+        return 1.40 - 0.34 * ((u - 0.15) / 0.85);
+      }
+      var v = (q - s) / (1 - s);
+      if (v < 0.35) return 1.06 - 0.09 * (v / 0.35);
+      return 0.97 + 0.33 * ((v - 0.35) / 0.65);
+    }
+    for (var f = 0; f < n; f++) {
+      var t = f / p.fps, ph = (t * p.cycleHz) % 1;
+      var lm = [];
+      for (var k = 0; k < 33; k++) lm.push({ x: 0, y: 0, z: 0, visibility: 0 });
+      var sn = Math.sin(2 * Math.PI * ph);
+      var sway = p.swayAmp * shW * sn * (sn >= 0 ? (1 + p.swayAsym) : (1 - p.swayAsym));
+      var hipMid = { x: hipX0 + sway, y: hipY0 + 0.004 * Math.cos(4 * Math.PI * ph) };
+      // 어깨는 골반 좌우 흔들림을 따라가지 않고 거의 제자리(작은 물결만) — 골반이 몸통 밑에서 흔들리는 상황
+      var shMid = { x: hipX0 + 0.004 * sn, y: hipMid.y - trunkLen };
+      var dY = p.shoulderHeightRatio * shW / 2;
+      var sLp = { x: shMid.x - shW / 2, y: shMid.y - dY }, sRp = { x: shMid.x + shW / 2, y: shMid.y + dY };
+      function put(i, pt) { lm[i] = { x: pt.x, y: pt.y, z: 0, visibility: p.visibility }; }
+      put(LM.L_SHOULDER, sLp); put(LM.R_SHOULDER, sRp);
+      // 머리(귀는 어깨 중심 바로 위)
+      put(LM.NOSE, { x: shMid.x, y: shMid.y - 0.09 });
+      put(LM.L_EAR, { x: shMid.x - 0.01, y: shMid.y - 0.07 });
+      put(LM.R_EAR, { x: shMid.x + 0.01, y: shMid.y - 0.07 });
+      [['L', -1, 0, sL], ['R', 1, 0.5, sR]].forEach(function (cfg) {
+        var side = cfg[0], sgn = cfg[1], q = (ph + cfg[2]) % 1, s = cfg[3];
+        var hipP = { x: hipMid.x + sgn * hipW / 2, y: hipMid.y };
+        var anP = { x: hipMid.x + sgn * footHalf * shW, y: hipMid.y + trunkLen * tmpl(q, s) };
+        var knY = hipP.y + 0.5 * (anP.y - hipP.y), xLine = hipP.x + 0.5 * (anP.x - hipP.x);
+        var inward = -sgn; // 왼쪽 다리 안쪽 = +x, 오른쪽 다리 안쪽 = −x
+        var knP = { x: xLine + inward * Math.tan(p.kneeValgusDeg * Math.PI / 180) * Math.abs(knY - hipP.y), y: knY };
+        var heP = { x: anP.x, y: anP.y + 0.02 };
+        var toP = { x: anP.x + sgn * p.toeOutRatio * shW, y: anP.y - 0.03 }; // sgn: L(−) 바깥 = −x
+        var shP = side === 'L' ? sLp : sRp;
+        var armPh = 2 * Math.PI * (ph + (side === 'L' ? 0.5 : 0));
+        var wrP = { x: shP.x + sgn * 0.02 + p.armSwing * Math.cos(armPh), y: shP.y + 0.30 };
+        var elP = { x: (shP.x + wrP.x) / 2, y: shP.y + 0.15 };
+        var idx = side === 'L' ? [LM.L_HIP, LM.L_KNEE, LM.L_ANKLE, LM.L_HEEL, LM.L_FOOT_INDEX, LM.L_WRIST, LM.L_ELBOW] : [LM.R_HIP, LM.R_KNEE, LM.R_ANKLE, LM.R_HEEL, LM.R_FOOT_INDEX, LM.R_WRIST, LM.R_ELBOW];
+        put(idx[0], hipP); put(idx[1], knP); put(idx[2], anP); put(idx[3], heP); put(idx[4], toP); put(idx[5], wrP); put(idx[6], elP);
+      });
+      frames.push({ t: t, landmarks: lm });
+    }
+    return frames;
+  }
+
   global.AGFeatures = {
     LM: LM, smoothFrames: smoothFrames, visibilityRate: visibilityRate,
-    buildSeries: buildSeries, detectContacts: detectContacts, analyzeFrames: analyzeFrames,
-    makeSyntheticGait: makeSyntheticGait, levelScore: levelScore
+    buildSeries: buildSeries, detectContacts: detectContacts, detectRearContacts: detectRearContacts, mergeRearContacts: mergeRearContacts, analyzeFrames: analyzeFrames,
+    bandPass: bandPass, median: median, computeRearMetrics: computeRearMetrics,
+    makeSyntheticGait: makeSyntheticGait, makeSyntheticRearGait: makeSyntheticRearGait, levelScore: levelScore,
+    VIEW_NAME: VIEW_NAME, SAGITTAL_ONLY: SAGITTAL_ONLY, NO_METRIC_REASON: NO_METRIC_REASON
   };
 })(typeof window !== 'undefined' ? window : globalThis);

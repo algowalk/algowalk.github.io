@@ -60,7 +60,7 @@
   }
 
   function evalType(t, items) {
-    var hitW = 0, totalW = 0, raw = 0, coreOk = true, coreJudge = true, evidence = [], hitCount = 0;
+    var hitW = 0, totalW = 0, raw = 0, coreOk = true, coreJudge = true, evidence = [], hitCount = 0, judgedCount = 0;
     t.features.forEach(function (f) {
       var v = Number(items[f.item]) || 0;
       var r = matchCond(v, f.op, f.value);
@@ -70,7 +70,7 @@
         evidence.push({ item: f.item, op: f.op, value: f.value, actual: v, role: f.role, weight: w, matched: null, judged: false });
         return;
       }
-      totalW += w;
+      totalW += w; judgedCount++;
       var matched = !!r;
       if (matched) { hitW += w; raw += w; hitCount++; }
       else { raw -= w; if (f.role === 'core') coreOk = false; }
@@ -78,7 +78,18 @@
     });
     var eligible = coreOk && coreJudge && t.features.some(function (f) { return f.role === 'core'; });
     var sim = totalW ? Math.round(100 * hitW / totalW) : 0;
-    return { eligible: eligible, raw: raw, hitWeight: hitW, totalWeight: totalW, similarity: sim, hitCount: hitCount, evidence: evidence };
+    return { eligible: eligible, raw: raw, hitWeight: hitW, totalWeight: totalW, similarity: sim, hitCount: hitCount, judgedCount: judgedCount, featureCount: t.features.length, evidence: evidence };
+  }
+
+  /** 일치율(%) 표기는 판단된 특징이 이 수 이상일 때만 — 특징 2~3개가 모두 맞았다고 '일치율 100%'가 부풀려 보이는 것을 막는다. */
+  var SIM_MIN_JUDGED = 5;
+  /** 유형 행(row) → 표기 문구. 판단 특징이 적으면 % 대신 '일치 특징 N/M'으로 적는다. */
+  function simLabel(row) {
+    if (!row) return '';
+    var j = (row.judgedCount !== undefined) ? row.judgedCount : (row.evidence ? row.evidence.filter(function (e) { return e.judged; }).length : 0);
+    var hc = (row.hitCount !== undefined) ? row.hitCount : (row.evidence ? row.evidence.filter(function (e) { return e.matched; }).length : 0);
+    if (j >= SIM_MIN_JUDGED) return '일치율 ' + Math.round(row.similarity) + '%';
+    return '일치 특징 ' + hc + '/' + j + ' (판단 특징 ' + j + '개뿐 — 일치율 표기 보류)';
   }
 
   /** 복합 유형 판정: 대표 / 후보 / 보류 */
@@ -88,7 +99,7 @@
     var sc = score(items, scoring);
     var rows = types.map(function (t) {
       var e = evalType(t, items);
-      return { id: t.id, name: t.name, eligible: e.eligible, raw: e.raw, hitWeight: e.hitWeight, totalWeight: e.totalWeight, similarity: e.similarity, hitCount: e.hitCount, evidence: e.evidence, type: t };
+      return { id: t.id, name: t.name, eligible: e.eligible, raw: e.raw, hitWeight: e.hitWeight, totalWeight: e.totalWeight, similarity: e.similarity, hitCount: e.hitCount, judgedCount: e.judgedCount, featureCount: e.featureCount, evidence: e.evidence, type: t };
     });
     var eligible = rows.filter(function (r) { return r.eligible; }).sort(function (a, b) {
       return (b.raw - a.raw) || (b.hitWeight - a.hitWeight) || (b.similarity - a.similarity) || (a.id < b.id ? -1 : 1);
@@ -111,7 +122,7 @@
     var decided = sc.total.judgeable >= 12 && first && first.hitWeight >= 4 && margin >= 2;
     var candidates = ranked.filter(function (r) { return r !== top[0] && r.raw >= 2 && (r.eligible || r.similarity >= 50); }).slice(0, 3);
     return {
-      status: decided ? '대표' : '보류', reasons: reasons, score: sc,
+      status: decided ? '대표' : '보류', reasons: reasons, score: sc, items: items,
       top: top, representative: decided ? top[0] : null, candidates: candidates,
       margin: margin, ranked: ranked.slice(0, 10)
     };
@@ -232,7 +243,7 @@
       });
     }
     return {
-      chosen: { id: pick.id, no: t.no !== undefined ? t.no : (parseInt(String(pick.id).replace(/\D/g, ''), 10) || null), name: pick.name, similarity: pick.similarity },
+      chosen: { id: pick.id, no: t.no !== undefined ? t.no : (parseInt(String(pick.id).replace(/\D/g, ''), 10) || null), name: pick.name, similarity: pick.similarity, matchedCount: pick.evidence.filter(function (e) { return e.matched; }).length, judgedCount: pick.evidence.filter(function (e) { return e.judged; }).length, featureCount: pick.evidence.length },
       decided: !!res.representative,
       reasons: reasons,
       matchedCount: pick.evidence.filter(function (e) { return e.matched; }).length,
@@ -400,7 +411,7 @@
     H1: { key: 'hipContact', label: '접지 때 고관절 굽힘', unit: '°', worse: 'low', absMin: 3 },
     H2: { key: 'hipAccept', label: '초기 지지 고관절 굽힘', unit: '°', worse: 'low', absMin: 2 },
     H3: { key: 'hipExtension', label: '지지기 후반 고관절 신전', unit: '°', worse: 'low', absMin: 3 },
-    H4: { key: 'stanceLen', label: '지지 시간', unit: '프레임', bilateral: true, relMin: 0.1 },
+    H4: { key: 'stanceLen', label: '지지 시간(초)', unit: '초', bilateral: true, relMin: 0.1 },
     K3: { key: 'kneeLoad', label: '무릎 굽힘 좌우 차이', unit: '°', bilateral: true, relMin: 0.2 },
     A3: { key: 'armSwing', label: '팔 흔들기 진폭', unit: '', worse: 'low', relMin: 0.2 }
   };
@@ -408,8 +419,10 @@
   function normSide(v) { return SIDE_OPTIONS.indexOf(v) >= 0 ? v : null; }
 
   /** 영상 분석의 좌우 비교 지표(sideCompare)에서 GP 패턴 위치(side) 초기값을 추정한다.
-   *  근거가 약하면 null(비워 둠). 관찰자(치료사)가 언제든 다른 버튼으로 고친다. */
-  function estimateGpSide(pattern, sideCompare) {
+   *  근거가 약하면 null(비워 둠). 관찰자(치료사)가 언제든 다른 버튼으로 고친다.
+   *  view가 'side'가 아니면(뒷모습·정면) 시상면 각도 착시가 그대로 좌우 선택이 되므로 항상 null. */
+  function estimateGpSide(pattern, sideCompare, view) {
+    if (view && view !== 'side') return null;
     if (!pattern || !sideCompare) return null;
     var name = String(pattern.name || '');
     var items = pattern.score_items || [];
@@ -470,10 +483,228 @@
     return ks.map(function (id) { return id + ' ' + (o[id].side || '위치 미선택'); }).join(' · ');
   }
 
+  /* ===== 3축 짝짓기 점수 (2026-12-28 추가) — 정상보행 100선 · GP-100 · GS-100(임시) + 보행점수 20항목 =====
+   *  pairing_score = 0.40*pattern_fit + 0.25*normal_fit + 0.15*sensation_fit(임시) + 0.20*score_fit
+   *  - 대표 판정은 기존 judge 규칙을 그대로 따르고, pairing_score는 후보 정렬·설명용 보조 지표다(과장 금지).
+   *  - normal_fit: AGT.normal_refs의 related_items(연결 GP score_items 합집합)와 겹치는 AGT 특징 항목 중
+   *    실제로 맞은(어긋남이 관찰된) 가중합 ÷ 판단 가능 가중합 × 100. related_items가 없으면 부위→영역 대체.
+   *  - sensation_fit: AGT.sensations 3문항 중 score_items가 약점 항목(≤3점)과 겹치는 비율 70% +
+   *    사용자가 체크한 감각 중 이 AGT 문항에 포함된 비율 30% (체크 전에는 0). GS는 임시 초안. */
+  var PART_DOMAIN = {
+    '발': 'F', '발목': 'F', '뒤꿈치': 'F', '발가락': 'F', '아치': 'F', '중족부': 'F', '제1중족골': 'F', '전족부': 'F', '앞축': 'F', '외측기둥': 'F', '내측기둥': 'F', '신발': 'F', '발바닥': 'F', '정강이': 'F', '족저근막': 'F',
+    '무릎': 'K', '경골': 'K', '대퇴골': 'K', '대퇴': 'K',
+    '고관절': 'H', '좌골': 'H', '둔부': 'H', '하지': 'H',
+    '골반': 'P', '체간': 'P', '복부': 'P', '요추': 'P', '흉곽': 'P', '복압': 'P', '횡격막': 'P', '골반저': 'P', '정중선': 'P', '중심': 'P', '다리': 'P',
+    '팔': 'A', '어깨': 'A', '견갑골': 'A', '쇄골': 'A', '상완골': 'A', '전완': 'A', '손': 'A', '손등': 'A', '손목': 'A', '목': 'A', '머리': 'A', '경추': 'A'
+  };
+  function pairingScore(t, pick, items, gsChecked, normalItems, gsQuestions) {
+    items = items || {};
+    gsChecked = gsChecked || {};
+    normalItems = normalItems || ((global.AG_NORMAL && global.AG_NORMAL.items) || []);
+    gsQuestions = gsQuestions || ((global.AG_GS && global.AG_GS.questions) || []);
+    var patternFit = (pick && pick.totalWeight > 0) ? Math.round(100 * pick.hitWeight / pick.totalWeight) : 0;
+    // normal_fit
+    var normalById = {};
+    normalItems.forEach(function (n) { normalById[n.id] = n; });
+    var rel = {}, relAny = false;
+    (t.normal_refs || []).forEach(function (nid) {
+      var n = normalById[nid];
+      if (n && n.related_items && n.related_items.length) {
+        n.related_items.forEach(function (it) { rel[it] = 1; relAny = true; });
+      }
+    });
+    if (!relAny) {
+      // related_items가 없으면 NORMAL-100의 body_parts를 영역(F/K/H/P/A)으로 바꿔 대체
+      var doms = {};
+      (t.normal_refs || []).forEach(function (nid) {
+        var n = normalById[nid];
+        if (!n) return;
+        (n.body_parts || []).forEach(function (bp) { if (PART_DOMAIN[bp]) doms[PART_DOMAIN[bp]] = 1; });
+      });
+      (t.features || []).forEach(function (f) { if (doms[f.item.charAt(0)]) rel[f.item] = 1; });
+    }
+    var nHit = 0, nTot = 0;
+    (t.features || []).forEach(function (f) {
+      if (!rel[f.item]) return;
+      var v = Number(items[f.item]) || 0;
+      if (!(v > 0)) return;
+      nTot += f.weight;
+      if (matchCond(v, f.op, f.value)) nHit += f.weight;
+    });
+    var normalFit = nTot ? Math.round(100 * nHit / nTot) : 0;
+    // sensation_fit (GS 임시)
+    var weak = {};
+    Object.keys(items).forEach(function (k) { if (items[k] > 0 && items[k] <= 3) weak[k] = 1; });
+    var gsById = {};
+    gsQuestions.forEach(function (q) { gsById[q.id] = q; });
+    var sens = t.sensations || [], qOverlap = 0;
+    sens.forEach(function (id) {
+      var q = gsById[id];
+      if (q && (q.score_items || []).some(function (it) { return weak[it]; })) qOverlap++;
+    });
+    var qRatio = sens.length ? qOverlap / sens.length : 0;
+    var checkedIn = 0, checkedAll = 0;
+    Object.keys(gsChecked).forEach(function (id) {
+      var ck = gsChecked[id];
+      if (ck && ck.checked !== false) { checkedAll++; if (sens.indexOf(id) >= 0) checkedIn++; }
+    });
+    var cRatio = checkedAll ? checkedIn / checkedAll : 0;
+    var sensationFit = Math.round(100 * (0.7 * qRatio + 0.3 * cRatio));
+    // score_fit — 보행점수 20항목 판단 커버리지
+    var totalItems = 20;
+    if (global.AG_SCORING && global.AG_SCORING.domains) {
+      totalItems = global.AG_SCORING.domains.reduce(function (a, d) { return a + d.items.length; }, 0);
+    }
+    var judgeAll = 0;
+    Object.keys(items).forEach(function (k) { if (items[k] > 0) judgeAll++; });
+    var judgedFeat = (pick && pick.judgedCount) || 0;
+    var featCount = (pick && pick.featureCount) || (t.features || []).length || 1;
+    var scoreFit = Math.round(100 * (0.5 * (judgeAll / totalItems) + 0.5 * (judgedFeat / featCount)));
+    var raw = 0.40 * patternFit + 0.25 * normalFit + 0.15 * sensationFit + 0.20 * scoreFit;
+    return {
+      score: Math.round(raw * 10) / 10,
+      breakdown: { pattern_fit: patternFit, normal_fit: normalFit, sensation_fit: sensationFit, score_fit: scoreFit },
+      weights: { pattern_fit: 0.40, normal_fit: 0.25, sensation_fit: 0.15, score_fit: 0.20 },
+      provisional_sensation: true,
+      normal_items_used: Object.keys(rel).length,
+      note: 'pairing_score는 후보 정렬·설명용 보조 지표 — 대표 판정은 기존 규칙(판단가능 ≥12, 일치 가중 ≥4, 1·2위 차 ≥2)을 그대로 따른다.'
+    };
+  }
+
+  /* ===== 최종 시나리오 100선 순위·상태 =====
+   *  '판정'(decided) — 기존 규칙 충족 (대표 유형)
+   *  '1순위 유력 후보'(likely) — 판단 항목 ≥12/20이지만 대표 조건(일치 가중·1·2위 차) 미충족
+   *  '보류'(hold) — 판단 항목 <12/20 (자료 부족) — 가장 가까운 1순위 후보만 제시 */
+  function scenarioRank(res) {
+    if (!res || !res.top || !res.top.length) return null;
+    var pick = res.representative || res.top[0];
+    var t = pick.type || {};
+    var judgeable = (res.score && res.score.total) ? (res.score.total.judgeable || 0) : 0;
+    var state = res.representative ? 'decided' : (judgeable >= 12 ? 'likely' : 'hold');
+    var label = state === 'decided' ? '판정' : (state === 'likely' ? '1순위 유력 후보' : '보류');
+    var no = t.no !== undefined ? t.no : (parseInt(String(pick.id).replace(/\D/g, ''), 10) || null);
+    return {
+      state: state, stateLabel: label, id: pick.id, no: no, name: pick.name,
+      judgedCount: pick.judgedCount !== undefined ? pick.judgedCount : null,
+      hitCount: pick.hitCount !== undefined ? pick.hitCount : null,
+      featureCount: pick.featureCount !== undefined ? pick.featureCount : null,
+      simLabel: simLabel(pick),
+      headline: state === 'decided'
+        ? ('최종 시나리오 100선 중 제' + no + '번 · ' + pick.id + ' 「' + pick.name + '」 — 판정')
+        : (state === 'likely'
+          ? ('최종 시나리오 100선 중 1순위 유력 후보 — 제' + no + '번 · ' + pick.id + ' 「' + pick.name + '」')
+          : ('최종 시나리오 100선 — 보류(판단 항목 ' + judgeable + '/20). 1순위 후보는 제' + no + '번 · ' + pick.id + ' 「' + pick.name + '」'))
+    };
+  }
+
+  /* ===== 시나리오 벡터 (2026-12-27 추가 · 2026-12-28 3축 짝짓기로 확장): 정상 보행 기준(NORMAL-100) · 잘못된 패턴(GP-100) · 감각(GS-100, 임시) 세 축 융합 =====
+   *  - ① 정상 기준 축 = 20항목 점수(5영역×4항목) + 후보 유형의 normal_refs(N-001~N-100) + principles(기존 호환)
+   *  - ② 패턴 축 = AGT 후보 + patterns(GP-001~GP-100) + simLabel
+   *  - ③ 감각 축 = sensations(GS-100 문항 3개, 임시 초안) — 체크 전에는 '확인 필요'
+   *  - ④ pairing_score = 3축 + 보행점수 20항목 기여도(투명한 가중치) */
+  function scenarioVector(judgeRes, gsChecked, walkItems, gsQuestions, normalItems, gpPatterns) {
+    if (!judgeRes || !judgeRes.top || !judgeRes.top.length) return null;
+    var sc = judgeRes.score;
+    var pick = judgeRes.representative || judgeRes.top[0];
+    var t = pick.type || {};
+    gsChecked = gsChecked || {};
+    walkItems = walkItems || [];
+    gsQuestions = gsQuestions || [];
+    normalItems = normalItems || ((global.AG_NORMAL && global.AG_NORMAL.items) || []);
+    gpPatterns = gpPatterns || ((global.AG_GP && global.AG_GP.patterns) || []);
+    var normalById = {};
+    normalItems.forEach(function (n) { normalById[n.id] = n; });
+    var gpById = {};
+    gpPatterns.forEach(function (g) { gpById[g.id] = g; });
+    function itemName(code) {
+      var list = (global.AG_SCORING && global.AG_SCORING.domains) || [];
+      for (var i = 0; i < list.length; i++) for (var j = 0; j < list[i].items.length; j++) if (list[i].items[j].code === code) return list[i].items[j].name;
+      return code;
+    }
+    // ① 정상 보행 기준 축 — 영역별 맞음/엇갈림/어긋남
+    var domains = sc.domains.map(function (d) {
+      var weak = [], even = [], strong = [], unjudged = [];
+      d.items.forEach(function (it) {
+        if (!it.judged) unjudged.push(it.code);
+        else if (it.value <= 2) weak.push({ code: it.code, name: it.name, value: it.value });
+        else if (it.value === 3) even.push({ code: it.code, name: it.name, value: it.value });
+        else strong.push({ code: it.code, name: it.name, value: it.value });
+      });
+      var label = d.status === '보류' ? (d.judgeable ? '보류(판단 항목 부족)' : '판단 불가') : (d.converted >= 80 ? '정상 기준에 가깝다' : (d.converted >= 60 ? '일부 엇갈림' : '어긋남'));
+      return { code: d.code, name: d.name, converted: d.converted, raw: d.raw, max: d.max, judgeable: d.judgeable, count: d.count, status: d.status, label: label, weak: weak, even: even, strong: strong, unjudged: unjudged };
+    });
+    // 보행 100선 관점 — 후보 유형의 principles(명시적 링크)만
+    var principles = (t.principles || []).map(function (no) {
+      var w = null;
+      for (var i = 0; i < walkItems.length; i++) if (walkItems[i].no === no) { w = walkItems[i]; break; }
+      return { no: no, title: w ? w.title : ('보행 ' + no + '선'), oneLine: w ? (w.oneLine || '') : '' };
+    });
+    var weakAll = [];
+    domains.forEach(function (d) { d.weak.forEach(function (x) { weakAll.push({ code: x.code, name: x.name, value: x.value, domain: d.name }); }); });
+    // ① 정상보행 100선(NORMAL-100) refs — 후보 유형의 normal_refs만 (원문 근거 / gp_link / inferred 임시 후보 표시)
+    var refs = (t.normal_refs || []).map(function (nid) {
+      var n = normalById[nid] || null;
+      return {
+        id: nid, no: n ? n.no : (parseInt(String(nid).replace(/\D/g, ''), 10) || null),
+        title: n ? n.title : nid, core_summary: n ? n.core_summary : '',
+        body_parts: n ? (n.body_parts || []) : [], phase: n ? n.phase : '',
+        basis: (t.normal_ref_basis && t.normal_ref_basis[nid]) || 'principle'
+      };
+    });
+    // ② 잘못된 보행 패턴 축 — 후보 유형의 patterns(GP)도 함께 해석
+    var patternRefs = (t.patterns || []).map(function (gid) {
+      var g = gpById[gid] || null;
+      return { id: gid, name: g ? g.name : gid, definition: g ? g.definition : '', score_items: g ? (g.score_items || []) : [], problem_area: g ? g.problem_area : '', source: g ? g.source : '' };
+    });
+    var pattern = {
+      id: pick.id, no: t.no !== undefined ? t.no : null, name: pick.name,
+      decided: !!judgeRes.representative, status: judgeRes.status, reasons: judgeRes.reasons || [],
+      judgedCount: pick.judgedCount !== undefined ? pick.judgedCount : null,
+      hitCount: pick.hitCount !== undefined ? pick.hitCount : null,
+      featureCount: pick.featureCount !== undefined ? pick.featureCount : null,
+      simLabel: simLabel(pick), eligible: !!pick.eligible,
+      refs: patternRefs, score_items: t.score_items || (t.features || []).map(function (f) { return f.item; }),
+      alternatives: judgeRes.top.slice(1, 3).map(function (x) { return { id: x.id, name: x.name, simLabel: simLabel(x), raw: x.raw }; })
+    };
+
+    // ③ 감각 축(GS-100, 임시) — 후보 유형의 sensations 링크만, 사용자 체크 여부 반영
+    var senses = (t.sensations || []).map(function (id) {
+      var q = null;
+      for (var i = 0; i < gsQuestions.length; i++) if (gsQuestions[i].id === id) { q = gsQuestions[i]; break; }
+      var ck = gsChecked[id] || null;
+      return { id: id, text: q ? q.text : '', category: q ? (q.category_name || '') : '', checked: !!ck, side: ck ? (ck.side || null) : null, provisional: true };
+    });
+    var checkedCount = senses.filter(function (s) { return s.checked; }).length;
+    var sensation = { items: senses, checkedCount: checkedCount, total: senses.length, confirmed: checkedCount > 0, provisional: true, label: '신체감각 100선 (임시)' };
+
+    // 확정도 — 근거를 그대로 합산(임의 가중 없음)
+    var j = sc.total.judgeable || 0;
+    var pc = pick.judgedCount || 0;
+    var conf = (j >= 16 && judgeRes.representative && pc >= 5 && checkedCount >= 1) ? '높음'
+      : (j >= 12 && (judgeRes.representative || pc >= 4) && checkedCount >= 1) ? '중간'
+        : (j >= 12 && (judgeRes.representative || pc >= 4)) ? '낮음' : '낮음';
+    var basis = [
+      '판단 항목 ' + j + '/' + sc.total.totalItems + (sc.total.status === '보류' ? ' (종합 보류)' : ' · ' + (sc.total.converted !== null ? sc.total.converted + '점' : '')) + ' · 신뢰도 ' + sc.total.reliability,
+      '패턴 후보 ' + pick.id + ' — ' + simLabel(pick) + (judgeRes.representative ? ' · 대표 판정' : ' · 판정 보류(대표 아님)'),
+      '감각 ' + (checkedCount ? (checkedCount + '/' + senses.length + ' 확인됨') : ('미확인(0/' + senses.length + ') — 결과 화면 GS 문항에서 체크'))
+    ];
+    var weakTxt = weakAll.length ? weakAll.map(function (x) { return x.name + ' ' + x.value + '점'; }).join(', ') : '두드러진 약점 항목 없음';
+    var headline = '정상 보행 기준에서 ' + weakTxt + '이(가) 어긋나 있고, 패턴 후보는 ' + pick.id + ' 「' + pick.name + '」 (' + simLabel(pick) + '), 감각은 ' + (checkedCount ? (checkedCount + '개 확인됨') : '아직 확인 전') + ' — 확정도 ' + conf + '.';
+    var items = judgeRes.items || {};
+    var pairing = pairingScore(t, pick, items, gsChecked, normalItems, gsQuestions);
+    var rank = scenarioRank(judgeRes);
+    return {
+      normal: { score: sc.total, domains: domains, principles: principles, refs: refs, weak: weakAll },
+      pattern: pattern, sensation: sensation, pairing: pairing, rank: rank,
+      confidence: conf, basis: basis, headline: headline
+    };
+  }
+
   global.AGEngine = {
     round1: round1, itemList: itemList, domainOf: domainOf, score: score, evalType: evalType,
-    judge: judge, validateTypes: validateTypes,
-    conclusionReasons: conclusionReasons, nextStep: nextStep,
+    judge: judge, validateTypes: validateTypes, SIM_MIN_JUDGED: SIM_MIN_JUDGED, simLabel: simLabel,
+    conclusionReasons: conclusionReasons, nextStep: nextStep, scenarioVector: scenarioVector,
+    pairingScore: pairingScore, scenarioRank: scenarioRank,
     FB_CHANGES: FB_CHANGES, FB_TAGS: FB_TAGS, fbChangeLabel: fbChangeLabel, DOMAIN_PRINCIPLES: DOMAIN_PRINCIPLES,
     SIDE_OPTIONS: SIDE_OPTIONS, SIDE_METRIC: SIDE_METRIC, estimateGpSide: estimateGpSide,
     normalizeGpRecord: normalizeGpRecord, gpSideLine: gpSideLine
