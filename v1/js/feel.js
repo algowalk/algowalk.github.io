@@ -584,7 +584,7 @@
     }
     var ag = a && a.agree;
     return '<div class="fq-video" id="feel-video-block">' +
-      '<div class="tiny fq-step">① 영상에서 본 것</div>' +
+      '<div class="tiny fq-step">영상에서 본 것</div>' +
       '<div class="fq-video-say" id="feel-video-say">영상에서는 ' + esc(vinfo.sentence) + '</div>' +
       '<div class="tiny fq-video-src">' + esc(vinfo.source) + '</div>' +
       '<div class="fq-agree" role="group" aria-label="영상에서 본 것에 대한 답">' +
@@ -651,9 +651,9 @@
     var answered = hasAnyAnswer(a);
     var h = quizHeaderHtml() +
       '<div class="card feel-qcard" id="feel-qcard" data-item="' + esc(id) + '" data-stage="' + ui.stage + '" data-index="' + ui.index + '">' +
-      '<div class="fq-meta">' + chip(q.category_name) + chip(q.area) + ' <span class="tiny fq-count">' + (ui.index + 1) + ' / ' + ids.length + '번째 문항</span></div>' +
+      '<div class="fq-meta">' + chip(q.category_name) + chip(q.area) + '</div>' +
       videoBlockHtml(q, a, vinfo) +
-      '<div class="fq-question"><div class="tiny fq-step">② 질문</div><p>' + esc(q.question) + '</p></div>' +
+      '<div class="fq-question"><div class="tiny fq-step">질문 ' + (ui.index + 1) + ' / ' + ids.length + '</div><p>' + esc(q.question) + '</p></div>' +
       '<div class="fq-options" role="group" aria-label="보기">' + optionsHtml(q, a) + '</div>' +
       '<div class="fq-memo-wrap"><label class="tiny" for="feel-memo">내 말로 적기 (한 줄 · 최대 60자)</label>' +
       '<input type="text" id="feel-memo" class="fq-memo" maxlength="60" placeholder="예: 오른쪽 앞꿈치에 힘 주니 가벼워졌어요" value="' + esc((a && a.memo) || '') + '"></div>' +
