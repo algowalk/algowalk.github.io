@@ -214,12 +214,14 @@
 
   /* ---------- 영상 짝짓기 ---------- */
   function snapshots() { return app.getSnapshots() || {}; }
+  var SNAP_ORDER = ['side-left', 'side-right', 'side', 'rear', 'front', 'combined'];
+  function snapSide(snaps) { return snaps && (snaps['side-left'] || snaps['side-right'] || snaps.side); }
   function videoScoreFor(code) {
     var snaps = snapshots() || {};
     var active = app.getActiveView();
     var order = [];
     if (active && snaps[active]) order.push(active);
-    ['side', 'rear', 'front', 'combined'].forEach(function (k) { if (order.indexOf(k) < 0 && snaps[k]) order.push(k); });
+    SNAP_ORDER.forEach(function (k) { if (order.indexOf(k) < 0 && snaps[k]) order.push(k); });
     for (var i = 0; i < order.length; i++) {
       var snap = snaps[order[i]];
       var v = snap && snap.items ? Number(snap.items[code] || 0) : 0;
@@ -233,7 +235,7 @@
     if (!keys.length) return '아직 영상 분석 결과가 없어요';
     var cd = (F.codes[q.video_code] || {});
     if (snaps.combined) return '이 항목은 영상에서 판단하지 못했어요';
-    if (cd.dirs === 'side' && !snaps.side) return '옆모습 영상 분석 결과가 없었어요';
+    if (cd.dirs === 'side' && !snapSide(snaps)) return '옆모습 영상 분석 결과가 없었어요';
     if (cd.dirs === 'rearfront' && !snaps.rear && !snaps.front) return '뒷모습·정면 영상 분석 결과가 없었어요';
     return '이 항목은 영상에서 판단하지 못했어요';
   }
@@ -251,7 +253,7 @@
     var active = app.getActiveView();
     var order = [];
     if (active && snaps[active]) order.push(active);
-    ['side', 'rear', 'front', 'combined'].forEach(function (k) { if (order.indexOf(k) < 0 && snaps[k]) order.push(k); });
+    SNAP_ORDER.forEach(function (k) { if (order.indexOf(k) < 0 && snaps[k]) order.push(k); });
     for (var i = 0; i < order.length; i++) {
       var snap = snaps[order[i]];
       var r = snap && snap.result;

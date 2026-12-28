@@ -37,25 +37,75 @@
       <p class="tiny">영상 맨 앞에서 오른손 주먹을 한 번 보여 주고 걸으면 화면이 그 손을 보고 오른쪽·왼쪽을 잡습니다 — 옆·뒤·앞·통합 모든 방향에서 같습니다.</p>
     </div>
     <p class="lead-line" id="upload-lead"><b>영상만 올리면 결과가 나옵니다.</b> 걷는 모습 10초를 올려 주세요 — 점수·걷기 패턴·오늘 할 운동까지 바로 보여 드립니다. <span class="tiny">(20항목 직접 체크는 결과 화면 안에 접혀 있습니다. 옆에서 봐 주는 사람이 있으면 거기서 고칠 수 있습니다.)</span></p>
-    <div class="row">
-      <label>촬영 방향
-        <select id="view-select">
-          <option value="side" selected>왼쪽 옆모습 — 왼쪽에서 걸어가는 모습</option>
-          <option value="side-right">오른쪽 옆모습 — 오른쪽에서 걸어가는 모습</option>
-          <option value="rear">뒷모습 — 등을 보이며 걸어감</option>
-          <option value="front">앞모습(정면) — 걸어오는 모습</option>
-          <option value="combined">통합 — 왔다 갔다 한 번에 (앞·뒤·옆 자동 구분)</option>
-        </select>
-      </label>
-    </div>
-    <div class="cam-side-wrap" id="cam-side-wrap" hidden>
-      <div class="cam-side-title"><label id="cam-side-label">어느 쪽에서 찍으셨나요?</label></div>
-      <div class="row cam-side-btns" id="cam-side-buttons" role="group" aria-labelledby="cam-side-label">
-        <button type="button" class="btn small cam-side-btn" data-cam="left" aria-pressed="false">걷는 분의 왼쪽에서 찍음</button>
-        <button type="button" class="btn small cam-side-btn" data-cam="right" aria-pressed="false">걷는 분의 오른쪽에서 찍음</button>
-        <button type="button" class="btn small cam-side-btn on" data-cam="unknown" aria-pressed="true">모르겠음(영상에서 추정)</button>
+    <div class="slot-lead" id="slot-lead"><b>네 방향을 각 칸에 담고 한 번에 분석하세요.</b> 칸마다 방향이 고정이라 방향을 다시 고르지 않습니다 — 담긴 영상만 차례로 자동 분석합니다. <span class="tiny">(한두 칸만 담아도 그 방향만 분석합니다)</span></div>
+    <div class="slot-grid" id="slot-grid" aria-label="촬영 방향별 영상 칸">
+      <div class="slot" data-slot="side-left">
+        <div class="slot-head"><b>왼쪽 옆모습</b><span class="slot-sub">걷는 분의 왼쪽에서 걸어가는 모습</span></div>
+        <div class="slot-file-row">
+          <input type="file" id="video-file-side-left" class="slot-file" data-slot="side-left" accept="video/*">
+          <label class="btn small slot-pick" for="video-file-side-left">파일 선택(영상 담기)</label>
+        </div>
+        <div class="slot-name" id="slot-name-side-left">고른 영상 없음</div>
+        <div class="slot-status" id="slot-status-side-left" data-state="empty">미담김</div>
       </div>
-      <p class="tiny">카메라 기준이 아니라 <b>걷는 분 기준</b>입니다 — 위에서 고른 쪽이 기본값입니다(영상에서 추정하길 원하면 '모르겠음' 선택). <b>옆모습일 때만</b> 고릅니다(뒷모습·정면은 해당 없음).</p>
+      <div class="slot" data-slot="side-right">
+        <div class="slot-head"><b>오른쪽 옆모습</b><span class="slot-sub">걷는 분의 오른쪽에서 걸어가는 모습</span></div>
+        <div class="slot-file-row">
+          <input type="file" id="video-file-side-right" class="slot-file" data-slot="side-right" accept="video/*">
+          <label class="btn small slot-pick" for="video-file-side-right">파일 선택(영상 담기)</label>
+        </div>
+        <div class="slot-name" id="slot-name-side-right">고른 영상 없음</div>
+        <div class="slot-status" id="slot-status-side-right" data-state="empty">미담김</div>
+      </div>
+      <div class="slot" data-slot="rear">
+        <div class="slot-head"><b>뒷모습</b><span class="slot-sub">등을 보이며 걸어감</span></div>
+        <div class="slot-file-row">
+          <input type="file" id="video-file-rear" class="slot-file" data-slot="rear" accept="video/*">
+          <label class="btn small slot-pick" for="video-file-rear">파일 선택(영상 담기)</label>
+        </div>
+        <div class="slot-name" id="slot-name-rear">고른 영상 없음</div>
+        <div class="slot-status" id="slot-status-rear" data-state="empty">미담김</div>
+      </div>
+      <div class="slot" data-slot="front">
+        <div class="slot-head"><b>앞모습(정면)</b><span class="slot-sub">걸어오는 모습</span></div>
+        <div class="slot-file-row">
+          <input type="file" id="video-file-front" class="slot-file" data-slot="front" accept="video/*">
+          <label class="btn small slot-pick" for="video-file-front">파일 선택(영상 담기)</label>
+        </div>
+        <div class="slot-name" id="slot-name-front">고른 영상 없음</div>
+        <div class="slot-status" id="slot-status-front" data-state="empty">미담김</div>
+      </div>
+    </div>
+    <div class="slot slot-combined" data-slot="combined" id="slot-combined">
+      <div class="slot-head"><b>통합 칸</b> <span class="slot-sub">왔다 갔다 한 번에 담은 통합 영상 — 앞·뒤·옆을 자동으로 나눠 분석(B)</span></div>
+      <div class="slot-file-row">
+        <input type="file" id="video-file-combined" class="slot-file" data-slot="combined" accept="video/*">
+        <label class="btn small slot-pick" for="video-file-combined">파일 선택(영상 담기)</label>
+      </div>
+      <div class="slot-name" id="slot-name-combined">고른 영상 없음</div>
+      <div class="slot-status" id="slot-status-combined" data-state="empty">미담김</div>
+    </div>
+    <div id="legacy-view-ui" class="legacy-view-ui" hidden aria-hidden="true">
+      <div class="row">
+        <label>촬영 방향
+          <select id="view-select">
+            <option value="side" selected>왼쪽 옆모습 — 왼쪽에서 걸어가는 모습</option>
+            <option value="side-right">오른쪽 옆모습 — 오른쪽에서 걸어가는 모습</option>
+            <option value="rear">뒷모습 — 등을 보이며 걸어감</option>
+            <option value="front">앞모습(정면) — 걸어오는 모습</option>
+            <option value="combined">통합 — 왔다 갔다 한 번에 (앞·뒤·옆 자동 구분)</option>
+          </select>
+        </label>
+      </div>
+      <div class="cam-side-wrap" id="cam-side-wrap" hidden>
+        <div class="cam-side-title"><label id="cam-side-label">어느 쪽에서 찍으셨나요?</label></div>
+        <div class="row cam-side-btns" id="cam-side-buttons" role="group" aria-labelledby="cam-side-label">
+          <button type="button" class="btn small cam-side-btn" data-cam="left" aria-pressed="false">걷는 분의 왼쪽에서 찍음</button>
+          <button type="button" class="btn small cam-side-btn" data-cam="right" aria-pressed="false">걷는 분의 오른쪽에서 찍음</button>
+          <button type="button" class="btn small cam-side-btn on" data-cam="unknown" aria-pressed="true">모르겠음(영상에서 추정)</button>
+        </div>
+        <p class="tiny">카메라 기준이 아니라 <b>걷는 분 기준</b>입니다 — 위에서 고른 쪽이 기본값입니다(영상에서 추정하길 원하면 '모르겠음' 선택). <b>옆모습일 때만</b> 고릅니다(뒷모습·정면은 해당 없음).</p>
+      </div>
     </div>
     <div class="cam-side-wrap" id="mirror-wrap">
       <div class="cam-side-title"><label for="mirror-select">이 영상은 거울(셀피) 모드로 찍었나요?</label></div>
@@ -66,15 +116,13 @@
       </select>
       <p class="tiny">거울로 찍었으면 좌우를 뒤집어 계산합니다. 그대로 두면 영상의 얼굴·귀 배치로 거울 여부를 추정하고, 확신이 없으면 ‘모르겠음’으로 두어 경고를 남깁니다.</p>
     </div>
-    <p class="view-guide" id="view-guide">⚠ <b>촬영 방향을 영상과 꼭 맞춰 주세요.</b> 기본값은 <b>옆모습</b>입니다. <b>뒷모습 영상</b>을 옆모습 그대로 분석하면 옆모습 전용 각도(발 각도·고관절 굽힘 등)가 잘못 계산되어 걸음(접지)을 찾지 못하거나 점수가 틀어집니다. <b>뒷모습 영상이면 반드시 [뒷모습]</b>을 고르세요.</p>
+    <p class="view-guide" id="view-guide">⚠ <b>각 칸은 촬영 방향이 고정입니다.</b> 왼쪽 옆모습 칸에는 <b>걷는 분의 왼쪽에서</b>, 오른쪽 옆모습 칸에는 <b>오른쪽에서</b> 찍은 영상을 담아 주세요. 방향이 다른 영상을 다른 칸에 담으면 각도가 틀어집니다. 통합 칸은 앞·뒤·옆이 섞인 영상을 담습니다.</p>
     <p class="tiny" id="view-hint"></p>
     <p class="tiny"><b>촬영 팁:</b> 카메라 높이 80~100cm · 2~3m · 전신(머리끝~발끝) · 5~10걸음 · 카메라 고정 · 수평. <b>옆모습은 대상자의 왼쪽·오른쪽 중 한쪽에서 고정해 찍으면 좌우 비교가 정확해집니다.</b> 영상은 <b>기기 안에서만</b> 분석됩니다.</p>
     <div class="row">
-      <input type="file" id="video-file" accept="video/*">
-    </div>
-    <div class="row">
       <button id="btn-analyze-video" class="btn primary">영상 분석 시작</button>
       <button id="btn-demo-synth" class="btn">합성 샘플로 시험 분석</button>
+      <button id="btn-clear-slots" class="btn small">담은 영상 모두 비우기</button>
     </div>
     <div id="video-progress" class="progress" hidden><div class="bar" id="video-bar"></div><span id="video-msg"></span></div>
     <video id="video-preview" class="preview" playsinline muted hidden></video>
@@ -91,6 +139,7 @@
 
 <!-- ============ ② 결과 ============ -->
 <section id="tab-result" class="tab">
+  <div id="integrated-root"></div>
   <div class="rtabs-wrap">
     <div class="tiny rtabs-title">촬영 방향별 결과 — 방향마다 따로 보관됩니다(한 방향을 다시 분석해도 다른 방향 결과는 그대로 남습니다)</div>
     <div class="rtabs" id="result-view-tabs" role="tablist" aria-label="촬영 방향별 결과"></div>

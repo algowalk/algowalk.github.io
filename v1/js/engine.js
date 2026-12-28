@@ -701,8 +701,158 @@
     };
   }
 
+  /* ===== 2026-12-28 네 방향 통합 결론 A · 통합 영상 B 짜맞춤 =====
+   *  A = 왼쪽 옆모습(side-left) · 오른쪽 옆모습(side-right) · 뒷모습(rear) · 앞모습(front) 결과를 항목별로 합친 하나의 결론.
+   *  B = 통합 영상(combined) 결과. A·B는 합산하지 않고 나란히 견준다.
+   *  A 항목 합침 규칙(화면에도 같은 문장으로 적는다):
+   *   1) 풋 1·풋 2(F1·F2) — 좌우 폭 항목이라 뒷모습·앞모습(주 채점) 값이 있으면 그 방향들의 산술평균(반올림)을 쓴다.
+   *      뒷·앞 값이 없을 때만 왼쪽·오른쪽 옆모습의 '대략 판단(확신도 낮음)' 평균을 쓴다.
+   *   2) 그 밖에 두 방향 이상이 판단한 항목(K3·H4·P2·P3·A1·A3·A4 등) — 판단한(점수 > 0) 방향 값의 산술평균(반올림).
+   *   3) 한 방향만 보는 항목(F3·F4·K1·H1·H2·H3·K4는 옆모습 / K2·P1·P4·A2는 뒤·앞) — 그 방향 값. 같은 방향이 둘(왼·오른 옆모습, 뒤·앞)이면 평균.
+   *   4) 판단한 방향이 없으면 0(판단 불가, 분모 제외) — 기존 12/20 미만 보류 규칙은 그대로다.
+   *  A↔B 짜맞춤: 같은 항목 코드끼리 A 값과 B 값을 비교해 일치 / 다름 / A만 / B만으로 나눈다.
+   *   다르면 확실도(방향 주 채점=중간, 옆 대략=낮음, 통합 구간 확신)를 비교해 어느 쪽이 더 확실한지 한 줄로 적는다.
+   *   5점 척도에서 3점 이상 벌어진 항목이 2개 이상이면 경고를 띄운다. */
+  var DIR_KEYS = ['side-left', 'side-right', 'rear', 'front'];
+  var DIR_LABEL = { 'side-left': '왼쪽 옆모습', 'side-right': '오른쪽 옆모습', rear: '뒷모습', front: '앞모습', combined: '통합', side: '옆모습', all: '방향 제한 없음' };
+  var DUAL_ITEMS = { F1: 1, F2: 1 }; // 좌우 폭 항목 — 뒤·앞 주 채점, 옆은 대략(확신도 낮음)
+  var CONF_RANK = { '높음': 3, '중간': 2, '낮음': 1 };
+  function dirLabelOf(k) { return DIR_LABEL[k] || k; }
+  function confRank(c) { return CONF_RANK[c] || 1; }
+  function A_INTEG_RULE_TEXT() {
+    return '합치는 규칙 — 풋 1·풋 2(뒤꿈치 접촉 위치·발 진행 방향)는 뒷모습·앞모습(주 채점) 값의 평균을 우선하고, 그 값이 없을 때만 옆모습 대략 값의 평균을 씁니다. 그 밖에 여러 방향이 판단한 항목은 판단한 방향 값의 산술평균(반올림), 한 방향만 보는 항목은 그 방향 값입니다. 판단한 방향이 없으면 0(판단 불가)으로 분모에서 빼며, 판단 항목이 12/20 미만이면 종합 보류 — 기존 규칙 그대로입니다.';
+  }
+  function itemConfForDir(snap, code, key) {
+    var res = snap && snap.result;
+    var ev = res && res.evidence && res.evidence[code];
+    if (ev && ev.confidence && CONF_RANK[ev.confidence]) {
+      return { label: ev.confidence, reason: ev.approx ? '옆에서 본 대략 판단' : '이 방향 주 채점' };
+    }
+    if (DUAL_ITEMS[code] && (key === 'side-left' || key === 'side-right' || key === 'side')) {
+      return { label: '낮음', reason: '옆에서 본 대략 판단(풋 1·풋 2는 뒤·앞이 주 채점)' };
+    }
+    return { label: '중간', reason: '이 방향 주 채점' };
+  }
+  /** 네 방향 스냅샷({key:{items,result,...}}) → A 통합 항목·출처 */
+  function integrateDirections(snaps) {
+    snaps = snaps || {};
+    var dirs = DIR_KEYS.filter(function (k) { return !!snaps[k] && !!snaps[k].items; });
+    var sc = global.AG_SCORING;
+    var codes = [];
+    if (sc && sc.domains) sc.domains.forEach(function (d) { d.items.forEach(function (it) { codes.push(it.code); }); });
+    var items = {}, sources = {};
+    codes.forEach(function (code) {
+      items[code] = 0;
+      var parts = [];
+      dirs.forEach(function (k) {
+        var v = Number(snaps[k].items[code]) || 0;
+        if (!(v > 0)) return;
+        var c = itemConfForDir(snaps[k], code, k);
+        parts.push({ key: k, label: dirLabelOf(k), value: v, conf: c.label, confReason: c.reason });
+      });
+      if (!parts.length) return;
+      var rule, use;
+      if (DUAL_ITEMS[code]) {
+        var main = parts.filter(function (p) { return p.key === 'rear' || p.key === 'front'; });
+        var sideP = parts.filter(function (p) { return p.key === 'side-left' || p.key === 'side-right'; });
+        use = main.length ? main : sideP;
+        rule = main.length ? 'main' : 'approx';
+      } else {
+        use = parts;
+        rule = parts.length > 1 ? 'average' : 'single';
+      }
+      var sum = 0; use.forEach(function (p) { sum += p.value; });
+      var val = Math.max(1, Math.min(5, Math.round(sum / use.length)));
+      items[code] = val;
+      var confLabel = use.map(function (p) { return p.conf; }).sort(function (a, b) { return confRank(a) - confRank(b); })[0] || '중간';
+      sources[code] = {
+        code: code, value: val, rule: rule, used: use, parts: parts, conf: confLabel,
+        label: use.map(function (p) { return p.label + ' ' + p.value; }).join(' + ') + (use.length > 1 ? ' → 평균 ' + val : ''),
+        confReason: use.length > 1 ? ('방향 평균(' + use.map(function (p) { return p.label; }).join('·') + ')') : (use[0].confReason || '')
+      };
+    });
+    var judged = codes.filter(function (c) { return items[c] > 0; }).length;
+    return { items: items, sources: sources, dirs: dirs, dirCount: dirs.length, judged: judged, total: codes.length, rule: A_INTEG_RULE_TEXT() };
+  }
+  /** 통합 영상(B) 결과에서 항목별 확실도·기여 구간을 읽는다 */
+  function bItemDetail(snap, code) {
+    var b = snap && snap.items ? (Number(snap.items[code]) || 0) : 0;
+    var res = snap && snap.result, an = res && res.analysis;
+    var segs = (an && an.segments) || [];
+    var contributors = [];
+    segs.forEach(function (s) {
+      if (s && s.ok && s.items && Number(s.items[code] || 0) > 0) {
+        contributors.push({
+          no: s.no, viewKey: s.view, value: Number(s.items[code]), conf: s.confidence || '낮음',
+          label: (s.viewLabel || dirLabelOf(s.view)) + (s.view === 'front' ? '(걷어옴)' : s.view === 'rear' ? '(걷어감)' : '')
+        });
+      }
+    });
+    var ev = res && res.evidence && res.evidence[code];
+    var conf = '낮음', reason = '통합 영상에서 판단 정보 없음';
+    if (ev && ev.confidence && CONF_RANK[ev.confidence]) {
+      conf = ev.confidence; reason = (ev.source === 'side' ? '통합 옆 구간 대략 판단' : '통합 구간 주 채점');
+    } else if (contributors.length) {
+      conf = contributors.map(function (c) { return c.conf; }).sort(function (a, b) { return confRank(b) - confRank(a); })[0] || '낮음';
+      reason = contributors.map(function (c) { return c.label + ' ' + c.value; }).join(' · ');
+      if (DUAL_ITEMS[code] && contributors.every(function (c) { return c.viewKey === 'side'; })) {
+        conf = '낮음'; reason = '옆 구간 대략 판단 — ' + reason;
+      }
+    }
+    return { value: b, conf: conf, confReason: reason, contributors: contributors };
+  }
+  /** A(네 방향 통합) ↔ B(통합 영상) 짜맞춤 — 같은 항목끼리 나란히 견주고 일치/다름/한쪽만 구분 */
+  function compareAB(aSnaps, bSnap, scoring) {
+    var A = integrateDirections(aSnaps);
+    if (!A.dirCount || !bSnap || !bSnap.items) return null;
+    var sc = scoring || global.AG_SCORING;
+    var list = itemList(sc);
+    var rows = [];
+    list.forEach(function (it) {
+      var code = it.code;
+      var a = A.items[code] || 0;
+      var bd = bItemDetail(bSnap, code);
+      var b = bd.value || 0;
+      if (!a && !b) return;
+      var src = A.sources[code] || null;
+      var row = { code: code, name: it.name, a: a, b: b, aSource: src, bDetail: bd, status: null, diff: null, magnitude: null, moreCertain: null, aConf: null, bConf: null, note: '' };
+      if (a > 0 && b === 0) { row.status = 'a-only'; row.note = 'A만 판단 — 통합 영상 구간에서는 이 항목을 판단하지 못했습니다.'; }
+      else if (a === 0 && b > 0) { row.status = 'b-only'; row.note = 'B만 판단 — 네 방향 영상에서는 이 항목을 판단하지 못했습니다.'; }
+      else if (a === b) { row.status = 'same'; row.note = '일치 (' + a + '점)'; }
+      else {
+        row.status = 'diff'; row.diff = b - a; row.magnitude = Math.abs(b - a);
+        var aConf = (src && src.conf) || '중간';
+        var bConf = bd.conf || '낮음';
+        row.aConf = aConf; row.bConf = bConf;
+        var ar = confRank(aConf), br = confRank(bConf);
+        row.moreCertain = ar > br ? 'A' : (br > ar ? 'B' : '비슷');
+        var aWhy = (src && src.confReason) || '';
+        var bWhy = bd.confReason || '';
+        row.note = (ar > br ? 'A가 더 확실' : (br > ar ? 'B가 더 확실' : '확실도 비슷 — 한쪽으로 정하기 어려움')) +
+          ' (A ' + aConf + (aWhy ? ' · ' + aWhy : '') + ' / B ' + bConf + (bWhy ? ' · ' + bWhy : '') + ')';
+      }
+      rows.push(row);
+    });
+    var counts = { same: 0, diff: 0, aOnly: 0, bOnly: 0 };
+    rows.forEach(function (r) {
+      if (r.status === 'same') counts.same++; else if (r.status === 'diff') counts.diff++;
+      else if (r.status === 'a-only') counts.aOnly++; else if (r.status === 'b-only') counts.bOnly++;
+    });
+    var big = rows.filter(function (r) { return r.status === 'diff' && r.magnitude >= 3; });
+    var warn = big.length >= 2;
+    return {
+      aItems: A.items, aSources: A.sources, aDirs: A.dirs, aDirCount: A.dirCount,
+      rows: rows, counts: counts,
+      bigDiff: big.map(function (r) { return { code: r.code, name: r.name, a: r.a, b: r.b, diff: r.diff }; }),
+      warn: warn,
+      warnText: warn ? ('A와 B가 크게 다릅니다 — 5점 척도에서 3점 이상 벌어진 항목 ' + big.length + '개(' + big.map(function (r) { return r.code; }).join(', ') + '). 촬영 방향·길이·구간을 확인하고 두 결과를 함께 봐 주세요.') : '',
+      rule: 'A는 네 방향 결과를 항목별로 합친 값, B는 통합 영상에서 구간별로 판단한 값입니다. A와 B는 점수를 합산하지 않고 따로 병기합니다. 다르면 확실도(방향 주 채점=중간 · 옆 대략=낮음 · 통합 구간 확신)가 높은 쪽을 한 줄 주석으로 표시하고, 한쪽만 판단한 항목은 그대로 표시합니다. 3점 이상 벌어진 항목이 2개 이상이면 경고합니다.'
+    };
+  }
+
   global.AGEngine = {
     round1: round1, itemList: itemList, domainOf: domainOf, score: score, evalType: evalType,
+    DIR_KEYS: DIR_KEYS, DIR_LABEL: DIR_LABEL, DUAL_ITEMS: DUAL_ITEMS, integrateDirections: integrateDirections, compareAB: compareAB, bItemDetail: bItemDetail, A_INTEG_RULE_TEXT: A_INTEG_RULE_TEXT,
     judge: judge, validateTypes: validateTypes, SIM_MIN_JUDGED: SIM_MIN_JUDGED, simLabel: simLabel,
     conclusionReasons: conclusionReasons, nextStep: nextStep, scenarioVector: scenarioVector,
     pairingScore: pairingScore, scenarioRank: scenarioRank,

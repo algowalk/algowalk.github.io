@@ -34,9 +34,25 @@
   /* 2026-12-28: 방향별 결과 보관 — 한 방향을 다시 분석해도 다른 방향 결과는 덮어쓰지 않는다 */
   var RVKEY = 'agv1.resultsByView';
   var RACTIVE = 'agv1.activeResultView';
-  var VIEW_KEYS = ['side', 'rear', 'front', 'combined'];
-  var VIEW_LABEL = { side: '옆모습', rear: '뒷모습', front: '정면', combined: '통합', all: '방향 제한 없음' };
+  /* 2026-12-28(소장 지시): 결과 방향 칸 다섯 — 왼쪽 옆모습 · 오른쪽 옆모습 · 뒷모습 · 앞모습 · 통합.
+   *  왼쪽·오른쪽 옆모습을 각각 다른 키(side-left · side-right)로 보관해 덮어쓰기(예전 'side' 하나)를 없앤다.
+   *  옛 'side' 기록은 읽을 때 cameraSide에 따라 side-left/side-right로 옮겨 호환한다. */
+  var VIEW_KEYS = ['side-left', 'side-right', 'rear', 'front', 'combined'];
+  var INT_KEYS = ['side-left', 'side-right', 'rear', 'front'];
+  var SLOT_KEYS = ['side-left', 'side-right', 'rear', 'front', 'combined'];
+  var VIEW_LABEL = { 'side-left': '왼쪽 옆모습', 'side-right': '오른쪽 옆모습', rear: '뒷모습', front: '앞모습', combined: '통합', side: '옆모습(옛 기록)', all: '방향 제한 없음' };
+  var VIEW_DESC = { 'side-left': '걷는 분의 왼쪽에서 걸어가는 모습', 'side-right': '걷는 분의 오른쪽에서 걸어가는 모습', rear: '등을 보이며 걸어감', front: '걸어오는 모습(정면)', combined: '왔다 갔다 한 번에 — 앞·뒤·옆 자동 나눔' };
   function viewLabel(v) { return VIEW_LABEL[v] || v || '방향 미지정'; }
+  function normalizeResultKey(k) { return k === 'side' ? 'side-left' : k; }
+  function resultKeyFor(view, cameraSide) { if (view === 'side') return cameraSide === 'right' ? 'side-right' : 'side-left'; return view || 'side-left'; }
+  function resultDirLabel(res) {
+    if (!res) return '방향 미지정';
+    if (res.viewKey) return viewLabel(res.viewKey);
+    if (res.view === 'side') return res.cameraSide === 'right' ? viewLabel('side-right') : (res.cameraSide === 'left' ? viewLabel('side-left') : '옆모습');
+    return viewLabel(res.view);
+  }
+  function slotView(k) { return (k === 'side-left' || k === 'side-right') ? 'side' : k; }
+  function slotCameraSide(k) { return k === 'side-left' ? 'left' : (k === 'side-right' ? 'right' : null); }
 
   /* ================= 화면 표기 규칙 (2026-12-28) =================
    *  약어를 풀어 쓴 이름 + 번호(앞자리 0 없음). 약어는 각 화면 첫 등장에만 괄호로 붙인다.
@@ -55,7 +71,7 @@
   function exLabelById(id, abbr) { return exLabel({ id: id }, abbr); }
   function gpLabelById(id, abbr) { return gpLabel(idNo(id), abbr); }
 
-  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown', gpObserverMode: false, mirrorChoice: 'normal', mirrorTouched: false, handConfirm: null, handBy: 'self', lastRun: null };
+  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown', gpObserverMode: false, mirrorChoice: 'normal', mirrorTouched: false, handConfirm: null, handBy: 'self', lastRun: null, slots: {} };
   try { state.gpObserverMode = localStorage.getItem('agv1.gpObserverMode') === '1'; } catch (e) {}
 
   /* ================= 촬영 방향 선택(다섯 칸: 왼쪽 옆모습 · 오른쪽 옆모습 · 뒷모습 · 앞모습(정면) · 통합) =================
@@ -324,7 +340,7 @@
     $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
     $$('.tab').forEach(function (s) { s.classList.toggle('on', s.id === 'tab-' + name); });
     if (name === 'feel' && FEEL) FEEL.onShow();
-    if (name === 'result') { if (state.result && $('#conclusion-card')) refreshScenarioCard(); else refreshFeelWidgets(); }
+    if (name === 'result') { renderIntegrated(); if (state.result && $('#conclusion-card')) refreshScenarioCard(); else refreshFeelWidgets(); }
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
   $$('#tabs button').forEach(function (b) { b.addEventListener('click', function () { switchTab(b.dataset.tab); }); });
@@ -534,28 +550,28 @@
     finishAnalysis(an, 'synthetic');
   });
 
-  var landmarkerPromise = null;
-  async function getLandmarker(onMsg) {
-    if (landmarkerPromise) return landmarkerPromise;
-    landmarkerPromise = (async function () {
-      onMsg && onMsg('자세 추정 모델 불러오는 중…');
-      var vbase = new URL('vendor/', document.baseURI).href;
-      var vision = await import(vbase + 'vision_bundle.mjs');
-      var fileset = await vision.FilesetResolver.forVisionTasks(vbase + 'wasm');
-      var opts = {
-        baseOptions: { modelAssetPath: vbase + 'pose_landmarker_lite.task', delegate: 'GPU' },
-        runningMode: 'VIDEO', numPoses: 1,
-        minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5
-      };
-      try { return await vision.PoseLandmarker.createFromOptions(fileset, opts); }
-      catch (e) {
-        opts.baseOptions.delegate = 'CPU';
-        return await vision.PoseLandmarker.createFromOptions(fileset, opts);
-      }
-    })();
-    landmarkerPromise.catch(function () { landmarkerPromise = null; });
-    return landmarkerPromise;
+  var visionModPromise = null;
+  /* 2026-12-28: VIDEO 모드 PoseLandmarker는 앞 영상의 추적(tracking) 상태를 그대로 이어 받는다.
+   *  그러면 두 번째 영상의 랜드마크가 첫 영상에 끌려가서 접지 검출이 흔들린다(실측: 오른쪽 옆모습 5→3접지).
+   *  그래서 영상마다 새 landmarker를 만들고 다 쓰면 닫는다. (모델 파일·wasm은 한 번만 불러오고 캐시한다.) */
+  async function createLandmarker(onMsg) {
+    onMsg && onMsg('자세 추정 모델 불러오는 중…');
+    var vbase = new URL('vendor/', document.baseURI).href;
+    if (!visionModPromise) visionModPromise = import(vbase + 'vision_bundle.mjs');
+    var vision = await visionModPromise;
+    var fileset = await vision.FilesetResolver.forVisionTasks(vbase + 'wasm');
+    var opts = {
+      baseOptions: { modelAssetPath: vbase + 'pose_landmarker_lite.task', delegate: 'GPU' },
+      runningMode: 'VIDEO', numPoses: 1,
+      minPoseDetectionConfidence: 0.5, minPosePresenceConfidence: 0.5, minTrackingConfidence: 0.5
+    };
+    try { return await vision.PoseLandmarker.createFromOptions(fileset, opts); }
+    catch (e) {
+      opts.baseOptions.delegate = 'CPU';
+      return await vision.PoseLandmarker.createFromOptions(fileset, opts);
+    }
   }
+  function getLandmarker(onMsg) { return createLandmarker(onMsg); }
 
   /* ================= ① 영상 분석 — 결정적(Deterministic) 프레임 샘플링 =================
      실시간 재생 + requestAnimationFrame 루프는 기기 속도에 따라 프레임 수가 훑들려(33↔35) 점수가 달라졌다.
@@ -563,6 +579,22 @@
   var SAMPLE_FPS = 10;            // 고정 샘플링 간격(초당 10프레임)
   var MAX_SAMPLE_FRAMES = 100;    // 최대 100프레임(= 10초 × 10fps)
   var MAX_ANALYZE_SEC = 10;
+  /* 2026-12-28: 한 페이지에서 영상을 연달아 분석할 때 두 번째 영상의 프레임이 흔들리지 않게
+   *  ① 새 파일을 넣기 전에 이전 src를 끊고 video.load()로 재생기를 비운다.
+   *  ② seeked 뒤 requestVideoFrameCallback(그 프레임이 실제로 그려질 때까지)을 기다렸다가 detectForVideo를 부른다.
+   *  (영상 집수·검출 공식은 그대로 두고 프레임 샘플링 타이밍만 잡는다.) */
+  function waitVideoFrame(video, timeoutMs) {
+    return new Promise(function (resolve) {
+      var done = false;
+      function fin() { if (done) return; done = true; resolve(); }
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        try { video.requestVideoFrameCallback(function () { fin(); }); } catch (e) {}
+      } else if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(function () { requestAnimationFrame(fin); });
+      }
+      setTimeout(fin, timeoutMs || 120);
+    });
+  }
   function seekTo(video, t) {
     return new Promise(function (resolve) {
       var done = false;
@@ -570,106 +602,265 @@
       video.addEventListener('seeked', fin);
       video.currentTime = t;
       setTimeout(fin, 5000); // 안전장치: seeked가 오지 않아도 멈추지 않게
+    }).then(function () { return waitVideoFrame(video, 120); });
+  }
+  /* ================= 2026-12-28(소장 지시) 네 방향 칸 + 통합 칸 — ① 영상 분석 =================
+   *  · 왼쪽 옆모습 · 오른쪽 옆모습 · 뒷모습 · 앞모습(정면) 네 칸 + 통합 칸 하나. 칸마다 방향이 고정이라 방향을 다시 고르지 않는다.
+   *  · 「영상 분석 시작」 → 담긴 영상들을 차례로 자동 분석(왼쪽 옆모습 → 오른쪽 옆모습 → 뒷모습 → 앞모습 → 통합).
+   *  · MediaPipe 타임스탬프: VIDEO 모드는 같은 landmarker에 들어오는 timestamp가 계속 커져야 한다.
+   *    영상마다 0초부터 다시 넣으면 두 번째 영상에서 "timestamp must be monotonically increasing" 오류로 실패하므로,
+   *    DETECT_CLOCK.alloc(영상 길이)으로 영상마다 이어지는 시작값을 받아 그 위에 t×1000을 더한다. */
+  var DETECT_CLOCK = {
+    next: 0,
+    alloc: function (spanMs) { var base = this.next; this.next = base + Math.max(0, Math.round(spanMs || 0)) + 1000; return base; },
+    reset: function () { this.next = 0; }
+  };
+  function slotEntry(k) { return state.slots && state.slots[k]; }
+  function slotStatusText(k) {
+    var st = slotEntry(k);
+    if (!st || !st.file) return '미담김';
+    if (st.status === 'analyzing') return '분석 중…';
+    if (st.status === 'done') return '완료' + (st.scoreText ? ' · ' + st.scoreText : '');
+    if (st.status === 'error') return '실패' + (st.msg ? ' — ' + st.msg : '');
+    return '담긴 영상 ' + (st.durationSec ? fmtScore(st.durationSec) + '초' : '(길이 확인 중)');
+  }
+  function setSlotStatus(k, status, msg, scoreText) {
+    var st = slotEntry(k);
+    if (st) { st.status = status; st.msg = msg || ''; if (scoreText !== undefined) st.scoreText = scoreText; }
+    updateSlotUI(k);
+  }
+  function updateSlotUI(k) {
+    var el = document.querySelector('.slot[data-slot="' + k + '"]'); if (!el) return;
+    var st = slotEntry(k);
+    var nameEl = el.querySelector('.slot-name'), statEl = el.querySelector('.slot-status');
+    if (nameEl) nameEl.textContent = (st && st.file) ? (st.name + (st.durationSec ? ' · ' + fmtScore(st.durationSec) + '초' : '')) : '고른 영상 없음';
+    if (statEl) { statEl.textContent = slotStatusText(k); statEl.dataset.state = (st && st.file) ? (st.status || 'ready') : 'empty'; }
+    el.classList.toggle('has', !!(st && st.file));
+    el.classList.toggle('analyzing', !!(st && st.file && st.status === 'analyzing'));
+    el.classList.toggle('done', !!(st && st.file && st.status === 'done'));
+    el.classList.toggle('failed', !!(st && st.file && st.status === 'error'));
+  }
+  function updateAllSlotUI() { SLOT_KEYS.forEach(updateSlotUI); }
+  function probeVideoDuration(file, cb) {
+    var v, u;
+    try {
+      v = document.createElement('video'); v.preload = 'metadata'; u = URL.createObjectURL(file);
+      var done = false;
+      function fin(sec) { if (done) return; done = true; try { URL.revokeObjectURL(u); } catch (e) {} cb(sec); }
+      v.onloadedmetadata = function () { fin(isFinite(v.duration) ? Math.round(v.duration * 10) / 10 : null); };
+      v.onerror = function () { fin(null); };
+      v.src = u;
+      setTimeout(function () { fin(null); }, 4000);
+    } catch (e) { cb(null); }
+  }
+  function setSlotFile(k, file) {
+    if (!file) { state.slots[k] = null; updateSlotUI(k); return; }
+    state.slots[k] = { file: file, name: file.name || '영상', durationSec: null, status: 'ready', msg: '', scoreText: '' };
+    updateSlotUI(k);
+    probeVideoDuration(file, function (sec) {
+      var cur = state.slots[k];
+      if (cur && cur.file === file) { cur.durationSec = sec; updateSlotUI(k); }
     });
   }
-  $('#btn-analyze-video').addEventListener('click', async function () {
-    var file = $('#video-file').files[0];
-    var prog = $('#video-progress'), bar = $('#video-bar'), msg = $('#video-msg');
-    if (!file) { toast('영상 파일을 먼저 골라 주세요'); return; }
-    prog.hidden = false; bar.style.width = '2%'; msg.textContent = '준비 중…';
-    var video = $('#video-preview'); video.hidden = false;
-    $('#pose-canvas').hidden = true;
-    try {
-      try { video.pause(); } catch (e0) {}
-      video.src = URL.createObjectURL(file);
-      await new Promise(function (res, rej) { video.onloadedmetadata = res; video.onerror = function () { rej(new Error('영상 디코딩 실패')); }; });
-      if (video.duration > 15) msg.textContent = '15초가 넘어 앞 10초만 사용합니다.';
-      var maxDur = Math.min(video.duration || MAX_ANALYZE_SEC, MAX_ANALYZE_SEC);
-      var landmarker = await getLandmarker(function (m) { msg.textContent = m; });
-      msg.textContent = '자세 점 추정 중…';
-      // 고정 타임스탐프 목록(재생 속도와 무관 — 같은 영상이면 항상 같은 프레임·같은 순서)
-      var times = [];
-      for (var k = 0; times.length < MAX_SAMPLE_FRAMES; k++) {
-        var tt = k / SAMPLE_FPS;
-        if (tt >= maxDur - 1e-6) break;
-        times.push(Math.round(tt * 1000) / 1000);
+  $$('.slot-file').forEach(function (inp) {
+    inp.addEventListener('change', function () {
+      var k = inp.dataset.slot; var f = inp.files && inp.files[0];
+      setSlotFile(k, f || null);
+      // 합성 샘플·호환용 숨은 select를 마지막으로 고른 칸에 맞춘다
+      var sel = $('#view-select');
+      if (sel && f) {
+        sel.value = (k === 'side-left') ? 'side' : k;
+        sel.dispatchEvent(new Event('change'));
       }
-      var frames = [];
+    });
+  });
+  if ($('#btn-clear-slots')) $('#btn-clear-slots').addEventListener('click', function () {
+    SLOT_KEYS.forEach(function (k) { state.slots[k] = null; var inp = document.querySelector('.slot-file[data-slot="' + k + '"]'); if (inp) inp.value = ''; updateSlotUI(k); });
+    var msg = $('#video-msg'); if (msg) msg.textContent = '';
+    var prog = $('#video-progress'); if (prog) prog.hidden = true;
+  });
+
+  function newSlotError(k, errTxt) { return { ok: false, slot: k, error: errTxt }; }
+
+  /** 영상 파일 1개 → 랜드마크 프레임(결정적 샘플링 10fps·최대 100프레임). 타임스탬프는 DETECT_CLOCK으로 이어 준다. */
+  async function extractFramesFromVideo(file, video, opts) {
+    opts = opts || {};
+    try { video.pause(); } catch (e0) {}
+    if (video._blobUrl) { try { URL.revokeObjectURL(video._blobUrl); } catch (e1) {} }
+    try { video.removeAttribute('src'); video.load(); } catch (e2) {}
+    var url = URL.createObjectURL(file); video._blobUrl = url;
+    await new Promise(function (res, rej) {
+      var settled = false;
+      video.onloadedmetadata = function () { if (settled) return; settled = true; res(); };
+      video.onerror = function () { if (settled) return; settled = true; rej(new Error('영상 디코딩 실패')); };
+      video.src = url;
+    });
+    await waitVideoFrame(video, 150);
+    var maxDur = Math.min(video.duration || MAX_ANALYZE_SEC, MAX_ANALYZE_SEC);
+    if (video.duration > 15 && opts.onMsg) opts.onMsg('15초가 넘어 앞 10초만 사용합니다.');
+    var landmarker = await getLandmarker(opts.onMsg);
+    var times = [];
+    for (var k = 0; times.length < MAX_SAMPLE_FRAMES; k++) {
+      var tt = k / SAMPLE_FPS;
+      if (tt >= maxDur - 1e-6) break;
+      times.push(Math.round(tt * 1000) / 1000);
+    }
+    var tsBase = DETECT_CLOCK.alloc(Math.round(maxDur * 1000));
+    var frames = [];
+    try {
       for (var i = 0; i < times.length; i++) {
         await seekTo(video, times[i]);
         try {
-          var out = landmarker.detectForVideo(video, Math.round(times[i] * 1000));
+          var out = landmarker.detectForVideo(video, tsBase + Math.round(times[i] * 1000));
           if (out && out.landmarks && out.landmarks[0]) {
             frames.push({ t: times[i], landmarks: out.landmarks[0].map(function (p) { return { x: p.x, y: p.y, z: p.z, visibility: p.visibility }; }) });
           }
         } catch (e) { /* 프레임 스킵 */ }
-        bar.style.width = Math.min(99, Math.round((i + 1) / times.length * 98)) + '%';
-        msg.textContent = '자세 점 추정 중… ' + (i + 1) + '/' + times.length + '프레임 (' + times[i].toFixed(1) + '초 / ' + maxDur.toFixed(1) + '초)';
+        if (opts.onProgress) opts.onProgress((i + 1) / times.length, i + 1, times.length, times[i], maxDur);
         if (i % 3 === 0) await new Promise(function (r) { setTimeout(r, 0); });
       }
-      bar.style.width = '100%';
-      if (frames.length < 10) throw new Error('자세를 충분히 인식하지 못했습니다(프레임 ' + frames.length + '). 전신이 화면에 꽉 차게, 옆모습으로 다시 찍어 주세요.');
-      var spanT = frames[frames.length - 1].t - frames[0].t;
-      var fps = spanT > 0 ? (frames.length - 1) / spanT : SAMPLE_FPS; // 실제 샘플 타임스탐프 기준 fps(고정 5 클램프 없음)
-      var view = currentViewSel();
-      var mirrorR = resolveMirror(frames, 'video', view);
-      var vOpts = { fps: fps, cameraSide: currentCameraSide(), mirror: mirrorR.value, mirrorSource: mirrorR.source, mirrorBasis: mirrorR.basis, handConfirm: state.handConfirm, handBy: handByLabel() };
-      var an = view === 'combined' ? FEAT.analyzeCombined(frames, vOpts) : FEAT.analyzeFrames(frames, Object.assign({ view: view }, vOpts));
-      if (!an.ok) throw new Error(an.error || '걸음 검출 실패');
-      an.sampling = { targetFps: SAMPLE_FPS, requested: times.length, captured: frames.length, durationSec: Math.round(maxDur * 1000) / 1000, fps: Math.round(fps * 100) / 100 };
-      state.lastRun = { mode: 'video', view: view, frames: frames, fps: fps, cameraSide: currentCameraSide(), mirror: mirrorR };
-      finishAnalysis(an, 'video');
-      msg.textContent = view === 'combined'
-        ? ('완료 — 통합 ' + an.segments.length + '구간 (' + an.segmentSummary.text + ') · ' + frames.length + '프레임 · ' + SAMPLE_FPS + 'fps 고정 샘플링')
-        : ('완료 — ' + frames.length + '프레임 · 걸음 ' + an.events.steps + '회 · 관절 가시율 ' + Math.round(an.visibility * 100) + '% · ' + SAMPLE_FPS + 'fps 고정 샘플링');
-    } catch (err) {
-      console.error(err);
-      prog.hidden = true;
-      $('#model-status').innerHTML = '<div class="video-fail" id="video-fail"><b>영상 분석을 실행할 수 없습니다:</b> ' + esc(err.message || err) + '<div class="row"><button type="button" class="btn primary small" id="btn-manual-only">영상 없이 직접 표시하기</button><span class="tiny">(영상 분석은 로컬 서버나 HTTPS에서 실행됩니다)</span></div></div>';
-      bindManualFix($('#result-root'));
+    } finally {
+      try { if (landmarker && landmarker.close) landmarker.close(); } catch (e3) {}
+    }
+    if (frames.length < 10) throw new Error('자세를 충분히 인식하지 못했습니다(프레임 ' + frames.length + '). 전신이 화면에 꽉 차게 다시 찍어 주세요.');
+    var spanT = frames[frames.length - 1].t - frames[0].t;
+    var fps = spanT > 0 ? (frames.length - 1) / spanT : SAMPLE_FPS;
+    return { frames: frames, fps: fps, maxDur: maxDur, times: times };
+  }
+
+  /** 슬롯 하나(방향 고정) 분석 — 실행 함수 기본값은 실제 MediaPipe. 시험에서는 opts.exec 로 바꿔 끼울 수 있다. */
+  async function analyzeSlotFile(k, opts) {
+    opts = opts || {};
+    var st = slotEntry(k);
+    if (!st || !st.file) throw new Error('담긴 영상이 없습니다');
+    var view = slotView(k), camSide = slotCameraSide(k);
+    var video = $('#video-preview');
+    var ex = await extractFramesFromVideo(st.file, video, { onMsg: opts.onMsg, onProgress: opts.onProgress });
+    var frames = ex.frames, fps = ex.fps;
+    var mirrorR = resolveMirror(frames, 'video', view);
+    var vOpts = { fps: fps, cameraSide: camSide, mirror: mirrorR.value, mirrorSource: mirrorR.source, mirrorBasis: mirrorR.basis, handConfirm: state.handConfirm, handBy: handByLabel() };
+    var an = view === 'combined' ? FEAT.analyzeCombined(frames, vOpts) : FEAT.analyzeFrames(frames, Object.assign({ view: view }, vOpts));
+    if (!an.ok) throw new Error(an.error || '걸음 검출 실패');
+    an.sampling = { targetFps: SAMPLE_FPS, requested: ex.times.length, captured: frames.length, durationSec: Math.round(ex.maxDur * 1000) / 1000, fps: Math.round(fps * 100) / 100 };
+    return { an: an, frames: frames, fps: fps, mirrorR: mirrorR, cameraSide: camSide, view: view, slotKey: k, maxDur: ex.maxDur };
+  }
+
+  /** 담긴 영상들(네 방향 + 통합)을 차례로 자동 분석 — 진행 상황에 지금 분석 중인 방향을 표시 */
+  async function analyzeSlots(opts) {
+    opts = opts || {};
+    var exec = opts.exec || analyzeSlotFile;
+    var keys = SLOT_KEYS.filter(function (k) { return state.slots[k] && state.slots[k].file; });
+    var prog = $('#video-progress'), bar = $('#video-bar'), msg = $('#video-msg');
+    if (!keys.length) { toast('영상 파일을 먼저 담아 주세요'); return { ok: false, error: 'no_files', done: [], failed: [] }; }
+    if (prog) { prog.hidden = false; bar.style.width = '2%'; msg.textContent = '준비 중…'; }
+    var video = $('#video-preview'); if (video) video.hidden = false;
+    var pc = $('#pose-canvas'); if (pc) pc.hidden = true;
+    var failBox = $('#model-status .video-fail'); if (failBox) failBox.remove();
+    var done = [], failed = [];
+    for (var idx = 0; idx < keys.length; idx++) {
+      var k = keys[idx];
+      var head = viewLabel(k) + ' 분석 중 (' + (idx + 1) + '/' + keys.length + ')';
+      setSlotStatus(k, 'analyzing');
+      if (msg) msg.textContent = head + '…';
+      try {
+        var r = await exec(k, {
+          onMsg: function (m) { if (msg) msg.textContent = head + ' — ' + m; },
+          onProgress: function (frac, i, n, t, maxDur) {
+            if (bar) bar.style.width = Math.min(99, Math.round(frac * 98)) + '%';
+            if (msg) msg.textContent = head + ' — 자세 점 추정 ' + i + '/' + n + '프레임 (' + t.toFixed(1) + '초 / ' + maxDur.toFixed(1) + '초)';
+          }
+        });
+        state.lastRun = { mode: 'video', view: r.view, frames: r.frames, fps: r.fps, cameraSide: r.cameraSide, mirror: r.mirrorR, slotKey: k };
+        var res = finishAnalysis(r.an, 'video', { viewKey: k, silent: true, cameraSide: r.cameraSide });
+        var sc = res && res.score && res.score.total;
+        var scoreTxt = sc ? (sc.status === '보류' ? '보류 (' + sc.judgeable + '/20)' : fmtScore(sc.converted) + '점') : '';
+        setSlotStatus(k, 'done', '', scoreTxt);
+        done.push(k);
+      } catch (err) {
+        console.error(err);
+        setSlotStatus(k, 'error', (err && err.message) || String(err));
+        failed.push({ slot: k, error: (err && err.message) || String(err) });
+      }
+    }
+    if (bar) bar.style.width = '100%';
+    if (msg) msg.textContent = '분석 끝 — 완료 ' + done.length + '개' + (failed.length ? ' · 실패 ' + failed.length + '개 (' + failed.map(function (f) { return viewLabel(f.slot); }).join(', ') + ')' : '');
+    if (done.length) {
+      renderIntegrated();
+      showResultView(done[done.length - 1]);
+      switchTab('result');
+    } else {
       toast('영상 분석 실패 — 영상 없이 직접 표시할 수 있어요');
     }
-  });
+    return { ok: done.length > 0, done: done, failed: failed };
+  }
+  $('#btn-analyze-video').addEventListener('click', function () { analyzeSlots(); });
 
   $('#photo-file').addEventListener('change', function () {
     var f = this.files[0];
     $('#photo-note').textContent = f ? '사진이 선택되었습니다: ' + f.name + ' — 사진은 정적 자세 참고용이며 보행점수 100은 영상으로 계산합니다.' : '';
   });
 
-  function finishAnalysis(an, mode) {
+  function finishAnalysis(an, mode, meta) {
+    meta = meta || {};
     state.view = an.view; state.mode = mode; state.analysis = an;
     state.items = Object.assign({}, an.items);
-    runBoundary(state.items, an.view, mode, an);
+    return runBoundary(state.items, an.view, mode, an, meta);
   }
 
   /* ================= 공통: 점수·판정 → 결과 렌더 ================= */
-  function runBoundary(items, view, mode, analysis) {
+  function runBoundary(items, view, mode, analysis, meta) {
+    meta = meta || {};
     state.items = items; state.view = view; state.mode = mode; state.analysis = analysis || null;
     var res = ENG.judge(items, AGT.types, SC);
     res.analysis = analysis || null; res.mode = mode; res.view = view;
-    res.cameraSide = (analysis && analysis.cameraSide) || null;
+    res.cameraSide = (analysis && analysis.cameraSide) || meta.cameraSide || null;
+    if (view === 'side' && !res.cameraSide) res.cameraSide = (state.camSideChoice === 'right') ? 'right' : (state.camSideChoice === 'left' ? 'left' : null);
+    res.viewKey = meta.viewKey || (res.mode === 'integrated' ? 'integrated' : resultKeyFor(view, res.cameraSide));
     res.cameraSideLabel = cameraSideInfo(res).label;
     state.result = res;
-    storeResultForView(view);
+    storeResultForView(res.viewKey);
     renderResultTabs();
-    renderResult();
-    switchTab('result');
+    renderIntegrated();
+    if (!meta.silent) { renderResult(); switchTab('result'); }
+    return res;
   }
 
-  /* ================= 방향별 결과 보관(덮어쓰기 금지) · localStorage 보존 ================= */
-  function loadResultsByView() { try { var o = JSON.parse(localStorage.getItem(RVKEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  /* ================= 방향별 결과 보관(덮어쓰기 금지) · localStorage 보존 =================
+   *  키 다섯: side-left · side-right · rear · front · combined. 옛 'side' 키는 읽을 때 옮긴다(호환). */
   function saveResultsByView(map) { try { localStorage.setItem(RVKEY, JSON.stringify(map)); return true; } catch (e) { return false; } }
+  function migrateResultsMap(map) {
+    var changed = false;
+    if (map && map.side) {
+      var legacy = map.side;
+      var cs = (legacy.result && legacy.result.cameraSide) || legacy.cameraSide || null;
+      var nk = cs === 'right' ? 'side-right' : 'side-left';
+      if (!map[nk]) { map[nk] = Object.assign({}, legacy, { viewKey: nk }); }
+      delete map.side; changed = true;
+    }
+    if (map) Object.keys(map).forEach(function (k) {
+      if (VIEW_KEYS.indexOf(k) >= 0 && map[k] && !map[k].viewKey) { map[k].viewKey = k; changed = true; }
+    });
+    return { map: map || {}, changed: changed };
+  }
+  function loadResultsByView() {
+    var raw;
+    try { raw = JSON.parse(localStorage.getItem(RVKEY) || '{}'); } catch (e) { raw = {}; }
+    var m = migrateResultsMap((raw && typeof raw === 'object') ? raw : {});
+    if (m.changed) saveResultsByView(m.map);
+    return m.map;
+  }
   function cloneResultForStore(res) {
     // ranked·candidates는 화면에 쓰지 않으므로 저장에서 뺀다(용량 절약). 나머지는 그대로 보존해 다시 그린다.
     try { return JSON.parse(JSON.stringify(res, function (k, v) { if (k === 'ranked' || k === 'candidates') return undefined; return v; })); } catch (e) { return null; }
   }
   function storeResultForView(viewKey) {
     if (!state.result) return null;
-    var key = viewKey || state.view || 'side';
+    var key = normalizeResultKey(viewKey || state.result.viewKey || resultKeyFor(state.view, state.result && state.result.cameraSide));
+    if (VIEW_KEYS.indexOf(key) < 0) key = resultKeyFor(state.view, state.result && state.result.cameraSide);
     var clean = cloneResultForStore(state.result);
     if (!clean) return null;
     var map = state.resultsByView || (state.resultsByView = loadResultsByView());
-    map[key] = { view: key, mode: state.mode, items: Object.assign({}, state.items), result: clean, savedAt: new Date().toISOString() };
+    map[key] = { view: clean.view || state.view, viewKey: key, cameraSide: clean.cameraSide || null, mode: state.mode, items: Object.assign({}, state.items), result: clean, savedAt: new Date().toISOString() };
     state.resultsByView = map;
     var ok = saveResultsByView(map);
     state.activeResultView = key;
@@ -681,43 +872,151 @@
       var snap = state.resultsByView && state.resultsByView[k];
       var on = state.activeResultView === k;
       var st = snap ? (snap.result && snap.result.score ? (snap.result.score.total.status === '보류' ? '보류' : fmtScore(snap.result.score.total.converted) + '점') : '결과 있음') : '아직 없음';
-      return '<button type="button" class="rtab' + (on ? ' on' : '') + (snap ? ' has' : ' none') + '" data-rview="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + esc(VIEW_LABEL[k]) + '</b><small>' + esc(st) + '</small></button>';
+      return '<button type="button" class="rtab' + (on ? ' on' : '') + (snap ? ' has' : ' none') + '" data-rview="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(VIEW_LABEL[k] + (VIEW_DESC[k] ? ' — ' + VIEW_DESC[k] : '')) + '"><b>' + esc(VIEW_LABEL[k]) + '</b><small>' + esc(st) + '</small></button>';
     }).join('');
   }
   function renderResultTabs() {
     var root = $('#result-view-tabs'); if (!root) return;
     root.innerHTML = resultViewTabHtml();
-    $$('.rtab', root).forEach(function (b) { b.addEventListener('click', function () { showResultView(b.dataset.rview); }); });
+    $$('.rtab', root).forEach(function (b) { b.addEventListener('click', function () { showResultView(b.dataset.rview); scrollToResultTop(); }); });
+  }
+  function scrollToResultTop() {
+    var root = $('#result-root'); if (root && root.scrollIntoView) root.scrollIntoView({ block: 'start' });
   }
   function showResultView(k) {
+    var raw = k;
+    k = normalizeResultKey(k);
+    if (raw === 'side' && state.resultsByView && !state.resultsByView['side-left'] && state.resultsByView['side-right']) k = 'side-right';
     if (VIEW_KEYS.indexOf(k) < 0) return;
     state.activeResultView = k;
     var snap = state.resultsByView && state.resultsByView[k];
     try { localStorage.setItem(RACTIVE, k); } catch (e) {}
     if (snap && snap.result) {
       state.result = snap.result; state.analysis = snap.result.analysis || null;
-      state.items = Object.assign({}, snap.items); state.view = snap.view || k; state.mode = snap.mode || snap.result.mode;
+      state.items = Object.assign({}, snap.items); state.view = snap.result.view || snap.view || k; state.mode = snap.mode || snap.result.mode;
       renderResultTabs(); renderResult();
     } else {
       renderResultTabs();
       $('#result-root').innerHTML = '<div class="card empty-view" id="empty-view-card"><h2>' + esc(VIEW_LABEL[k]) + ' 결과 — 아직 없음</h2>' +
-        '<p class="tiny">① 영상 분석에서 촬영 방향을 「' + esc(VIEW_LABEL[k]) + '」로 골라 분석하면 이 탭에 따로 남습니다. 한 방향을 다시 분석해도 다른 방향의 결과는 그대로 남아 있습니다.</p></div>';
+        '<p class="tiny">① 영상 분석에서 「' + esc(VIEW_LABEL[k]) + '」 칸에 영상을 담아 분석하면 이 칸에 따로 남습니다. 다른 방향을 다시 분석해도 이 칸의 결과는 그대로 남아 있습니다.</p></div>';
     }
   }
   function initResultViews() {
     state.resultsByView = loadResultsByView();
     var active = null; try { active = localStorage.getItem(RACTIVE); } catch (e) {}
+    active = active ? normalizeResultKey(active) : null;
     if (!active || !state.resultsByView[active]) {
       for (var i = VIEW_KEYS.length - 1; i >= 0; i--) { if (state.resultsByView[VIEW_KEYS[i]]) { active = VIEW_KEYS[i]; break; } }
     }
     state.activeResultView = active || null;
     renderResultTabs();
+    renderIntegrated();
     if (active && state.resultsByView[active]) {
       var snap = state.resultsByView[active];
       state.result = snap.result; state.analysis = (snap.result && snap.result.analysis) || null;
-      state.items = Object.assign({}, snap.items); state.view = snap.view || active; state.mode = snap.mode || snap.result.mode;
+      state.items = Object.assign({}, snap.items); state.view = snap.result.view || snap.view || active; state.mode = snap.mode || snap.result.mode;
       renderResult();
     }
+  }
+
+  /* ================= 2026-12-28(소장 지시) 통합 결론 A(네 방향) · A↔B 짜맞춤 카드 =================
+   *  A = 왼쪽 옆모습 · 오른쪽 옆모습 · 뒷모습 · 앞모습 결과를 항목별로 합친 하나의 결론(5영역 점수 100 · AGT · GP).
+   *  B = 통합 영상 결과. A·B는 합산하지 않고 나란히 견준다. */
+  function integratedData() {
+    var snaps = state.resultsByView || {};
+    var dirs = {};
+    INT_KEYS.forEach(function (k) { if (snaps[k] && snaps[k].items) dirs[k] = snaps[k]; });
+    if (!Object.keys(dirs).length) return null;
+    var A = ENG.integrateDirections(dirs);
+    var resA = ENG.judge(A.items, AGT.types, SC);
+    resA.analysis = null; resA.mode = 'integrated'; resA.view = 'all'; resA.items = A.items; resA.viewKey = 'integrated'; resA.cameraSide = null;
+    var bSnap = (snaps.combined && snaps.combined.items && snaps.combined.result) ? snaps.combined : null;
+    var cmp = bSnap ? ENG.compareAB(dirs, bSnap, SC) : null;
+    return { A: A, resA: resA, bSnap: bSnap, cmp: cmp };
+  }
+  function integSourceTableHtml(A) {
+    var rows = ENG.itemList(SC).map(function (it) {
+      var code = it.code, v = A.items[code] || 0, src = A.sources[code];
+      var chips;
+      if (!src) chips = '<span class="chip draft">판단 불가 — 합친 방향 중 이 항목을 판단한 방향 없음</span>';
+      else {
+        chips = src.used.map(function (p) { return '<span class="chip src-badge">' + esc(p.label) + ' ' + p.value + '점</span>'; }).join('');
+        if (src.used.length > 1) chips += ' <span class="tiny">→ 평균 ' + src.value + '점</span>';
+        if (src.rule === 'approx') chips += ' <span class="chip warn">옆 대략(확신 낮음)</span>';
+        var excluded = src.parts.filter(function (p) { return src.used.indexOf(p) < 0; });
+        if (excluded.length) chips += '<div class="tiny">제외: ' + esc(excluded.map(function (p) { return p.label + ' ' + p.value + '점'; }).join(' · ')) + ' (뒤·앞 주 채점 우선)</div>';
+      }
+      return '<tr' + (v ? '' : ' style="color:#8a8f98"') + '><td><b>' + esc(areaCodeLabel(code) + ' · ' + feelItemName(code)) + '</b> <span class="tiny">' + esc(it.name) + '</span></td><td class="num"><b>' + (v || '—') + '</b></td><td>' + chips + '</td></tr>';
+    }).join('');
+    return '<details class="integ-src"><summary>20항목 항목별 출처 배지 보기 — 어느 방향에서 온 값인지</summary>' +
+      '<table class="tbl integ-tbl"><thead><tr><th>항목</th><th class="num">A 점수</th><th>출처(방향 배지)</th></tr></thead><tbody>' + rows + '</tbody></table></details>';
+  }
+  function integratedHtml(d) {
+    var A = d.A, resA = d.resA, sc = resA.score;
+    var rank = ENG.scenarioRank(resA);
+    var sv = ENG.scenarioVector(resA, {}, WALK, GS.questions || [], NORMAL, GP.patterns || []);
+    var held = sc.total.status === '보류';
+    var badge = rank.state === 'decided' ? '<span class="chip ok">판정</span>'
+      : (rank.state === 'likely' ? '<span class="chip warn">1순위 유력 후보</span>' : '<span class="chip draft">보류</span>');
+    var tA = resA.representative ? resA.representative.type : (resA.top[0] ? resA.top[0].type : null);
+    var gp = tA ? gpAutoItems(tA, null, A.items) : [];
+    var confCls = { '높음': 'ok', '중간': 'warn', '낮음': 'draft', '판단 보류': 'draft' };
+    var gpHtml = gp.length ? '<div class="gp-auto-list" id="integ-gp-list">' + gp.map(function (a) {
+      return '<div class="gp-auto-item" data-gp-item="' + esc(a.g.id) + '"><div><b>' + esc(a.no + '번 · ' + a.name) + '</b> <span class="chip ' + (confCls[a.conf] || 'draft') + '">확신 ' + esc(a.conf) + '</span> <span class="chip draft">좌우 ' + esc(a.side) + '</span></div><div class="tiny">영상에서 본 것 <details class="why-info"><summary aria-label="판정 근거">ⓘ</summary><div class="tiny">' + esc(a.basis) + '</div></details></div></div>';
+    }).join('') + '</div>' : '<p class="tiny">통합 결론에 연결된 걷기 패턴이 없습니다.</p>';
+    var dirChips = A.dirs.map(function (k) { return '<span class="chip dir-chip dir-' + esc(k) + '">' + esc(viewLabel(k)) + '</span>'; }).join('');
+    return '<div class="card integrated" id="integrated-a-card">' +
+      '<div class="concl-kicker">🔗 통합 결론 A — 네 방향 결과를 항목별로 합친 결론 (A ≠ B 합산 · 따로 병기)</div>' +
+      '<div class="tiny">합친 방향(' + A.dirCount + '개): ' + dirChips + (A.dirCount === 1 ? ' <span class="tiny">— 방향이 1개뿐이라 통합 결론 A는 이 방향 결과와 같습니다.</span>' : '') + '</div>' +
+      '<div class="integ-score"><div class="score-big' + (held ? ' hold' : '') + '">' + (held ? '보류' : fmtScore(sc.total.converted) + '점') + '</div>' +
+      '<div class="score-sub">원점수 ' + sc.total.raw + '점 / 판단가능 최대 ' + sc.total.max + '점 (' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단, ' + sc.total.missing + '항목 판단 불가) · 판정 신뢰도 <b>' + sc.total.reliability + '</b></div></div>' +
+      (held ? '<p class="tiny hold-line">종합 보류 — 합친 뒤 판단 가능한 항목이 12개에 못 미칩니다(현재 ' + sc.total.judgeable + '/20). 방향을 더 담아 분석해 주세요.</p>' : '') +
+      '<h3>5영역 집수 (5영역 × 20점)</h3>' + domainBars(sc) +
+      '<h3>최종 시나리오 100선 — 알고걷 타입(AGT)</h3>' +
+      '<div class="integ-agt">' + badge + ' <b>알고걷 타입 ' + esc(rank.no) + '번 · 「' + esc(rank.name) + '」</b> <span class="tiny">' + esc(rank.simLabel) + ' · ' + (resA.matchedCount !== undefined ? '' : '') + '판단 항목 ' + sc.total.judgeable + '/20' + (sv && sv.pairing ? ' · 3축 짝짓기 점수 ' + sv.pairing.score : '') + '</span>' +
+      (tA && tA.plain ? '<div class="concl-plain">' + esc(tA.plain) + '</div>' : '') +
+      (rank.state !== 'decided' ? '<div class="tiny">' + esc((resA.reasons || []).join(' ')) + '</div>' : '') + '</div>' +
+      '<h3>잘못된 걷기 패턴(GP) — 통합 결론 A</h3>' + gpHtml +
+      integSourceTableHtml(A) +
+      '<p class="tiny integ-rule" id="integ-rule">' + esc(A.rule) + '</p>' +
+      '</div>';
+  }
+  function abCompareHtml(d) {
+    if (!d) return '';
+    if (!d.bSnap) {
+      return '<div class="card ab-card" id="ab-compare-card"><div class="concl-kicker">⚖ A ↔ B 짜맞춤 — 통합 결론 A ↔ 통합 영상 B</div>' +
+        '<p class="tiny" id="ab-empty">아직 통합 영상(B) 결과가 없습니다. ① 영상 분석의 「통합」 칸에 왔다 갔다 한 번에 담은 영상을 넣어 분석하면, 통합 결론 A와 통합 영상 B를 항목별로 나란히 견줘 보여 드립니다. (A와 B는 합산하지 않고 따로 병기합니다)</p></div>';
+    }
+    var cmp = d.cmp;
+    if (!cmp) return '';
+    var bTot = d.bSnap.result.score.total;
+    var aTot = d.resA.score.total;
+    var badgeOf = { same: '<span class="chip ok">일치</span>', diff: '<span class="chip warn">다름</span>', 'a-only': '<span class="chip draft">A만 판단</span>', 'b-only': '<span class="chip draft">B만 판단</span>' };
+    var rowsHtml = cmp.rows.map(function (r) {
+      var aSrc = r.aSource;
+      var aTxt = r.a ? ('<b>' + r.a + '점</b>' + (aSrc ? ' <span class="chip src-badge">' + esc(aSrc.label) + '</span>' : '')) : '—';
+      var bTxt = r.b ? ('<b>' + r.b + '점</b>' + (r.bDetail && r.bDetail.contributors.length ? ' <span class="chip src-badge">' + esc(r.bDetail.contributors.map(function (c) { return c.label; }).join('·')) + '</span>' : '')) : '—';
+      return '<div class="ab-row ab-' + r.status + (r.status === 'diff' && r.magnitude >= 3 ? ' ab-big' : '') + '" data-code="' + esc(r.code) + '" data-status="' + r.status + '">' +
+        '<div class="ab-head"><b>' + esc(areaCodeLabel(r.code) + ' · ' + feelItemName(r.code)) + '</b> ' + badgeOf[r.status] + (r.status === 'diff' && r.magnitude >= 3 ? ' <span class="chip bad">크게 다름(' + r.magnitude + '점)</span>' : '') + '</div>' +
+        '<div class="ab-vals"><span class="ab-v ab-a"><small>통합 결론 A</small> ' + aTxt + '</span><span class="ab-v ab-b"><small>통합 영상 B</small> ' + bTxt + '</span></div>' +
+        '<div class="tiny ab-note">' + esc(r.note) + '</div></div>';
+    }).join('');
+    return '<div class="card ab-card" id="ab-compare-card">' +
+      '<div class="concl-kicker">⚖ A ↔ B 짜맞춤 — 통합 결론 A(네 방향) ↔ 통합 영상 B — 합산하지 않고 나란히</div>' +
+      (cmp.warn ? '<p class="ab-warn" id="ab-warn">⚠ ' + esc(cmp.warnText) + '</p>' : '<p class="tiny ab-ok" id="ab-ok">' + (cmp.bigDiff.length ? ('큰 차이(3점 이상) 항목 ' + cmp.bigDiff.length + '개 — 경고 기준(2개 이상)에는 못 미칩니다. 두 결과를 함께 봐 주세요.') : 'A와 B가 크게 어긋난 항목은 없습니다(3점 이상 차이 없음).') + '</p>') +
+      '<div class="ab-summary" id="ab-summary">' +
+      '<span class="chip ok">일치 ' + cmp.counts.same + '</span> <span class="chip warn">다름 ' + cmp.counts.diff + '</span> <span class="chip draft">A만 ' + cmp.counts.aOnly + '</span> <span class="chip draft">B만 ' + cmp.counts.bOnly + '</span>' +
+      '<div class="tiny">A 점수 ' + (aTot.status === '보류' ? '보류' : fmtScore(aTot.converted) + '점') + ' (' + aTot.judgeable + '/20) · B 점수 ' + (bTot.status === '보류' ? '보류' : fmtScore(bTot.converted) + '점') + ' (' + bTot.judgeable + '/20) — 합산하지 않고 따로 병기합니다.</div></div>' +
+      '<div id="ab-rows">' + rowsHtml + '</div>' +
+      '<p class="tiny ab-rule" id="ab-rule">' + esc(cmp.rule) + '</p>' +
+      '</div>';
+  }
+  function renderIntegrated() {
+    var root = $('#integrated-root'); if (!root) return;
+    var d = integratedData();
+    if (!d) { root.innerHTML = ''; return; }
+    root.innerHTML = integratedHtml(d) + abCompareHtml(d);
+    wrapTbl(root);
   }
 
   function evidenceHtml(res) {
@@ -1115,10 +1414,10 @@
       '<p class="tiny">이 숫자들은 영상에서 본 참고값입니다(진단 아님).</p></div>';
   }
   /* ================= 영상에서 본 걷기 패턴(GP) — 웹이 영상에서 먼저 짚고(확신도), 옆에서 봐 주는 사람이 고친다 ================= */
-  function gpAutoItems(t, an) {
+  function gpAutoItems(t, an, itemsOverride) {
     var out = [];
     var sc = (an && an.view === 'side' && an.sideCompare) ? an.sideCompare : null;
-    var itemVals = state.items || (state.result && state.result.items) || {};
+    var itemVals = itemsOverride || state.items || (state.result && state.result.items) || {};
     (t.patterns || []).forEach(function (id) {
       var g = GPBYID[id]; if (!g) return;
       var est = sc ? ENG.estimateGpSide(g, sc, an.view) : null;
@@ -1267,7 +1566,7 @@
     var camInfo = cameraSideInfo(res);
     var modeTxt = res.mode === 'video' ? '영상 분석' : res.mode === 'synthetic' ? '합성 샘플(시험)' : res.mode === 'manual' ? '수동 체크' : '시나리오';
     var head = '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start">' +
-      '<div><div class="tiny">알고 걷자 보행점수 100 · ' + esc(viewLabel(res.view)) + ' · 카메라 좌우: ' + esc(camInfo.label) + ' · ' + modeTxt + '</div>' +
+      '<div><div class="tiny">알고 걷자 보행점수 100 · ' + esc(resultDirLabel(res)) + ' · 카메라 좌우: ' + esc(camInfo.label) + ' · ' + modeTxt + '</div>' +
       '<div class="score-big">' + (sc.total.status === '보류' ? '보류' : fmtScore(sc.total.converted)) + (sc.total.status === '보류' ? '' : '점') + '</div>' +
       '<div class="score-sub">원점수 ' + sc.total.raw + '점 / 판단가능 최대 ' + sc.total.max + '점 (' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단, ' + sc.total.missing + '항목 판단 불가) — 0점 항목은 감점하지 않고 환산합니다.</div>' +
       '<div class="score-sub">판단 신뢰도: <b>' + sc.total.reliability + '</b>' + (res.analysis ? ' · 핵심 관절 가시율 ' + Math.round(res.analysis.visibility * 100) + '% · 걸음 ' + res.analysis.events.steps + '회' : '') + '</div></div>' +
@@ -1322,6 +1621,7 @@
     var siR = res.analysis && res.analysis.sideInfo;
     var rec = {
       id: 'R' + Date.now(), date: new Date().toISOString(), mode: res.mode, view: res.view,
+      viewKey: res.viewKey || resultKeyFor(res.view, res.cameraSide),
       cameraSide: camR.code === 'left' || camR.code === 'right' ? camR.code : null,
       cameraSideLabel: camR.label, cameraSideEstimated: !!camR.estimated, cameraSideSource: siR ? siR.method : null, cameraSideMismatch: !!(siR && siR.mismatch),
       items: Object.assign({}, state.items), converted: res.score.total.converted, raw: res.score.total.raw, max: res.score.total.max,
@@ -1487,9 +1787,16 @@
     toast('감각 기록을 저장했습니다 (느낌 ' + Object.keys(gs).length + '개)');
   });
 
+  function recordViewKey(r) {
+    if (!r) return 'all';
+    if (r.viewKey && VIEW_KEYS.indexOf(r.viewKey) >= 0) return r.viewKey;
+    if (r.view === 'side') return r.cameraSide === 'right' ? 'side-right' : 'side-left';
+    return r.view || 'all';
+  }
+  function recordViewLabel(r) { return viewLabel(recordViewKey(r)); }
   function recordDirChip(r) {
-    var v = (r && r.view) || 'all';
-    return '<span class="chip dir-chip dir-' + esc(v) + '" data-dir="' + esc(v) + '">' + esc(viewLabel(v)) + '</span>';
+    var k = recordViewKey(r);
+    return '<span class="chip dir-chip dir-' + esc(k) + '" data-dir="' + esc(k) + '">' + esc(viewLabel(k)) + '</span>';
   }
   /* 기록 카드의 카메라 좌우 배지 — 지정(왼쪽/오른쪽)=초록, 모르겠음·해당 없음=회색(점선) */
   function recordCamChip(r) {
@@ -1504,7 +1811,7 @@
   function renderHistory() {
     var list = loadRecords();
     var selA = $('#cmp-a'), selB = $('#cmp-b');
-    var opts = list.map(function (r) { return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt ? agtLabelId(r.agt) : '보류') + '</option>'; }).join('');
+    var opts = list.map(function (r) { return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(recordViewLabel(r)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt ? agtLabelId(r.agt) : '보류') + '</option>'; }).join('');
     selA.innerHTML = opts; selB.innerHTML = opts;
     if (list.length > 1) { selA.value = list[1].id; selB.value = list[0].id; }
     // 소감 기록 선택상자
@@ -1513,7 +1820,7 @@
       var fbMap = loadFeedback();
       var prevSel = fbsel.value;
       fbsel.innerHTML = list.length ? list.map(function (r) {
-        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + (fbMap[r.id] ? ' · 소감 있음' : '') + '</option>';
+        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(recordViewLabel(r)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + (fbMap[r.id] ? ' · 소감 있음' : '') + '</option>';
       }).join('') : '<option value="">저장된 기록이 없습니다 — ② 결과에서 기록에 저장하세요</option>';
       if (list.length && prevSel && list.some(function (r) { return r.id === prevSel; }) && list.length === state.fbListLen) fbsel.value = prevSel;
       else if (list.length) fbsel.value = list[0].id;
@@ -1526,7 +1833,7 @@
     if (gsel) {
       var gprev = gsel.value;
       gsel.innerHTML = list.length ? list.map(function (r) {
-        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt ? agtLabelId(r.agt) : '보류') + '</option>';
+        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(recordViewLabel(r)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt ? agtLabelId(r.agt) : '보류') + '</option>';
       }).join('') : '<option value="">저장된 기록이 없습니다 — ② 결과에서 기록에 저장하세요</option>';
       if (list.length && gprev && list.some(function (r) { return r.id === gprev; })) gsel.value = gprev;
       else if (list.length) gsel.value = list[0].id;
@@ -1538,11 +1845,11 @@
     var groups = [], gmap = {};
     list.forEach(function (r) { var k = recordDateKey(r); if (!gmap[k]) { gmap[k] = { date: k, rows: [] }; groups.push(gmap[k]); } gmap[k].rows.push(r); });
     root.innerHTML = groups.map(function (g) {
-      var dirs = {}; g.rows.forEach(function (r) { dirs[r.view || 'all'] = 1; });
+      var dirs = {}; g.rows.forEach(function (r) { dirs[recordViewKey(r)] = 1; });
       var dirTxt = Object.keys(dirs).map(function (v) { return viewLabel(v); }).join(' · ');
       return '<div class="record-group" data-group-date="' + esc(g.date) + '"><div class="record-group-head"><b>' + esc(g.date) + '</b> <span class="tiny">기록 ' + g.rows.length + '개 · ' + esc(dirTxt) + '</span></div>' +
         g.rows.map(function (r) {
-          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt ? agtLabelId(r.agt) : '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + ' ' + recordCamChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(viewLabel(r.view)) + ' · 판단 ' + r.judgeable + '/20' + (r.mirror === 'mirror' ? ' · 🪞 거울 반전' : (r.mirror === 'unknown' ? ' · 거울 여부 모름(좌우 반대 가능)' : '')) + (r.handConfirm === 'yes' ? ' · 주먹=오른손 확인(' + esc(r.handBy || '') + ')' : (r.handConfirm === 'no' ? ' · 주먹=왼손 → 반전(' + esc(r.handBy || '') + ')' : '')) + '</span>' + (r.segments ? '<br><span class="tiny cmb-seg-line"><b>통합 구간</b> ' + esc(r.segments.text) + ' · 확신 ' + esc(r.segments.confidence) + (r.segmentsDetail ? ' · ' + r.segmentsDetail.map(function (s) { return s.no + ' ' + esc(s.viewLabel) + (s.directionText ? ' (' + esc(s.directionText) + ')' : ''); }).join(', ') : '') + '</span>' : '') + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
+          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt ? agtLabelId(r.agt) : '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + ' ' + recordCamChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(recordViewLabel(r)) + ' · 판단 ' + r.judgeable + '/20' + (r.mirror === 'mirror' ? ' · 🪞 거울 반전' : (r.mirror === 'unknown' ? ' · 거울 여부 모름(좌우 반대 가능)' : '')) + (r.handConfirm === 'yes' ? ' · 주먹=오른손 확인(' + esc(r.handBy || '') + ')' : (r.handConfirm === 'no' ? ' · 주먹=왼손 → 반전(' + esc(r.handBy || '') + ')' : '')) + '</span>' + (r.segments ? '<br><span class="tiny cmb-seg-line"><b>통합 구간</b> ' + esc(r.segments.text) + ' · 확신 ' + esc(r.segments.confidence) + (r.segmentsDetail ? ' · ' + r.segmentsDetail.map(function (s) { return s.no + ' ' + esc(s.viewLabel) + (s.directionText ? ' (' + esc(s.directionText) + ')' : ''); }).join(', ') : '') + '</span>' : '') + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
             '<button class="btn small danger" data-del="' + r.id + '">삭제</button></div>';
         }).join('') + '</div>';
     }).join('');
@@ -1588,7 +1895,7 @@
     var worse = rows.filter(function (r) { return r.d !== null && r.d < 0; });
     var dTotal = (A.converted !== null && B.converted !== null) ? (B.converted - A.converted) : null;
     var html = '<div class="area-box"><div class="tiny">비교 A → B</div>' +
-      '<div class="tiny cmp-dirs">A ' + recordDirChip(A) + ' ' + recordCamChip(A) + ' → B ' + recordDirChip(B) + ' ' + recordCamChip(B) + (A.view !== B.view ? ' <span class="chip warn">서로 다른 촬영 방향 묶음</span>' : '') + (A.view === 'side' && B.view === 'side' && (A.cameraSide || null) !== (B.cameraSide || null) ? ' <span class="chip warn">카메라 좌우 값이 다름</span>' : '') + '</div>' +
+      '<div class="tiny cmp-dirs">A ' + recordDirChip(A) + ' ' + recordCamChip(A) + ' → B ' + recordDirChip(B) + ' ' + recordCamChip(B) + (recordViewKey(A) !== recordViewKey(B) ? ' <span class="chip warn">서로 다른 촬영 방향 묶음</span>' : '') + (A.view === 'side' && B.view === 'side' && (A.cameraSide || null) !== (B.cameraSide || null) ? ' <span class="chip warn">카메라 좌우 값이 다름</span>' : '') + '</div>' +
       (A.segments || B.segments ? '<div class="tiny cmp-segs">A 구간: ' + esc(A.segments ? A.segments.text : '—') + ' · B 구간: ' + esc(B.segments ? B.segments.text : '—') + '</div>' : '') +
       '<div class="pa">' + (A.converted === null ? '보류' : fmtScore(A.converted) + '점') + ' → ' + (B.converted === null ? '보류' : fmtScore(B.converted) + '점') +
       (dTotal === null ? '' : ' <span class="' + (dTotal > 0 ? 'delta-up' : (dTotal < 0 ? 'delta-down' : 'delta-same')) + '">(' + (dTotal > 0 ? '+' : '') + fmtScore(dTotal) + ')</span>') + '</div>' +
@@ -1776,5 +2083,7 @@
   renderHistory();
   initResultViews();
   renderDataList('gp');
-  window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, gsCatName: gsCatName, isSafetyQ: isSafetyQ, collectGp: collectGp, typeDetail: typeDetail, gpItemHtml: gpItemHtml, showResultView: showResultView, storeResultForView: storeResultForView, resultViewTabHtml: resultViewTabHtml, loadResultsByView: loadResultsByView, viewLabel: viewLabel, samplingConfig: { targetFps: SAMPLE_FPS, maxFrames: MAX_SAMPLE_FRAMES }, FEEL: FEEL, feelGsMap: feelGsMap, feelSummaryBodyHtml: feelSummaryBodyHtml };
+  window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, gsCatName: gsCatName, isSafetyQ: isSafetyQ, collectGp: collectGp, typeDetail: typeDetail, gpItemHtml: gpItemHtml, showResultView: showResultView, storeResultForView: storeResultForView, resultViewTabHtml: resultViewTabHtml, loadResultsByView: loadResultsByView, viewLabel: viewLabel, samplingConfig: { targetFps: SAMPLE_FPS, maxFrames: MAX_SAMPLE_FRAMES }, FEEL: FEEL, feelGsMap: feelGsMap, feelSummaryBodyHtml: feelSummaryBodyHtml,
+    VIEW_KEYS: VIEW_KEYS, INT_KEYS: INT_KEYS, SLOT_KEYS: SLOT_KEYS, normalizeResultKey: normalizeResultKey, resultKeyFor: resultKeyFor, setSlotFile: setSlotFile, updateAllSlotUI: updateAllSlotUI, analyzeSlots: analyzeSlots, analyzeSlotFile: analyzeSlotFile, detectClock: DETECT_CLOCK, integratedData: integratedData, renderIntegrated: renderIntegrated, recordViewKey: recordViewKey, recordDirChip: recordDirChip };
+  updateAllSlotUI();
 })();
