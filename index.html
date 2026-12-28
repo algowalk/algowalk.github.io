@@ -630,6 +630,17 @@ textarea.up-input{min-height:66px; resize:vertical}
 .case-thumb span{display:block; margin-top:3px; font-size:12px; color:var(--quiet); text-align:center}
 .case-empty{margin:12px 0 0; font-size:13.5px; color:var(--quiet)}
 </style>
+<!-- ALGOWALK PWA mobile merge: start -->
+<link rel="manifest" href="/algowalk.webmanifest">
+<link rel="icon" type="image/png" href="/algowalk-icon-192.png">
+<link rel="apple-touch-icon" href="/algowalk-icon-192.png">
+<meta name="theme-color" content="#4A3F6B">
+<style>.algo-pwa-card{margin:14px auto;padding:15px;border:1px solid #7771;border-radius:16px;background:var(--card,#fff);color:var(--text,#111);max-width:760px}
+.algo-pwa-top{display:flex;align-items:center;gap:12px}.algo-pwa-top img{width:52px;height:52px;border-radius:13px;flex:none}.algo-pwa-top strong{font-size:17px;display:block}.algo-pwa-top p{margin:2px 0;font-size:14px}
+.algo-pwa-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.algo-pwa-actions button{flex:1;min-width:130px;padding:11px 12px;font:inherit;font-weight:700;border:1px solid #4a3f6b;border-radius:10px;background:#4a3f6b;color:#fff;cursor:pointer}.algo-pwa-actions button+button{background:transparent;color:var(--text,#222)}.algo-pwa-actions button:disabled{opacity:.65;cursor:default}
+#algoPwaHelp,#algoPwaStatus{font-size:14px;margin:9px 0 0}
+</style>
+<!-- ALGOWALK PWA mobile merge: end -->
 </head>
 <body>
 
@@ -796,6 +807,24 @@ textarea.up-input{min-height:66px; resize:vertical}
     </div>
 
     <div id="lab" hidden>
+<div class="algo-pwa-card" id="algoPwaCard">
+  <div class="algo-pwa-top">
+    <img src="/algowalk-icon-192.png" alt="" width="52" height="52">
+    <div><strong>알고 걷자 윤남훈 앱</strong><p>홈 화면에 아이콘을 놓고 바로 열어 보세요.</p></div>
+  </div>
+  <div class="algo-pwa-actions">
+    <button type="button" id="algoPwaInstall">앱 설치 안내</button>
+    <button type="button" id="algoPwaShare">가족에게 공유하기</button>
+  </div>
+  <div id="algoPwaHelp" hidden>
+    <b>갤럭시·안드로이드:</b> 카카오톡에서 열었다면 크롬으로 다시 열고, 점 세 개 → 설치 및 바로가기 만들기 → 설치.<br>
+    <b>아이폰:</b> Safari에서 열고 공유 → 홈 화면에 추가.<br>
+    설치는 각 휴대폰 이용자가 직접 확인해야 합니다.
+    <a href="https://algowalk.net/">https://algowalk.net/</a>
+  </div>
+  <p id="algoPwaStatus" role="status" aria-live="polite"></p>
+</div>
+
 <div class="wrap">
 
   <header class="hero">
@@ -2459,6 +2488,43 @@ textarea.up-input{min-height:66px; resize:vertical}
   }catch(err){}
   if(!started){ setMode('lab'); }
 })();
+</script>
+
+<script>
+(()=> {
+  'use strict';
+  const install=document.getElementById('algoPwaInstall');
+  const share=document.getElementById('algoPwaShare');
+  const help=document.getElementById('algoPwaHelp');
+  const status=document.getElementById('algoPwaStatus');
+  const url='https://algowalk.net/';
+  let promptEvent=null;
+  const standalone=()=>matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
+  const setStatus=(s)=>{if(status)status.textContent=s;};
+  const updateInstalled=()=>{
+    if(install&&standalone()){install.disabled=true;install.textContent='앱으로 이용 중';}
+  };
+  // Use browser-native consent UI; no automatic installation.
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;if(install&&!standalone())install.textContent='앱 설치하기';});
+  addEventListener('appinstalled',()=>{promptEvent=null;setStatus('설치되었습니다. 홈 화면의 알고 걷자 아이콘을 확인하세요.');if(install){install.disabled=true;install.textContent='설치 완료';}});
+  if(install) install.addEventListener('click',async()=>{
+    if(standalone()){updateInstalled();return;}
+    if(!promptEvent){if(help)help.hidden=false;setStatus('아래 안내를 따라 브라우저에서 설치해 주세요.');return;}
+    const evt=promptEvent;promptEvent=null;
+    try{await evt.prompt();const r=await evt.userChoice;if(r.outcome==='accepted')setStatus('설치를 요청했습니다. 홈 화면에서 확인해 주세요.');else setStatus('설치하지 않았습니다. 다시 시도하려면 브라우저 메뉴를 이용해 주세요.');}
+    catch{if(help)help.hidden=false;setStatus('브라우저 메뉴에서 설치해 주세요.');}
+  });
+  if(share)share.addEventListener('click',async()=>{
+    if(navigator.share){try{await navigator.share({title:'알고 걷자 윤남훈',text:'알고 걷자 보행 연구소',url});return;}catch(e){if(e.name==='AbortError')return;}}
+    try{await navigator.clipboard.writeText(url);setStatus('홈페이지 주소를 복사했습니다. 카카오톡에 붙여넣으세요.');}
+    catch{if(help)help.hidden=false;setStatus('주소 https://algowalk.net/ 을 복사하여 보내세요.');}
+  });
+  updateInstalled();
+  if('serviceWorker' in navigator && (location.protocol==='https:' || ['localhost','127.0.0.1'].includes(location.hostname))){
+    navigator.serviceWorker.register('/algowalk-sw.js',{scope:'/'}).catch(()=>{if(help)help.hidden=false;});
+  }
+})();
+
 </script>
 </body>
 </html>
