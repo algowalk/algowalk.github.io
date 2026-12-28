@@ -279,6 +279,12 @@ svg.glyph{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stro
 }
 .segbtn.on{background:var(--key); color:var(--on-key)}
 #segAn{font-size:12.5px; letter-spacing:-.2px; white-space:nowrap; padding:0 2px}
+a.segbtn{text-decoration:none}
+#segHand{color:var(--key)}
+@media (max-width:430px){
+  .seg{gap:3px}
+  .segbtn{font-size:12.5px; letter-spacing:-.3px; white-space:nowrap; padding:0 2px}
+}
 
 /* ---------- analysis ---------- */
 .an{
@@ -641,6 +647,7 @@ textarea.up-input{min-height:66px; resize:vertical}
         <button class="segbtn on" id="segLab" type="button" role="tab" aria-selected="true">보행 연구소</button>
         <button class="segbtn" id="segList" type="button" role="tab" aria-selected="false">100선 목록</button>
         <button class="segbtn" id="segAn" type="button" role="tab" aria-selected="false">무료 보행 분석실</button>
+        <a class="segbtn" id="segHand" href="fun/hand/" role="tab" aria-selected="false">손 이야기</a>
       </div>
       <div id="listControls">
       <div class="searchrow">
