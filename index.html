@@ -548,6 +548,13 @@ svg.glyph{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stro
 .v1-card .v1-note{margin:0; font-size:12.5px; color:var(--quiet); line-height:1.55}
 .v1-card .v1-go{display:flex; align-items:center; justify-content:center; margin-top:8px; min-height:46px; border-radius:14px; background:var(--key); color:var(--on-key); font-size:14.5px; font-weight:700}
 .v1-card:active{transform:scale(.99)}
+/* ---------- 재미로 보는 입구 ---------- */
+#lab .fun-card{display:flex;flex-direction:column;gap:5px;text-decoration:none;color:var(--text);border:1.5px solid var(--lilac)}
+#lab .fun-card .fun-k{margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--lilac)}
+#lab .fun-card .fun-t{margin:0;font-size:16px;font-weight:700;line-height:1.45;text-wrap:balance}
+#lab .fun-card .fun-note{margin:0;font-size:12.5px;color:var(--quiet);line-height:1.55}
+#lab .fun-card .fun-go{display:flex;align-items:center;justify-content:center;margin-top:8px;min-height:46px;border-radius:14px;background:var(--deep);color:var(--on-deep);font-size:14.5px;font-weight:700}
+#lab .fun-card:active{transform:scale(.99)}
 .up-guide{margin:8px 0 0; font-size:13px; color:var(--quiet); line-height:1.55}
 .up-slots{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px}
 .up-slot{position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center;
@@ -1022,6 +1029,16 @@ textarea.up-input{min-height:66px; resize:vertical}
       </a>
     </div>
     <p class="meta">알고 걷자 윤남훈 · 전남 영암군 삼호읍<br>물리치료사 · 「보행 100선」 저자</p>
+  </section>
+
+  <section id="fun">
+    <h2>재미로 보는</h2>
+    <a class="card fun-card" href="fun/hand/">
+      <p class="fun-k">재미로 보는 손 이야기</p>
+      <p class="fun-t">손 사진 한 장으로 4대 선 후보와 손 비율을 재미로 봅니다.</p>
+      <p class="fun-note">재미로 보는 전통 손금 해석 · 의학적 진단 아님 · 사진은 기기 안에서만 처리(업로드 없음)</p>
+      <span class="fun-go">손 이야기 열기 →</span>
+    </a>
   </section>
 
   <section id="worldgait">
