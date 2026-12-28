@@ -323,3 +323,25 @@ summary { cursor: pointer; font-size: 13px; color: var(--brand); }
 .side-cmp { border: 1px solid #cfe3d8; background: #f7fcf9; border-radius: 10px; padding: 8px 10px; margin: 8px 0; }
 .side-cmp .easy-lead { font-size: 13px; color: #124b3a; font-weight: 600; margin: 2px 0 6px; }
 .info-fold { display: inline; } .info-fold > summary { display: inline; cursor: pointer; color: #0e8a63; }
+/* ---- 2026-12-28 영상에서 본 걷기 패턴(GP) · 본인이 느끼는 몸의 감각(GS) 카드 ---- */
+.owner-card { border-radius: 10px; padding: 10px 10px 6px; margin: 10px 0; }
+.owner-video { border: 1.5px solid #9db8e8; background: #f5f8ff; }
+.owner-self { border: 1.5px solid #f0c98a; background: #fffaf0; }
+.owner-video h3 { color: #1e3a66; }
+.owner-self h3 { color: #8a5a00; }
+.owner-ico { font-size: 16px; }
+.owner-badge { font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; vertical-align: middle; }
+.owner-video .owner-badge { background: #e7f0ff; border: 1px solid #bcd0f0; color: #1e3a66; }
+.owner-self .owner-badge { background: #fff3dc; border: 1px solid #efd09a; color: #8a5a00; }
+.abbr-once { font-size: 12px; font-weight: 400; color: var(--muted); }
+.gp-guide-line, .gs-guide-line { font-size: 13.5px; font-weight: 600; margin: 4px 0 2px; }
+.gp-guide-sub { margin: 0 0 6px; }
+.gp-auto-list { margin: 6px 0; }
+.gp-auto-item { background: #fff; border: 1px solid #cfdcf3; border-radius: 8px; padding: 6px 8px; margin: 5px 0; }
+.gp-auto-item .chip.gp-side-est { background: #eef4ff; border-color: #bcd0f0; color: #1e3a66; font-weight: 700; }
+.obs-switch { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: #fff; border: 1px solid #cfdcf3; border-radius: 8px; padding: 7px 9px; margin: 8px 0 4px; font-size: 13.5px; color: var(--ink); }
+.gp-observer-only-note { display: none; }
+.owner-video.observer-on .gp-observer-only-note { display: block; }
+.gp-fix { display: none; }
+.owner-video.observer-on .gp-fix { display: block; }
+.gp-fix > summary { cursor: pointer; font-weight: 700; color: #1e3a66; padding: 6px 0; }
