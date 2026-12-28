@@ -285,3 +285,10 @@ summary { cursor: pointer; font-size: 13px; color: var(--brand); }
 .cmb-tbl th, .cmb-tbl td { padding: 4px 3px; }
 .cmb-seg-line { color: #4b3a7a; }
 .cmp-segs { color: #4b3a7a; }
+/* ---- 2026-12-28 표기 통일 — 쉬운 한 줄(plain) ---- */
+.concl-plain { margin-top: 6px; font-size: 16px; font-weight: 700; color: #124b3a; line-height: 1.45; }
+.concl-abbr-note { margin: 2px 0 4px; opacity: .9; }
+.concl-plain-inline { font-size: 13px; color: #124b3a; font-weight: 600; }
+.gp-code-i { font-size: 11.5px; color: var(--muted); }
+.gp-code-info { display: inline; }
+.gp-code-info > summary { display: inline; cursor: pointer; }

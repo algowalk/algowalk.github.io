@@ -37,6 +37,23 @@
   var VIEW_LABEL = { side: '옆모습', rear: '뒷모습', front: '정면', combined: '통합', all: '방향 제한 없음' };
   function viewLabel(v) { return VIEW_LABEL[v] || v || '방향 미지정'; }
 
+  /* ================= 화면 표기 규칙 (2026-12-28) =================
+   *  약어를 풀어 쓴 이름 + 번호(앞자리 0 없음). 약어는 각 화면 첫 등장에만 괄호로 붙인다.
+   *  알고걷 타입 99번(AGT-99) · 잘못된 걷기 패턴 60번(GP-60) · 신체감각 60번(GS-60) · 운동 60번(EX-60)
+   *  GP는 전체 번호 하나만 쓰고 문제 부위를 작게 붙인다. pattern_code(C01·T10…)와 분류는 ⓘ(근거)에만. */
+  function idNo(id) { var m = String(id === undefined || id === null ? '' : id).match(/(\d+)/); return m ? parseInt(m[1], 10) : id; }
+  function agtNo(t) { return (t && t.no !== undefined) ? t.no : idNo(t && t.id); }
+  function agtLabel(no, abbr) { return '알고걷 타입' + (abbr ? '(AGT)' : '') + ' ' + no + '번'; }
+  function agtLabelId(id, abbr) { return agtLabel(idNo(id), abbr); }
+  function gpNo(g) { return (g && g.no !== undefined) ? g.no : idNo(g && g.id); }
+  function gpPlainName(g) { return String((g && g.name) || '').replace(/^[A-Z]{1,2}\d{2}\s+/, ''); }
+  function gpLabel(no, abbr) { return '잘못된 걷기 패턴' + (abbr ? '(GP)' : '') + ' ' + no + '번'; }
+  function gsLabel(q, abbr) { return '신체감각' + (abbr ? '(GS)' : '') + ' ' + idNo(q && q.id) + '번'; }
+  function exLabel(e, abbr) { return '운동' + (abbr ? '(EX)' : '') + ' ' + idNo(e && e.id) + '번'; }
+  function gsLabelById(id, abbr) { return gsLabel({ id: id }, abbr); }
+  function exLabelById(id, abbr) { return exLabel({ id: id }, abbr); }
+  function gpLabelById(id, abbr) { return gpLabel(idNo(id), abbr); }
+
   var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown' };
 
   /* ================= 촬영 좌우(걷는 분 기준) 선택 — 옆모습(과 통합)에서만 보인다 ================= */
@@ -93,7 +110,7 @@
     var cno = gsCatNo(q);
     var catCls = cno >= 9 ? (' c' + cno) : '';
     return '<div class="gs-item' + (cno >= 9 ? ' is-safety' : '') + (checked ? ' is-on' : '') + '" data-gs-item="' + esc(q.id) + '" data-cat="' + cno + '">' +
-      '<label class="gs-check"><input type="checkbox" data-gs="' + esc(q.id) + '"' + (checked ? ' checked' : '') + '> <span class="gs-id">' + esc(q.id) + '</span> <span class="gs-text">' + esc(q.text) + '</span> <span class="gs-cat' + catCls + '">' + esc(gsCatName(q)) + '</span> <span class="chip draft gs-provisional">(임시)</span></label>' +
+      '<label class="gs-check"><input type="checkbox" data-gs="' + esc(q.id) + '"' + (checked ? ' checked' : '') + '> <span class="gs-id">' + esc(gsLabel(q)) + '</span> <span class="gs-text">' + esc(q.text) + '</span> <span class="gs-cat' + catCls + '">' + esc(gsCatName(q)) + '</span> <span class="chip draft gs-provisional">(임시)</span></label>' +
       '<div class="gs-side" role="group" aria-label="위치 선택"><span class="gs-side-label">위치</span>' +
       SIDE_OPTS.map(function (s) { return '<button type="button" class="side-btn' + (side === s ? ' on' : '') + '" data-gs-side="' + esc(q.id) + '" data-side="' + esc(s) + '" aria-pressed="' + (side === s ? 'true' : 'false') + '">' + esc(s) + '</button>'; }).join('') +
       '</div>' +
@@ -161,8 +178,8 @@
     var checked = !!side;
     var src = side ? 'ai' : '';
     return '<div class="item-card gp-item' + (g.source === 'notion' ? '' : ' draft-card') + (checked ? ' is-on' : '') + '" data-gp-item="' + esc(g.id) + '" data-side-source="' + src + '"' + (side ? ' data-ai-side="' + esc(side) + '"' : '') + '>' +
-      '<label class="gp-check"><input type="checkbox" data-gp="' + esc(g.id) + '"' + (checked ? ' checked' : '') + '> <span class="gs-id">' + esc(g.id) + '</span> <span class="gp-name">' + esc(g.name) + '</span> <span class="chip ' + (g.source === 'notion' ? 'ok' : 'draft') + '">' + (g.source === 'notion' ? '노션 원문' : '가상 초안') + '</span></label>' +
-      '<div class="tiny">' + esc(g.category) + (g.pattern_code ? ' · 코드 ' + esc(g.pattern_code) : '') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + '</div>' +
+      '<label class="gp-check"><input type="checkbox" data-gp="' + esc(g.id) + '"' + (checked ? ' checked' : '') + '> <span class="gs-id">' + esc(gpNo(g)) + '번</span> <span class="gp-name">' + esc(gpPlainName(g)) + '</span> <span class="chip ' + (g.source === 'notion' ? 'ok' : 'draft') + '">' + (g.source === 'notion' ? '노션 원문' : '가상 초안') + '</span></label>' +
+      '<div class="tiny"><b>' + esc(g.problem_area || g.category || '') + '</b> <span class="gp-code-i">ⓘ <details class="gp-code-info"><summary>근거·코드 보기</summary><div>잘못된 걷기 패턴 ' + esc(gpNo(g)) + '번 · 원문 코드 ' + esc(g.pattern_code || '없음') + ' · 분류 ' + esc(g.category || '없음') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + '</div></details></span></div>' +
       '<div class="gp-side-row" role="group" aria-label="관찰 위치 선택 — 관찰자(치료사) 기록"><span class="gp-side-label">관찰 위치 <small>(치료사·분석 기록)</small></span>' +
       SIDE_OPTS.map(function (s) { return '<button type="button" class="side-btn gp-side-btn' + (side === s ? ' on' : '') + '" data-gp-side="' + esc(g.id) + '" data-side="' + esc(s) + '" aria-pressed="' + (side === s ? 'true' : 'false') + '">' + esc(s) + '</button>'; }).join('') +
       '<span class="gp-side-src tiny">' + (side ? (src === 'ai' ? 'AI 영상 추정' : '관찰자 선택') : '관찰자가 고르면 기록에 남습니다') + '</span></div>' +
@@ -231,8 +248,8 @@
     if (!ks.length) return '';
     return ks.map(function (id) {
       var e = o[id], g = GPBYID[id] || {};
-      var nm = g.name || e.name || '';
-      return '<span class="chip gp-chip" data-gp-chip="' + esc(id) + '"' + (nm ? ' title="' + esc(nm) + '"' : '') + '>' + esc(id + ' · ' + (e.side || '위치 미선택')) + '</span>';
+      var nm = gpPlainName(g) || e.name || '';
+      return '<span class="chip gp-chip" data-gp-chip="' + esc(id) + '"' + (nm ? ' title="' + esc(nm) + '"' : '') + '>' + esc(gpLabelById(id) + ' · ' + (e.side || '위치 미선택')) + '</span>';
     }).join('');
   }
 
@@ -580,11 +597,12 @@
     var rep = res.representative;
     var top = res.top;
     function row(t, k) {
-      return '<tr><td class="num">' + (k + 1) + '</td><td><b>' + esc(t.id) + '</b> · ' + esc(t.name) + '</td><td class="num">' + esc(ENG.simLabel(t)) + '</td><td class="num">' + t.raw + '</td><td>' + (t.eligible ? '<span class="chip ok">후보</span>' : '<span class="chip draft">핵심 불일치</span>') + '</td></tr>';
+      return '<tr><td class="num">' + (k + 1) + '</td><td><b>' + esc(agtLabelId(t.id)) + '</b> · ' + esc(t.name) + (t.type && t.type.plain ? '<div class="tiny">' + esc(t.type.plain) + '</div>' : '') + '</td><td class="num">' + esc(ENG.simLabel(t)) + '</td><td class="num">' + t.raw + '</td><td>' + (t.eligible ? '<span class="chip ok">후보</span>' : '<span class="chip draft">핵심 불일치</span>') + '</td></tr>';
     }
     var html = '';
     if (rep) {
-      html += '<div class="area-box"><div class="tiny">가장 가까운 복합 유형</div><div class="pa">' + esc(rep.id) + ' · ' + esc(rep.name) + '</div>' +
+      html += '<div class="area-box"><div class="tiny">가장 가까운 알고걷 타입</div><div class="pa">' + esc(agtLabelId(rep.id)) + ' · ' + esc(rep.name) + '</div>' +
+        (rep.type.plain ? '<div><b>' + esc(rep.type.plain) + '</b></div>' : '') +
         '<div>' + esc(rep.type.summary) + '</div>' +
         '<div class="tiny">' + esc(ENG.simLabel(rep)) + ' · 일치 가중 ' + rep.hitWeight + ' · 1·2위 차이 ' + res.margin + ' · 신뢰도 ' + res.score.total.reliability + '</div></div>';
     } else {
@@ -597,7 +615,7 @@
   }
 
   function exerciseCard(full, ex, i) {
-    return '<div class="exercise"><h4>' + (i === 0 ? '오늘의 운동 ①' : '오늘의 운동 ②') + ' · ' + esc(full.name) + ' <span class="chip cat-badge">카테고리: ' + esc(full.category) + '</span> <span class="chip draft">(임시)</span> <small>' + esc(ex.id) + '</small></h4>' +
+    return '<div class="exercise"><h4>' + (i === 0 ? '오늘의 운동 ①' : '오늘의 운동 ②') + ' · ' + esc(exLabel(full)) + ' ' + esc(full.name) + ' <span class="chip cat-badge">카테고리: ' + esc(full.category) + '</span> <span class="chip draft">(임시)</span></h4>' +
       (full.feature ? '<div class="ex-feature"><b>특징</b> ' + esc(full.feature) + '</div>' : '') +
       (full.general_effect ? '<div class="ex-effect"><b>일반적 효과</b> ' + esc(full.general_effect) + '</div>' : '') +
       (full.algowalk_tip ? '<div class="ex-tip"><div class="ex-tip-title">알고 하는 운동의 꿀팁</div><div>' + esc(full.algowalk_tip) + '</div></div>' : '') +
@@ -647,29 +665,29 @@
     }).join('');
     var pat = sv.pattern;
     var patRefsHtml = (pat.refs || []).map(function (g) {
-      return '<li><b>' + esc(g.id) + ' · ' + esc(g.name) + '</b>' + (g.score_items && g.score_items.length ? ' <span class="chip phase-chip">' + esc(g.score_items.join('/')) + '</span>' : '') +
+      return '<li><b>' + esc(gpLabelById(g.id)) + ' · ' + esc(String(g.name || '').replace(/^[A-Z]{1,2}\d{2}\s+/, '')) + '</b>' + (g.score_items && g.score_items.length ? ' <span class="chip phase-chip">' + esc(g.score_items.join('/')) + '</span>' : '') +
         (g.definition ? '<div class="tiny">' + esc(g.definition) + '</div>' : '') + '</li>';
     }).join('');
     var senseHtml = sv.sensation.items.map(function (s) {
-      return '<li class="gs-ref" data-gs-ref="' + esc(s.id) + '">' + esc(s.id) + ' <span class="chip draft">(임시)</span> <span class="chip">' + esc(s.category) + '</span> ' + esc(s.text) + ' — ' +
+      return '<li class="gs-ref" data-gs-ref="' + esc(s.id) + '">' + esc(gsLabelById(s.id)) + ' <span class="chip draft">(임시)</span> <span class="chip">' + esc(s.category) + '</span> ' + esc(s.text) + ' — ' +
         (s.checked ? '<span class="chip ok">확인됨' + (s.side ? ' · ' + esc(s.side) : '') + '</span>' : '<span class="chip draft">확인 필요</span>') + '</li>';
     }).join('') || '<li class="tiny">후보 유형에 연결된 감각 문항이 없습니다.</li>';
     var pr = sv.pairing;
     var prHtml = pr ? ('<div class="sv-pairing"><b>3축 짝짓기 점수 ' + pr.score + '</b> <small>(패턴 ' + pr.breakdown.pattern_fit + ' · 정상 기준 ' + pr.breakdown.normal_fit + ' · 감각[임시] ' + pr.breakdown.sensation_fit + ' · 보행점수 ' + pr.breakdown.score_fit + ')</small>' +
       '<div class="tiny">가중치: 패턴 0.40 · 정상 기준 0.25 · 감각[임시] 0.15 · 보행점수 20항목 0.20 — ' + esc(pr.note) + '</div></div>') : '';
     return '<div class="card scenario" id="scenario-card">' +
-      '<div class="concl-kicker">🧩 3축 짝짓기 상세 — 정상보행 100선(N) ↔ 잘못된 패턴(GP) ↔ 감각(GS · 임시) + 보행점수 20항목</div>' +
+      '<div class="concl-kicker">🧩 3축 짝짓기 상세 — 정상보행 100선 ↔ 영상에서 본 걷기 패턴(GP) ↔ 신체감각(GS · 임시) + 보행점수 20항목</div>' +
       '<div class="sv-axis"><div class="sv-axis-title"><span class="sv-no">①</span> 정상 기준 — 정상보행 100선 (N-001~N-100) 짝 · 20항목 점수</div>' +
       '<div class="sv-score">' + (sc.total.status === '보류' ? '종합 보류' : fmtScore(sc.total.converted) + '점') + ' <small>— 원점수 ' + sc.total.raw + '/' + sc.total.max + ' · ' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단 · 신뢰도 ' + sc.total.reliability + '</small></div>' +
       '<ul class="sv-list">' + domHtml + '</ul>' +
       '<div class="tiny"><b>이 최종 시나리오와 짝지어진 정상보행 100선 (' + (nrm.refs ? nrm.refs.length : 0) + '개)</b> — 정상 기준에서 어디가 어긋났는지 비교합니다.</div><ul class="sv-list sv-principles sv-normal-refs">' + refsHtml + '</ul></div>' +
-      '<div class="sv-axis"><div class="sv-axis-title"><span class="sv-no">②</span> 어긋난 패턴 — 잘못된 보행패턴 100선 (GP-100) 짝</div>' +
-      '<div><b>' + esc(pat.id) + ' · ' + esc(pat.name) + '</b> <span class="chip ' + (pat.decided ? 'ok' : 'draft') + '">' + (pat.decided ? '대표 판정' : '후보(판정 보류)') + '</span></div>' +
+      '<div class="sv-axis"><div class="sv-axis-title"><span class="sv-no">②</span> 어긋난 패턴 — 영상에서 본 걷기 패턴 100선 짝</div>' +
+      '<div><b>' + esc(agtLabelId(pat.id)) + ' · ' + esc(pat.name) + '</b> <span class="chip ' + (pat.decided ? 'ok' : 'draft') + '">' + (pat.decided ? '대표 판정' : '후보(판정 보류)') + '</span></div>' +
       '<div class="tiny">' + esc(pat.simLabel) + ' · 보행점수 항목: ' + esc((pat.score_items || []).join(', ')) + '</div>' +
       (pat.reasons.length ? '<div class="tiny">보류 사유: ' + esc(pat.reasons.join(' ')) + '</div>' : '') +
-      (pat.alternatives.length ? '<div class="tiny">다음 후보: ' + esc(pat.alternatives.map(function (a) { return a.id + ' ' + a.name + ' (' + a.simLabel + ')'; }).join(' · ')) + '</div>' : '') +
+      (pat.alternatives.length ? '<div class="tiny">다음 후보: ' + esc(pat.alternatives.map(function (a) { return agtLabelId(a.id) + ' ' + a.name + ' (' + a.simLabel + ')'; }).join(' · ')) + '</div>' : '') +
       '<ul class="sv-list sv-pattern-refs">' + patRefsHtml + '</ul></div>' +
-      '<div class="sv-axis"><div class="sv-axis-title"><span class="sv-no">③</span> 감각 — 신체감각 100선 (GS-100 · 임시) · ' + (sv.sensation.confirmed ? sv.sensation.checkedCount + '/' + sv.sensation.total + ' 확인됨' : '확인 필요') + '</div>' +
+      '<div class="sv-axis"><div class="sv-axis-title"><span class="sv-no">③</span> 감각 — 신체감각 100선 (임시) · ' + (sv.sensation.confirmed ? sv.sensation.checkedCount + '/' + sv.sensation.total + ' 확인됨' : '확인 필요') + '</div>' +
       '<ul class="sv-list">' + senseHtml + '</ul>' +
       '<div class="tiny">감각 100선은 정식 완성본 전의 <b>(임시)</b> 초안입니다. 결과 화면 아래 GS 문항에서 본인이 체크하면 함께 저장되며, 체크 전에는 감각 축을 ‘확인 필요’로 둡니다.</div></div>' +
       prHtml +
@@ -698,11 +716,13 @@
     var t = res.representative ? res.representative.type : (res.top[0] ? res.top[0].type : null);
     var badge = rank.state === 'decided' ? '<span class="chip ok">판정</span>'
       : (rank.state === 'likely' ? '<span class="chip warn">1순위 유력 후보</span>' : '<span class="chip draft">보류</span>');
+    var agtLabelNo = agtLabel(rank.no, true);
+    var plainLine = (t && t.plain) ? '<div class="concl-plain" id="concl-plain">' + esc(t.plain) + '</div>' : '';
     var head = rank.state === 'decided'
-      ? '최종 시나리오 100선 중 <b>제' + rank.no + '번 · ' + esc(rank.id) + ' · 「' + esc(rank.name) + '」</b> — ' + badge
+      ? '최종 시나리오 100선 중 <b>' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b> — ' + badge
       : (rank.state === 'likely'
-        ? '최종 시나리오 100선 중 <b>1순위 유력 후보 — 제' + rank.no + '번 · ' + esc(rank.id) + ' · 「' + esc(rank.name) + '」</b> ' + badge + ' <span class="tiny">(판단 항목 ' + sc.total.judgeable + '/20 · ' + esc(rank.simLabel) + ')</span>'
-        : '최종 시나리오 100선 — <b>보류</b> ' + badge + ' <span class="tiny">(판단 항목 ' + sc.total.judgeable + '/20 · 자료 부족)</span><br>1순위 후보: <b>제' + rank.no + '번 · ' + esc(rank.id) + ' · 「' + esc(rank.name) + '」</b> (' + esc(rank.simLabel) + ')');
+        ? '최종 시나리오 100선 중 <b>1순위 유력 후보 — ' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b> ' + badge + ' <span class="tiny">(판단 항목 ' + sc.total.judgeable + '/20 · ' + esc(rank.simLabel) + ')</span>'
+        : '최종 시나리오 100선 — <b>보류</b> ' + badge + ' <span class="tiny">(판단 항목 ' + sc.total.judgeable + '/20 · 자료 부족)</span><br>1순위 후보: <b>' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b> (' + esc(rank.simLabel) + ')') + plainLine;
     var reasonsHtml = cr.reasons.map(function (r, i) {
       return '<li><b>' + esc(r.principle) + '</b> — ' + esc(r.line.replace(r.principle + ' — ', '')) + '</li>';
     }).join('');
@@ -713,14 +733,14 @@
         return '<b>' + esc(r.id) + ' ' + esc(r.title.replace(/^보행\s*\d+선\s*/, '')) + '</b>' + (r.basis === 'inferred' ? ' <span class="chip draft">임시 후보</span>' : '');
       }).join(' · ') + ((sv.normal.refs || []).length > 3 ? ' 외 ' + ((sv.normal.refs || []).length - 3) + '개' : '');
       var weakTxt = sv.normal.weak.length ? sv.normal.weak.map(function (w) { return esc(w.name) + ' ' + w.value + '점'; }).join(', ') : '두드러진 약점 항목 없음';
-      var patRefs = (sv.pattern.refs || []).slice(0, 3).map(function (g) { return '<b>' + esc(g.id) + ' ' + esc(g.name) + '</b>'; }).join(' · ');
+      var patRefs = (sv.pattern.refs || []).slice(0, 3).map(function (g) { return '<b>' + esc(gpLabelById(g.id) + ' ' + gpPlainName(g)) + '</b>'; }).join(' · ');
       var senseTxt = sv.sensation.items.map(function (s) {
-        return esc(s.id) + ' <span class="chip draft">(임시)</span> ' + esc(s.text) + (s.checked ? ' <span class="chip ok">확인됨' + (s.side ? ' · ' + esc(s.side) : '') + '</span>' : ' <span class="chip draft">확인 필요</span>');
+        return esc(gsLabelById(s.id)) + ' <span class="chip draft">(임시)</span> ' + esc(s.text) + (s.checked ? ' <span class="chip ok">확인됨' + (s.side ? ' · ' + esc(s.side) : '') + '</span>' : ' <span class="chip draft">확인 필요</span>');
       }).join('<br>');
       axisHtml = '<div class="concl-why">' +
         '<div class="concl-sub">왜 그런가요? — 정상 기준 ↔ 어긋난 패턴 ↔ 감각(임시)</div>' +
         '<div class="concl-axis-row"><span class="axis-tag n">① 정상 기준</span><div><b>정상보행 100선:</b> ' + (nrefs || '연결된 정상선 없음') + '<br><span class="tiny">어긋난 20항목: ' + weakTxt + ' · 종합 보행점수 ' + (sc.total.status === '보류' ? '보류' : fmtScore(sc.total.converted) + '점') + ' (' + sc.total.judgeable + '/20 판단)</span></div></div>' +
-        '<div class="concl-axis-row"><span class="axis-tag p">② 어긋난 패턴</span><div><b>잘못된 보행패턴 100선:</b> ' + (patRefs || '연결된 GP 없음') + '<br><span class="tiny">최종 시나리오 ' + esc(rank.id) + ' — ' + esc(rank.simLabel) + (decided ? ' · 대표 판정' : ' · ' + esc(rank.stateLabel)) + '</span></div></div>' +
+        '<div class="concl-axis-row"><span class="axis-tag p">② 어긋난 패턴</span><div><b>영상에서 본 걷기 패턴:</b> ' + (patRefs || '연결된 패턴 없음') + '<br><span class="tiny">' + esc(agtLabel(rank.no)) + ' — ' + esc(rank.simLabel) + (decided ? ' · 대표 판정' : ' · ' + esc(rank.stateLabel)) + '</span></div></div>' +
         '<div class="concl-axis-row"><span class="axis-tag g">③ 감각 <span class="chip draft">(임시)</span></span><div><b>신체감각 100선 (임시):</b><br>' + senseTxt + '</div></div>' +
         '</div>';
     }
@@ -729,7 +749,7 @@
     if (t) {
       var exList = t.exercise_ids.slice(0, 2).map(function (id, i) {
         var f = EXBYID[id]; var nm = f ? f.name : (t.exercises.filter(function (x) { return x.id === id; })[0] || {}).name || id;
-        return '<div><span class="chip ok">운동 ' + (i + 1) + '</span> <b>' + esc(nm) + '</b>' + (f ? ' <span class="chip cat-badge">카테고리: ' + esc(f.category) + '</span> <span class="chip draft">(임시)</span> <small>' + esc(f.id) + '</small>' : '') + '</div>';
+        return '<div><span class="chip ok">운동 ' + (i + 1) + '</span> <b>' + esc(f ? exLabel(f) + ' ' + nm : nm) + '</b>' + (f ? ' <span class="chip cat-badge">카테고리: ' + esc(f.category) + '</span> <span class="chip draft">(임시)</span>' : '') + '</div>';
       }).join('');
       var drillList = (t.drills || []).slice(0, 2).map(function (d, i) {
         return '<div><span class="chip">드릴 ' + (i + 1) + '</span> <b>' + esc(d.name) + '</b></div>';
@@ -740,7 +760,8 @@
         '<div class="row"><a class="btn small" href="#detail-card">↓ 운동·드릴 자세히 보기</a><button class="btn small" id="btn-go-feedback">운동 후 소감 남기기(④) →</button></div></div>';
     }
     return '<div class="card conclusion" id="conclusion-card">' +
-      '<div class="concl-kicker">🏁 최종 결론 — 최종 시나리오 100선 (3축 짝짓기: 정상보행 100선 · 잘못된 패턴 100선 · 감각 100선[임시])</div>' +
+      '<div class="concl-kicker">🏁 최종 결론 — 최종 시나리오 100선 (3축 짝짓기: 정상보행 100선 · 영상에서 본 걷기 패턴 · 감각 100선[임시])</div>' +
+      '<div class="tiny concl-abbr-note">(AGT = 알고 걷자 분석 결론 100선 · 걷기 유형. 이 화면부터 「알고걷 타입 N번」으로 씁니다)</div>' +
       '<div class="concl-head">' + head + '</div>' +
       '<div class="tiny">' + esc(ENG.simLabel({ similarity: cr.chosen.similarity, judgedCount: cr.chosen.judgedCount, hitCount: cr.matchedCount })) + ' · 일치 특징 ' + cr.matchedCount + '개/' + cr.chosen.judgedCount + '개 판단 · 종합 보행점수 ' + (sc.total.status === '보류' ? '보류' : fmtScore(sc.total.converted) + '점') + ' · 판단 신뢰도 ' + sc.total.reliability + (decided ? '' : ' · 보류 사유: ' + esc(res.reasons.join(' '))) + prTxt + '</div>' +
       axisHtml +
@@ -857,7 +878,7 @@
       ((res.view === 'rear' || res.view === 'front') ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '정면') + ' 영상은 시상면(옆모습) 전용 각도 항목(F1·F3·F4·K1·H1·H2·H3·K4)을 판단불가(0)로 두고, 그 쪽에서 볼 수 있는 2D 지표(발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</p>' : '') +
       '<h3>영역별 점수 (5영역 × 20점)</h3>' + domainBars(sc) +
       '<details><summary>20항목 세부 점수·근거 보기</summary>' + itemTable(sc, res.analysis) + '</details></div>';
-    var tc = '<div class="card"><h2>복합 보행 유형 판정 (AGT-100)</h2>' + typeCard(res) +
+    var tc = '<div class="card"><h2>알고걷 타입(AGT) 판정 — 최종 시나리오 100선</h2>' + typeCard(res) +
       '<details><summary>근거 특징 일치·불일치 표 보기</summary>' + evidenceHtml(res) + '</details>' +
       (res.representative ? '<p class="tiny">대표 유형 조건: 판단가능 ≥ 12/20 · 일치 가중 ≥ 4 · 1·2위 차이 ≥ 2. 연구용 분류입니다. 통증의 원인·질환을 영상으로 단정하지 않습니다.</p>' : '') + '</div>';
     root.innerHTML = camSideNoticeHtml(res) + conclusionHtml(res, {}) + scenarioCardHtml(res, {}) + head + tc + (t ? typeDetail(t, res) : '');
@@ -902,7 +923,7 @@
     var gs = collectGs($('#result-root'));
     try { localStorage.setItem(GSKEY_PREFIX + rec.id, JSON.stringify(gs)); } catch (e) {}
     renderHistory();
-    toast('기록에 저장했습니다 (' + list.length + '개)' + (Object.keys(gp).length ? ' · GP 관찰 ' + Object.keys(gp).length + '개' : '') + (Object.keys(gs).length ? ' · 감각 ' + Object.keys(gs).length + '개' : ''));
+    toast('기록에 저장했습니다 (' + list.length + '개)' + (Object.keys(gp).length ? ' · 걷기 패턴 ' + Object.keys(gp).length + '개' : '') + (Object.keys(gs).length ? ' · 감각 ' + Object.keys(gs).length + '개' : ''));
   }
   /* ---- 운동 후 소감·변화 → 다음 단계 해결책 (④) ---- */
   function loadFeedback() { try { var o = JSON.parse(localStorage.getItem(FBKEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
@@ -953,7 +974,7 @@
       return '<div class="ns-item"><div><span class="chip">드릴 ' + (i + 1) + '</span> <b>' + esc(d.name) + '</b></div><div class="tiny"><b>' + esc(d.note) + '</b></div>' + (d.cue ? '<div class="tiny">큐: ' + esc(d.cue) + '</div>' : '') + '</div>';
     }).join('');
     return '<div class="nextstep ns-' + ns.level + '">' +
-      '<div class="ns-kicker">다음 단계 해결책 · ' + esc(ns.typeId + ' ' + ns.typeName) + '</div>' +
+      '<div class="ns-kicker">다음 단계 해결책 · ' + esc((ns.typeId ? agtLabelId(ns.typeId) : '') + ' ' + ns.typeName) + '</div>' +
       '<div class="ns-level">' + esc(ns.levelLabel) + '</div>' +
       '<div class="ns-headline">' + esc(ns.headline) + '</div>' +
       '<ul class="ns-because">' + ns.because.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>' +
@@ -1002,7 +1023,7 @@
         var s = saved[id]; var q = GSBYID[id] || {};
         var txt = q.text || (s && s.text) || id;
         var side = s && typeof s === 'object' ? s.side : null;
-        return '<span class="chip">' + esc(id + ' ' + txt) + (side ? ' · ' + esc(side) : ' <span class="tiny">(위치 미선택)</span>') + '</span>';
+        return '<span class="chip">' + esc(gsLabelById(id) + ' · ' + txt) + (side ? ' · ' + esc(side) : ' <span class="tiny">(위치 미선택)</span>') + '</span>';
       }).join('');
       rows.push('<div class="gs-saved"><b>저장된 감각 기록 ' + ks.length + '개</b> (' + new Date(rec.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')<br>' + chips + '</div>');
     });
@@ -1061,7 +1082,7 @@
   function renderHistory() {
     var list = loadRecords();
     var selA = $('#cmp-a'), selB = $('#cmp-b');
-    var opts = list.map(function (r) { return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + '</option>'; }).join('');
+    var opts = list.map(function (r) { return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt ? agtLabelId(r.agt) : '보류') + '</option>'; }).join('');
     selA.innerHTML = opts; selB.innerHTML = opts;
     if (list.length > 1) { selA.value = list[1].id; selB.value = list[0].id; }
     // 소감 기록 선택상자
@@ -1083,7 +1104,7 @@
     if (gsel) {
       var gprev = gsel.value;
       gsel.innerHTML = list.length ? list.map(function (r) {
-        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + '</option>';
+        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt ? agtLabelId(r.agt) : '보류') + '</option>';
       }).join('') : '<option value="">저장된 기록이 없습니다 — ③ 결과에서 기록에 저장하세요</option>';
       if (list.length && gprev && list.some(function (r) { return r.id === gprev; })) gsel.value = gprev;
       else if (list.length) gsel.value = list[0].id;
@@ -1099,7 +1120,7 @@
       var dirTxt = Object.keys(dirs).map(function (v) { return viewLabel(v); }).join(' · ');
       return '<div class="record-group" data-group-date="' + esc(g.date) + '"><div class="record-group-head"><b>' + esc(g.date) + '</b> <span class="tiny">기록 ' + g.rows.length + '개 · ' + esc(dirTxt) + '</span></div>' +
         g.rows.map(function (r) {
-          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt || '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + ' ' + recordCamChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(viewLabel(r.view)) + ' · 판단 ' + r.judgeable + '/20</span>' + (r.segments ? '<br><span class="tiny cmb-seg-line"><b>통합 구간</b> ' + esc(r.segments.text) + ' · 확신 ' + esc(r.segments.confidence) + (r.segmentsDetail ? ' · ' + r.segmentsDetail.map(function (s) { return s.no + ' ' + esc(s.viewLabel) + (s.directionText ? ' (' + esc(s.directionText) + ')' : ''); }).join(', ') : '') + '</span>' : '') + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
+          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt ? agtLabelId(r.agt) : '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + ' ' + recordCamChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(viewLabel(r.view)) + ' · 판단 ' + r.judgeable + '/20</span>' + (r.segments ? '<br><span class="tiny cmb-seg-line"><b>통합 구간</b> ' + esc(r.segments.text) + ' · 확신 ' + esc(r.segments.confidence) + (r.segmentsDetail ? ' · ' + r.segmentsDetail.map(function (s) { return s.no + ' ' + esc(s.viewLabel) + (s.directionText ? ' (' + esc(s.directionText) + ')' : ''); }).join(', ') : '') + '</span>' : '') + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
             '<button class="btn small danger" data-del="' + r.id + '">삭제</button></div>';
         }).join('') + '</div>';
     }).join('');
@@ -1149,7 +1170,7 @@
       (A.segments || B.segments ? '<div class="tiny cmp-segs">A 구간: ' + esc(A.segments ? A.segments.text : '—') + ' · B 구간: ' + esc(B.segments ? B.segments.text : '—') + '</div>' : '') +
       '<div class="pa">' + (A.converted === null ? '보류' : fmtScore(A.converted) + '점') + ' → ' + (B.converted === null ? '보류' : fmtScore(B.converted) + '점') +
       (dTotal === null ? '' : ' <span class="' + (dTotal > 0 ? 'delta-up' : (dTotal < 0 ? 'delta-down' : 'delta-same')) + '">(' + (dTotal > 0 ? '+' : '') + fmtScore(dTotal) + ')</span>') + '</div>' +
-      '<div class="tiny">유형 A: ' + esc(A.agt || '보류') + ' ' + esc(A.agtName || '') + ' → B: ' + esc(B.agt || '보류') + ' ' + esc(B.agtName || '') + '</div>' +
+      '<div class="tiny">타입 A: ' + esc(A.agt ? agtLabelId(A.agt) : '보류') + ' ' + esc(A.agtName || '') + ' → B: ' + esc(B.agt ? agtLabelId(B.agt) : '보류') + ' ' + esc(B.agtName || '') + '</div>' +
       '<div class="tiny">판단 항목 A ' + A.judgeable + '/20 → B ' + B.judgeable + '/20</div>' +
       '<div class="gp-cmp"><b>관찰 기록 — GP 패턴 위치(side)</b> <span class="gp-owner-badge">치료사·분석 기록</span>' +
       '<div class="tiny">A ' + (gpChipsHtml(A.gp) || 'GP 위치 기록 없음') + '</div>' +
@@ -1175,14 +1196,14 @@
     if (kind === 'gp') {
       h = '<p class="tiny"><span class="gp-owner-badge">관찰·분석(치료사) 기록</span> 위치 속성 <b>side: ' + esc((GP.side_options || SIDE_OPTS).join(' / ')) + '</b> — GP의 위치는 소비자 자가입력·설문(문진)이 아니라 관찰자(치료사·분석)가 영상에서 본 기록입니다(문장에는 왼쪽/오른쪽을 쓰지 않음).</p>' +
         (GP.side_note ? '<p class="tiny">' + esc(GP.side_note) + '</p>' : '') +
-        '<p class="tiny">GP-001~080: 노션 원문 74 + 빈 행 35~40 초안 6 · GP-081~100: 노션 원문 없음(초안 20)</p>' +
-        GP.patterns.map(function (g) { return '<div class="item-card gp-item ' + (g.source === 'notion' ? '' : 'draft-card') + '"><h4>' + esc(g.id + ' ' + g.name) + ' <span class="chip ' + (g.source === 'notion' ? 'ok' : 'draft') + '">' + (g.source === 'notion' ? '노션 원문' : '가상 초안') + '</span></h4><div class="tiny">' + esc(g.problem_area) + ' · ' + esc(g.category) + (g.pattern_code ? ' · ' + esc(g.pattern_code) : '') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + ' · <span class="gp-side-meta">위치 속성 side: ' + esc(((g.side_attribute && g.side_attribute.options) || SIDE_OPTS).join('/')) + '</span></div><div>' + esc(g.definition) + '</div></div>'; }).join('');
+        '<p class="tiny">1~80번: 노션 원문 74 + 빈 행 35~40 초안 6 · 81~100번: 노션 원문 없음(초안 20)</p>' +
+        GP.patterns.map(function (g) { return '<div class="item-card gp-item ' + (g.source === 'notion' ? '' : 'draft-card') + '"><h4>' + esc(gpLabel(gpNo(g)) + ' · ' + gpPlainName(g)) + ' <span class="chip ' + (g.source === 'notion' ? 'ok' : 'draft') + '">' + (g.source === 'notion' ? '노션 원문' : '가상 초안') + '</span></h4><div class="tiny"><b>' + esc(g.problem_area || g.category || '') + '</b> <span class="gp-code-i">ⓘ <details class="gp-code-info"><summary>근거·코드 보기</summary><div>원문 코드 ' + esc(g.pattern_code || '없음') + ' · 분류 ' + esc(g.category || '없음') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + ' · 위치 속성 ' + esc(((g.side_attribute && g.side_attribute.options) || SIDE_OPTS).join('/')) + '</div></details></span></div><div>' + esc(g.definition) + '</div></div>'; }).join('');
     } else if (kind === 'gs') {
       h = gsDataHtml();
     } else if (kind === 'ex') {
       var catsEx = exCategories();
       var exFilter = state.exFilter || '';
-      h = '<p class="tiny">운동 100선(EX-001~EX-100) — 전 항목 <b>(임시)</b> 초안, 소장 감수 전. 카테고리 7종: ' + catsEx.map(function (c) { return esc(c.name) + ' ' + c.count + '개'; }).join(' · ') + '</p>' +
+      h = '<p class="tiny">운동(EX) 100선 — 전 항목 <b>(임시)</b> 초안, 소장 감수 전. 카테고리 7종: ' + catsEx.map(function (c) { return esc(c.name) + ' ' + c.count + '개'; }).join(' · ') + '</p>' +
         '<p class="tiny">운동마다 <b>특징(feature)</b> · <b>일반적 효과(general_effect)</b> · <b>알고 하는 운동의 꿀팁(algowalk_tip)</b> · 인지 5항목(awareness)을 담았습니다. 카테고리 칩을 눌러 골라 볼 수 있습니다.</p>' +
         '<div class="row ex-filter" id="ex-filter">' +
         '<button type="button" class="btn small' + (!exFilter ? ' on' : '') + '" data-ex-cat="">전체 (' + EX.exercises.length + ')</button>' +
@@ -1192,7 +1213,7 @@
         var list = EX.exercises.filter(function (e) { return e.category === c.name; });
         return '<div class="ex-group" data-ex-group="' + esc(c.name) + '"><h3 class="ex-group-title">' + esc(c.name) + ' <span class="chip cat-badge">카테고리: ' + esc(c.name) + '</span> <small>' + c.count + '개 · (임시)</small></h3>' +
           list.map(function (e) {
-            return '<details class="item-card ' + (e.id === 'EX-001' ? '' : 'draft-card') + '"><summary><b>' + esc(e.id + ' ' + e.name) + '</b> (' + esc(e.name_en) + ') <span class="chip cat-badge">카테고리: ' + esc(e.category) + '</span> <span class="chip draft">(임시)</span></summary>' +
+            return '<details class="item-card ' + (e.id === 'EX-001' ? '' : 'draft-card') + '"><summary><b>' + esc(exLabel(e)) + ' · ' + esc(e.name) + '</b> (' + esc(e.name_en) + ') <span class="chip cat-badge">카테고리: ' + esc(e.category) + '</span> <span class="chip draft">(임시)</span></summary>' +
               (e.feature ? '<div class="ex-feature"><b>특징</b> ' + esc(e.feature) + '</div>' : '') +
               (e.general_effect ? '<div class="ex-effect"><b>일반적 효과</b> ' + esc(e.general_effect) + '</div>' : '') +
               (e.algowalk_tip ? '<div class="ex-tip"><div class="ex-tip-title">알고 하는 운동의 꿀팁</div><div>' + esc(e.algowalk_tip) + '</div></div>' : '') +
@@ -1203,15 +1224,16 @@
           }).join('') + '</div>';
       }).join('');
     } else if (kind === 'agt') {
-      h = '<p class="tiny">최종 시나리오 100선(AGT-001~AGT-100) — 3축 짝짓기: ① 정상보행 100선(normal_refs) ② 잘못된 보행패턴 100선(patterns) ③ 감각 100선(임시, sensations) + ④ 보행점수 20항목(score_items).</p>' +
+      h = '<p class="tiny">알고걷 타입(AGT) 100선 = 최종 시나리오 100선 — 3축 짝짓기: ① 정상보행 100선 ② 영상에서 본 걷기 패턴 ③ 신체감각(임시) + ④ 보행점수 20항목.</p>' +
         AGT.types.map(function (t) {
-        return '<details class="item-card"><summary><b>' + esc(t.id + ' ' + t.name) + '</b> · ' + esc(t.problem_area) + ' · ' + esc(t.sub_problem) + '</summary>' +
-          '<div>' + esc(t.summary) + '</div>' +
+        return '<details class="item-card"><summary><b>' + esc(agtLabel(t)) + ' · ' + esc(t.name) + '</b> <span class="concl-plain-inline">' + esc(t.plain || '') + '</span> <span class="tiny">' + esc(t.problem_area) + '</span></summary>' +
+          '<div><b>' + esc(t.plain || '') + '</b></div>' +
+          '<div class="tiny">' + esc(t.summary) + '</div>' +
           '<div class="tiny">① 정상 기준: ' + esc((t.normal_refs || []).join(', ')) + '</div>' +
-          '<div class="tiny">② 잘못된 패턴: ' + esc((t.patterns || []).join(', ')) + '</div>' +
-          '<div class="tiny">③ 감각(임시): ' + esc((t.sensations || []).join(', ')) + '</div>' +
+          '<div class="tiny">② 영상에서 본 걷기 패턴: ' + esc((t.patterns || []).map(function (id) { return gpLabelById(id); }).join(', ')) + '</div>' +
+          '<div class="tiny">③ 신체감각(임시): ' + esc((t.sensations || []).map(function (id) { return gsLabelById(id); }).join(', ')) + '</div>' +
           '<div class="tiny">④ 점수 항목: ' + esc((t.score_items || []).join(', ')) + ' · 핵심: ' + t.features.filter(function (f) { return f.role === 'core'; }).map(function (f) { return esc(f.item + f.op + f.value); }).join(', ') + ' · 보조: ' + t.features.filter(function (f) { return f.role === 'support'; }).map(function (f) { return esc(f.item + f.op + f.value); }).join(', ') + '</div>' +
-          '<div class="tiny">운동: ' + esc(t.exercise) + ' (' + esc(t.exercise_ids.join(', ')) + ') · 드릴: ' + esc(t.drill) + '</div><div class="tiny">큐: ' + esc(t.cue) + '</div></details>';
+          '<div class="tiny">운동: ' + esc(t.exercise) + ' (' + esc((t.exercise_ids || []).map(function (id) { return exLabelById(id); }).join(', ')) + ') · 드릴: ' + esc(t.drill) + '</div><div class="tiny">큐: ' + esc(t.cue) + '</div></details>';
       }).join('');
     } else if (kind === 'w100') {
       h = '<p class="tiny">' + esc(NORMAL_DATA.notice || '') + ' — 총 ' + NORMAL.length + '개 (1~100번선, 101·100-1·100-2 제외).</p>' +
@@ -1244,7 +1266,7 @@
     var cats = GS.categories || GS.zones || [];
     var filter = Number(state.gsFilter || 0);
     var h = '<p class="three-langs">' + esc(THREE_LANGS_SENTENCE) + '</p>';
-    h += '<p class="tiny">신체감각 100선(GS-001~GS-100) · <b class="chip draft">(임시)</b> 10개 분류 × 10문항 = 100문항 · 정식 완성본 전까지 전부 가상 연구용 초안(source: draft) · 기준: ' + esc(GS.framework_ref || '2026-12-15 신체감각 100선 개발 구상') + ' · 좌우는 문항이 아니라 위치 속성(side: 왼쪽/오른쪽/양쪽)으로 기록합니다.</p>';
+    h += '<p class="tiny">신체감각(GS) 100선 · <b class="chip draft">(임시)</b> 10개 분류 × 10문항 = 100문항 · 정식 완성본 전까지 전부 가상 연구용 초안 · 기준: ' + esc(GS.framework_ref || '2026-12-15 신체감각 100선 개발 구상') + ' · 좌우는 문항이 아니라 위치 속성(side: 왼쪽/오른쪽/양쪽)으로 기록합니다.</p>';
     if (GS.principles && GS.principles.length) {
       h += '<div class="gs-block"><h3>핵심 원칙 5가지</h3><ol class="gs-principles">' + GS.principles.map(function (p) {
         return '<li><b>' + esc(p.name) + '</b> — ' + esc(p.text) + '</li>';
@@ -1255,7 +1277,7 @@
       h += '<div class="gs-block gs-example"><h3>' + esc(ce.title) + '</h3>' +
         '<table class="tbl"><thead><tr><th>발생 시점</th><th>환자가 느낀 감각 (느낌의 언어)</th><th>치료자 해석 (가설 · 감각과 분리)</th></tr></thead><tbody>' +
         (ce.rows || []).map(function (r) {
-          return '<tr><td>' + esc(r.moment) + '</td><td>' + esc(r.sensation) + (r.gs_ref && r.gs_ref.length ? ' <span class="gs-id">' + esc(r.gs_ref.join(', ')) + '</span>' : '') + '</td><td>' + esc(r.interpretation) + '</td></tr>';
+          return '<tr><td>' + esc(r.moment) + '</td><td>' + esc(r.sensation) + (r.gs_ref && r.gs_ref.length ? ' <span class="gs-id">' + esc(r.gs_ref.map(function (id) { return gsLabelById(id); }).join(', ')) + '</span>' : '') + '</td><td>' + esc(r.interpretation) + '</td></tr>';
         }).join('') + '</tbody></table>' +
         '<div class="ex-line"><b>검증 방법</b> ' + esc(ce.verification) + '</div>' +
         '<div class="ex-line"><b>핵심 큐</b> ' + esc(ce.cue) + '</div>' +
@@ -1275,7 +1297,7 @@
     h += '<p class="tiny">' + (filter === 0 ? '10개 분류 전체 100문항' : (filter + '. ' + esc(gsCatName(qs[0] || {})) + ' ' + qs.length + '문항')) + ' · 문항 문장은 순수 감각, 원인 해석은 <b>치료자 해석 가설(별도)</b>로 분리</p>';
     h += qs.map(function (q) {
       var cno = gsCatNo(q);
-      return '<div class="item-card draft-card gs-q" data-cat="' + cno + '"><h4>' + esc(q.id + ' ' + q.text) + ' <span class="gs-cat' + (cno >= 9 ? ' c' + cno : '') + '">' + esc(gsCatName(q)) + '</span> <span class="chip draft">(임시)</span></h4>' +
+      return '<div class="item-card draft-card gs-q" data-cat="' + cno + '"><h4>' + esc(gsLabel(q)) + ' · ' + esc(q.text) + ' <span class="gs-cat' + (cno >= 9 ? ' c' + cno : '') + '">' + esc(gsCatName(q)) + '</span> <span class="chip draft">(임시)</span></h4>' +
         '<div class="gs-question-note"><b>치료자 해석 가설(별도)</b> ' + esc(q.therapist_note || '') + '</div>' +
         (isSafetyQ(q) ? '<div class="tiny" style="color:#8f1d1d">' + esc(GS_SAFETY_NOTICE) + '</div>' : '') + '</div>';
     }).join('');
