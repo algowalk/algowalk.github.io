@@ -1007,7 +1007,8 @@
       '<div class="ab-summary" id="ab-summary">' +
       '<span class="chip ok">일치 ' + cmp.counts.same + '</span> <span class="chip warn">다름 ' + cmp.counts.diff + '</span> <span class="chip draft">A만 ' + cmp.counts.aOnly + '</span> <span class="chip draft">B만 ' + cmp.counts.bOnly + '</span>' +
       '<div class="tiny">A 점수 ' + (aTot.status === '보류' ? '보류' : fmtScore(aTot.converted) + '점') + ' (' + aTot.judgeable + '/20) · B 점수 ' + (bTot.status === '보류' ? '보류' : fmtScore(bTot.converted) + '점') + ' (' + bTot.judgeable + '/20) — 합산하지 않고 따로 병기합니다.</div></div>' +
-      '<div id="ab-rows">' + rowsHtml + '</div>' +
+      '<details class="ab-details" id="ab-details"><summary>항목별 A ↔ B 비교 펼치기 (' + cmp.rows.length + '항목 · 일치 ' + cmp.counts.same + ' · 다름 ' + cmp.counts.diff + ' · A만 ' + cmp.counts.aOnly + ' · B만 ' + cmp.counts.bOnly + ')</summary>' +
+      '<div id="ab-rows">' + rowsHtml + '</div></details>' +
       '<p class="tiny ab-rule" id="ab-rule">' + esc(cmp.rule) + '</p>' +
       '</div>';
   }

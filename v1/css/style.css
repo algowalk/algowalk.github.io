@@ -570,3 +570,5 @@ summary { cursor: pointer; font-size: 13px; color: var(--brand); }
   .rtab b { font-size: 11px; letter-spacing: -0.02em; }
   .rtab small { font-size: 10px; }
 }
+.ab-details > summary { font-weight: 700; color: #4b3a7a; font-size: 13.5px; padding: 5px 0; cursor: pointer; }
+.ab-details[open] { margin-bottom: 4px; }
