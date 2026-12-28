@@ -3,6 +3,7 @@
   'use strict';
   var SC = window.AG_SCORING, AGT = window.AG_AGT, GP = window.AG_GP, GS = window.AG_GS, EX = window.AG_EX;
   var ENG = window.AGEngine, FEAT = window.AGFeatures;
+  var FEEL = window.AGFeel;
   var WALK = window.WALKING100 ? window.WALKING100.sets[0].items : [];
   var WBYNO = {}; WALK.forEach(function (w) { WBYNO[w.no] = w; });
   var GPBYID = {}; GP.patterns.forEach(function (g) { GPBYID[g.id] = g; });
@@ -322,6 +323,8 @@
   function switchTab(name) {
     $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
     $$('.tab').forEach(function (s) { s.classList.toggle('on', s.id === 'tab-' + name); });
+    if (name === 'feel' && FEEL) FEEL.onShow();
+    if (name === 'result') { if (state.result && $('#conclusion-card')) refreshScenarioCard(); else refreshFeelWidgets(); }
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
   $$('#tabs button').forEach(function (b) { b.addEventListener('click', function () { switchTab(b.dataset.tab); }); });
@@ -430,7 +433,7 @@
         F2_DIAGRAM + '<div class="seg mseg feel-btns f2-btns" role="group" aria-label="풋 2 발 진행 방향 (세 단계)">' + f2opts + '</div></div>';
     }
     var lad = feelLadder(code);
-    var f3note = code === 'F3' ? '<div class="tiny f3-feel-link">발바닥에서 체중이 어디로 지나가는지는 <a href="#gs-section">본인의 느낌(감각 팩터)</a> 쪽에서 답합니다 — 같은 문항을 두 곳에서 묻지 않습니다.</div>' : '';
+    var f3note = code === 'F3' ? '<div class="tiny f3-feel-link">발바닥에서 체중이 어디로 지나가는지는 <a href="#gs-section" data-goto-feel="next">③ 내 보행 느낌 검사</a> 쪽에서 답합니다 — 같은 문항을 두 곳에서 묻지 않습니다.</div>' : '';
     var btns = [5, 4, 3, 2, 1].map(function (v) {
       return '<button type="button" class="feel-btn' + (v0 === v ? ' on' : '') + '" data-code="' + code + '" data-val="' + v + '">' + esc(lad[5 - v]) + '</button>';
     }).join('') + '<button type="button" class="feel-btn zero' + (v0 === 0 ? ' on' : '') + '" data-code="' + code + '" data-val="0">모르겠음</button>';
@@ -879,45 +882,98 @@
       '<ul class="sv-list sv-pattern-refs">' + patRefsHtml + '</ul></div>' +
       '<div class="sv-axis"><div class="sv-axis-title"><span class="sv-no">③</span> 감각 — 신체감각 100선 (임시) · ' + (sv.sensation.confirmed ? sv.sensation.checkedCount + '/' + sv.sensation.total + ' 확인됨' : '확인 필요') + '</div>' +
       '<ul class="sv-list">' + senseHtml + '</ul>' +
-      '<div class="tiny">감각 100선은 정식 완성본 전의 <b>(임시)</b> 초안입니다. 결과 화면 아래 GS 문항에서 본인이 체크하면 함께 저장되며, 체크 전에는 감각 축을 ‘확인 필요’로 둡니다.</div></div>' +
+      '<div class="tiny">감각 100선은 정식 완성본 전의 <b>(임시)</b> 초안입니다. ③ 내 보행 느낌 검사에서 답하면 함께 표시되며, 답하기 전에는 감각 축을 ‘확인 필요’로 둡니다.</div></div>' +
       prHtml +
       '<div class="sv-headline"><b>시나리오:</b> ' + esc(sv.headline) + '</div>' +
       '<div class="tiny">확정도 <b>' + esc(sv.confidence) + '</b> — ' + esc(sv.basis.join(' · ')) + '</div>' +
       '</div>';
   }
-  /* 결과 두 칸 — 「영상에서 본 것」(웹이 영상에서 봄) vs 「본인이 느낀 것」(본인의 보행 느낌 — 감각 팩터 · 점수 아님) */
+  /* 결과 두 칸 — 「영상에서 본 것」(웹이 영상에서 봄) vs 「본인이 느낀 것」(내 보행 느낌 검사 — 영상 점수와 따로) */
   function twoBranchHtml(res, gsMap) {
     var t = res.representative ? res.representative.type : (res.top[0] ? res.top[0].type : null);
     if (!t) return '';
     var rank = ENG.scenarioRank(res);
-    var gm = gsMap || {};
     var qids = t.sensations || [];
-    var checked = qids.filter(function (id) { return gm[id] && gm[id].checked; });
-    var topFeel = checked.slice(0, 3).map(function (id) { var q = GSBYID[id] || {}; return '<li>' + esc(gsLabelById(id)) + ' ' + esc(q.text || '') + '</li>'; }).join('');
     var gps = (t.patterns || []).map(function (id) { var g = GPBYID[id]; return g ? gpNo(g) + '번 ' + gpPlainName(g) : ''; }).filter(Boolean).slice(0, 3).join(' · ');
     return '<div class="card two-branch" id="two-branch"><div class="tb-col tb-web"><div class="tb-title">🎥 영상에서 본 것 <span class="tiny">(웹이 영상에서 봄)</span></div>' +
       '<div><b>' + esc(agtLabel(rank.no)) + ' · 「' + esc(rank.name) + '」</b>' + (t.plain ? ' — ' + esc(t.plain) : '') + '</div>' +
       '<div class="tiny">걷기 패턴: ' + esc(gps || '—') + ' · 보행점수(영상 채점): ' + (res.score.total.status === "보류" ? "보류" : fmtScore(res.score.total.converted) + "점") + " · 판단 " + res.score.total.judgeable + "/20</div></div>" +
-      '<div class="tb-col tb-me"><div class="tb-title">🖐 본인이 느낀 것 <span class="tiny">(본인의 보행 느낌 · 감각 팩터 — 점수 아님)</span></div>' +
-      '<div class="tiny">이 유형에 연결된 느낌 문항 ' + qids.length + '개 중 <b id="tb-feel-count">' + checked.length + '개</b> 표시함 — 점수·등급은 매기지 않습니다. ' +
-      (topFeel ? '가장 크게 느낀 것:<ul class="tb-feel-list">' + topFeel + '</ul>' : '아직 표시하지 않았습니다 — 아래 「본인의 보행 느낌 — 감각 팩터」에서 체크해 주세요.') + '</div>' +
-      '<details class="tiny"><summary>ⓘ 영상 채점과 감각 팩터는 왜 따로인가요?</summary><div>보행 점수 100(5영역×4항목)은 웹이 영상에서 본 것을 채점하는 것이고, 감각 팩터는 걸어 본 본인이 느낀 것을 그대로 적는 것입니다 — 둘을 하나의 점수로 합치지 않습니다. 감각 팩터는 문항 수를 20개에 맞추지 않고 GS(신체감각 100선) 기준 문항을 씁니다.</div></details></div></div>';
+      '<div class="tb-col tb-me"><div class="tb-title">🖐 본인이 느낀 것 <span class="tiny">(내 보행 느낌 — 영상 점수와 따로)</span></div>' +
+      '<div class="tiny">이 유형에 연결된 느낌 문항 ' + qids.length + '개는 <b>③ 내 보행 느낌</b> 검사에서 답해요 — 점수·등급은 매기지 않고 영상 점수와 합산하지 않습니다.</div>' +
+      '<div id="tb-feel-body">' + feelSummaryBodyHtml() + '</div>' +
+      '<details class="tiny"><summary>ⓘ 영상 채점과 내 보행 느낌은 왜 따로인가요?</summary><div>보행 점수 100(5영역×4항목)은 웹이 영상에서 본 것을 채점하는 것이고, 내 보행 느낌 점수는 걸어 본 본인이 느낀 것을 답한 것입니다 — 둘을 하나의 점수로 합치지 않습니다.</div></details></div></div>';
   }
-  function refreshFeelCount() {
-    var root = $('#result-root'); if (!root) return;
-    var n = $$('input[data-gs]:checked', root).length;
-    var c = $('#gs-factor-count', root); if (c) c.textContent = n + '개';
-    var c2 = $('#tb-feel-count', root); if (c2) c2.textContent = n + '개';
+  function fmtDateShort(d) { try { return new Date(d).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+  function feelGsMap() {
+    var out = {};
+    if (!FEEL) return out;
+    var ans = FEEL.getAnswers() || {};
+    var sideKo = { left: '왼쪽', right: '오른쪽', both: '양쪽' };
+    Object.keys(ans).forEach(function (id) {
+      var a = ans[id];
+      if (FEEL.hasAnyAnswer(a)) out[id] = { checked: true, side: a.side ? (sideKo[a.side] || null) : null };
+    });
+    return out;
+  }
+  function feelInlineLine() {
+    if (!FEEL) return '③ 내 보행 느낌에서 답해요';
+    var si = FEEL.summaryInfo();
+    if (!si.has) return '아직 없음 — 20개 시작';
+    if (si.inProgress) return '20개 진행 중 ' + si.inProgress.done + ' / ' + si.inProgress.total + ' · 이어하기(남은 ' + si.inProgress.remaining + '개)';
+    var lat = si.latest, sc = lat && lat.score;
+    var txt = sc ? (lat.stage + '개 기준 ' + (sc.status === 'ok' ? sc.value + '점' : '보류')) : '기록 있음';
+    if (si.nextStage) txt += ' · ' + si.nextStage + '개 ' + (si.nextAnsweredNew > 0 ? '이어하기(남은 ' + si.nextRemainingNew + '개)' : '시작하기(남은 ' + si.nextRemainingNew + '개)');
+    return txt;
+  }
+  /* ② 결과의 「본인의 보행 느낌」 자리 — 새 20·50·70·100 검사 요약 + ③ 이동 버튼 (기존 감각 팩터 체크리스트 대체) */
+  function feelSummaryBodyHtml() {
+    if (!FEEL) return '';
+    var si = FEEL.summaryInfo();
+    if (!si.has) {
+      return '<p class="tiny">아직 내 보행 느낌 검사 기록이 없어요.</p>' +
+        '<div class="row"><button type="button" class="btn primary small" data-goto-feel="20">③ 내 보행 느낌에서 20개 시작</button></div>';
+    }
+    if (si.inProgress) {
+      return '<p class="tiny">20개 검사 진행 중 — <b>' + si.inProgress.done + ' / ' + si.inProgress.total + '</b> · 남은 ' + si.inProgress.remaining + '개</p>' +
+        '<div class="row"><button type="button" class="btn primary small" data-goto-feel="20">③ 내 보행 느낌에서 이어하기(남은 ' + si.inProgress.remaining + '개)</button></div>';
+    }
+    var lat = si.latest, sc = lat && lat.score;
+    var h = '<div class="feel-mini-score">최근 내 보행 느낌 점수 <b>' + (sc ? (sc.status === 'ok' ? sc.value + '점' : '점수 보류') : '—') + '</b>' +
+      ' <span class="tiny">(' + (lat ? lat.stage + '개 기준 · ' + fmtDateShort(lat.date) : '') + ')</span></div>';
+    if (sc && sc.subs) {
+      var subTxt = ['20', '50', '70'].filter(function (k) { return sc.subs[k] && Number(k) < lat.stage; }).map(function (k) { return k + '개 기준 ' + (sc.subs[k].status === 'ok' ? sc.subs[k].value + '점' : '보류'); }).join(' · ');
+      if (subTxt) h += '<div class="tiny">' + esc(subTxt) + '</div>';
+    }
+    h += '<p class="tiny">높을수록 걸을 때 몸이 수월하게 느껴진다는 뜻이에요 · 영상 보행 점수와 합산하지 않아요.</p>';
+    if (si.nextStage) {
+      h += '<div class="row"><button type="button" class="btn primary small" data-goto-feel="' + si.nextStage + '">③ 내 보행 느낌 · ' + si.nextStage + '개 ' + (si.nextAnsweredNew > 0 ? '이어하기(남은 ' + si.nextRemainingNew + '개)' : '시작하기(남은 ' + si.nextRemainingNew + '개)') + '</button>' +
+        '<button type="button" class="btn small" data-goto-feel="home">③ 내 보행 느낌 열기</button></div>';
+    } else {
+      h += '<div class="row"><button type="button" class="btn small" data-goto-feel="home">③ 내 보행 느낌 보기</button></div>';
+    }
+    return h;
+  }
+  function feelSummaryCardHtml() {
+    return '<div id="gs-section" class="owner-card owner-self feel-summary-card">' +
+      '<h3><span class="owner-ico" aria-hidden="true">🖐</span> 본인의 보행 느낌 <span class="owner-badge">본인이 느낀 것</span></h3>' +
+      '<p class="gs-guide-line">걸어 보고, 걸음이 어떻게 느껴지는지 표시해 주세요.</p>' +
+      '<div id="feel-summary-body">' + feelSummaryBodyHtml() + '</div>' +
+      '<p class="tiny">새 검사는 <b>③ 내 보행 느낌</b> 탭의 20·50·70·100에서 해요. 이 칸은 영상 채점(보행 점수 100)과 따로이며 점수를 섞지 않습니다.</p>' +
+      '</div>';
+  }
+  function refreshFeelWidgets() {
+    var b = $('#feel-summary-body'); if (b) b.innerHTML = feelSummaryBodyHtml();
+    var tb = $('#tb-feel-body'); if (tb) tb.innerHTML = feelSummaryBodyHtml();
   }
   function refreshScenarioCard() {
     if (!state.result) return;
-    var gs = collectGs($('#result-root'));
+    var gs = feelGsMap();
     [['scenario-card', scenarioCardHtml], ['conclusion-card', conclusionHtml], ['two-branch', twoBranchHtml]].forEach(function (pair) {
       var el = document.getElementById(pair[0]); if (!el) return;
       var tmp = document.createElement('div'); tmp.innerHTML = pair[1](state.result, gs);
       var nw = tmp.firstElementChild; if (nw) el.parentNode.replaceChild(nw, el);
     });
-    refreshFeelCount();
+    refreshFeelWidgets();
     var gf = $('#btn-go-feedback'); if (gf) gf.addEventListener('click', goFeedback);
     bindResultButtons();
   }
@@ -966,12 +1022,11 @@
     if (!t) return '';
     function nums(arr) { return arr.slice(0, 3).join(', ') + (arr.length > 3 ? ' 외 ' + (arr.length - 3) + '개' : ''); }
     var gps = (t.patterns || []).map(function (id) { var g = GPBYID[id]; return gpNo(g || { id: id }) + '번'; });
-    var gss = (t.sensations || []).map(function (id) { return idNo(id) + '번'; });
     var exs = (t.exercise_ids || []).map(function (id) { var e = EXBYID[id]; return idNo(id) + '번' + (e ? ' ' + e.name : ''); });
     var ns = (t.normal_refs || []).map(function (id) { return idNo(id) + '번'; });
     var lines = [];
     if (gps.length) lines.push('<a class="sum-line" href="#gp-section"><b>영상에서 본 걷기 패턴</b> · ' + esc(nums(gps)) + ' <span class="tiny">(영상에서 본 기록)</span></a>');
-    if (gss.length) lines.push('<a class="sum-line" href="#gs-section"><b>본인이 느끼는 몸의 감각</b> · ' + esc(nums(gss)) + ' <span class="tiny">(본인이 느끼는 것 · 임시)</span></a>');
+    lines.push('<a class="sum-line" href="#gs-section" data-goto-feel="next"><b>본인의 보행 느낌</b> · ' + esc(feelInlineLine()) + ' <span class="tiny">(③ 내 보행 느낌 검사 · 영상 점수와 따로)</span></a>');
     if (exs.length) lines.push('<a class="sum-line" href="#ex-section"><b>해결 운동</b> · ' + esc(nums(exs)) + ' <span class="tiny">(오늘 해 볼 운동)</span></a>');
     if (ns.length) lines.push('<a class="sum-line" href="#normal-refs"><b>관련 정상보행 원리</b> · ' + esc(nums(ns)) + ' <span class="tiny">(정상 기준)</span></a>');
     return lines.length ? '<div class="concl-sums" id="concl-sums">' + lines.join('') + '</div>' : '';
@@ -1149,10 +1204,6 @@
       return '<div class="item-card"><h4>보행 ' + w.no + '선 · ' + esc(w.title) + '</h4><div>' + esc(w.oneLine || '') + '</div>' +
         (w.insight ? '<details><summary>통찰 풀이 보기</summary><div class="tiny" style="white-space:pre-wrap">' + esc(w.insight) + '</div></details>' : '') + '</div>';
     }).join(''));
-    var sensHtml = t.sensations.map(function (sid) {
-      var q = GSBYID[sid]; if (!q) return '';
-      return gsItemHtml(q, false, null);
-    }).join('');
     var exHtml = t.exercises.map(function (ex, i) {
       var full = EXBYID[ex.id] || ex;
       return exerciseCard(full, ex, i);
@@ -1166,13 +1217,7 @@
       '<p class="tiny">※ “원인”은 진단이 아니라 영상에서 보인 특징으로 추정한 <b>가능한 원인</b>입니다.</p>' +
       sideCompareHtml(an) +
       gpSectionHtml(t, an) +
-      '<div id="gs-section" class="owner-card owner-self">' +
-      '<h3><span class="owner-ico" aria-hidden="true">🖐</span> 본인의 보행 느낌 <span class="abbr-once">— 감각 팩터 (GS)</span> <span class="owner-badge">본인이 느낀 것</span></h3>' +
-      '<p class="gs-guide-line">직접 걸어 보고, 걸음이 어떻게 느껴지는지 표시해 주세요.</p>' +
-      '<p class="tiny">걸어 본 본인이 직접 답하는 것입니다. <b>점수가 아닙니다</b> — 몇 개를 골랐는지만 셉니다(<b id="gs-factor-count">0개</b>). 위치는 <b>[왼쪽] [오른쪽] [양쪽]</b>으로 고르면 기기에 함께 저장됩니다. <details class="why-info"><summary>ⓘ</summary><div class="tiny">이 칸은 영상 채점(보행 점수 100)과 따로이며 점수에 섞지 않습니다. 항목은 GS(신체감각 100선) 기준이며 20개·100점 같은 점수 체계에 넣지 않습니다.</div></details></p>' +
-      sensHtml +
-      '<p class="gs-safety" id="gs-safety-result" hidden>' + esc(GS_SAFETY_NOTICE) + '</p>' +
-      '<p class="tiny">위 문항은 10개 분류 × 10문항(신체감각 100선 — <b>(임시)</b> 가상 연구용 초안) 중 이 유형에 짝지어진 문항입니다. 이 질문은 진단이 아닙니다.</p></div>' +
+      feelSummaryCardHtml() +
       '<h3 id="ex-section">오늘의 운동 (운동 100선 연결 <span class="chip draft">(임시)</span> · 카테고리 표시)</h3>' + exHtml +
       '<h3>오늘의 보행 드릴</h3>' + drillHtml +
       '<h3>재관찰 방법</h3><p>' + esc(t.recheck) + '</p>' +
@@ -1235,9 +1280,10 @@
       '<details><summary>근거 특징 일치·불일치 표 보기</summary>' + evidenceHtml(res) + '</details>' +
       (res.representative ? '<p class="tiny">대표 유형 조건: 판단가능 ≥ 12/20 · 일치 가중 ≥ 4 · 1·2위 차이 ≥ 2. 연구용 분류입니다. 통증의 원인·질환을 영상으로 단정하지 않습니다.</p>' : '') + '</div>';
     var fixView = (res.view === 'side' || res.view === 'rear' || res.view === 'front' || res.view === 'all') ? res.view : 'side';
-    root.innerHTML = mirrorNoticeHtml(res) + handConfirmHtml(res) + camSideNoticeHtml(res) + conclusionHtml(res, {}) + twoBranchHtml(res, {}) + scenarioCardHtml(res, {}) + head + manualFixBoxHtml(fixView) + tc + (t ? typeDetail(t, res) : '');
+    var fgs = feelGsMap();
+    root.innerHTML = mirrorNoticeHtml(res) + handConfirmHtml(res) + camSideNoticeHtml(res) + conclusionHtml(res, fgs) + twoBranchHtml(res, fgs) + scenarioCardHtml(res, fgs) + head + manualFixBoxHtml(fixView) + tc + (t ? typeDetail(t, res) : '');
     wrapTbl(root);
-    bindGsContainer(root); bindGpContainer(root); bindManualFix(root); updateGsSafety(root); refreshFeelCount();
+    bindGsContainer(root); bindGpContainer(root); bindManualFix(root); updateGsSafety(root); refreshFeelWidgets();
     if (!root._svBound) {
       root._svBound = true;
       root.addEventListener('change', function (e) {
@@ -1698,8 +1744,37 @@
   bindGsContainer($('#gs-card'));
   bindGpContainer($('#result-root'));
   var tl = $('#three-langs'); if (tl) tl.dataset.sentence = THREE_LANGS_SENTENCE;
+  /* ③ 내 보행 느낌 검사 초기화 (20·50·70·100) */
+  if (FEEL) {
+    FEEL.init({
+      toast: toast,
+      goTab: switchTab,
+      getSnapshots: function () { return state.resultsByView || {}; },
+      getActiveView: function () { return state.activeResultView || null; },
+      onChange: function () { refreshFeelWidgets(); }
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[data-goto-feel]') : null;
+    if (!t || !FEEL) return;
+    e.preventDefault();
+    var val = t.getAttribute('data-goto-feel');
+    switchTab('feel');
+    if (val === 'next') {
+      var si = FEEL.summaryInfo();
+      if (si.inProgress) FEEL.openStage(20);
+      else if (si.nextStage) FEEL.openStage(si.nextStage);
+      else if (si.latest) FEEL.showResult(si.latest.id);
+      else FEEL.showHome();
+    } else if (val === 'home' || val === '') {
+      FEEL.showHome();
+    } else if (val) {
+      FEEL.openStage(Number(val));
+      FEEL.onShow();
+    }
+  });
   renderHistory();
   initResultViews();
   renderDataList('gp');
-  window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, gsCatName: gsCatName, isSafetyQ: isSafetyQ, collectGp: collectGp, typeDetail: typeDetail, gpItemHtml: gpItemHtml, showResultView: showResultView, storeResultForView: storeResultForView, resultViewTabHtml: resultViewTabHtml, loadResultsByView: loadResultsByView, viewLabel: viewLabel, samplingConfig: { targetFps: SAMPLE_FPS, maxFrames: MAX_SAMPLE_FRAMES } };
+  window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, gsCatName: gsCatName, isSafetyQ: isSafetyQ, collectGp: collectGp, typeDetail: typeDetail, gpItemHtml: gpItemHtml, showResultView: showResultView, storeResultForView: storeResultForView, resultViewTabHtml: resultViewTabHtml, loadResultsByView: loadResultsByView, viewLabel: viewLabel, samplingConfig: { targetFps: SAMPLE_FPS, maxFrames: MAX_SAMPLE_FRAMES }, FEEL: FEEL, feelGsMap: feelGsMap, feelSummaryBodyHtml: feelSummaryBodyHtml };
 })();

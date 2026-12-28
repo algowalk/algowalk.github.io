@@ -687,7 +687,7 @@
     var basis = [
       '판단 항목 ' + j + '/' + sc.total.totalItems + (sc.total.status === '보류' ? ' (종합 보류)' : ' · ' + (sc.total.converted !== null ? sc.total.converted + '점' : '')) + ' · 신뢰도 ' + sc.total.reliability,
       '패턴 후보 ' + pick.id + ' — ' + simLabel(pick) + (judgeRes.representative ? ' · 대표 판정' : ' · 판정 보류(대표 아님)'),
-      '감각 ' + (checkedCount ? (checkedCount + '/' + senses.length + ' 확인됨') : ('미확인(0/' + senses.length + ') — 결과 화면 GS 문항에서 체크'))
+      '감각 ' + (checkedCount ? (checkedCount + '/' + senses.length + ' 확인됨') : ('미확인(0/' + senses.length + ') — ③ 내 보행 느낌 검사에서 답'))
     ];
     var weakTxt = weakAll.length ? weakAll.map(function (x) { return x.name + ' ' + x.value + '점'; }).join(', ') : '두드러진 약점 항목 없음';
     var headline = '정상 보행 기준에서 ' + weakTxt + '이(가) 어긋나 있고, 패턴 후보는 ' + pick.id + ' 「' + pick.name + '」 (' + simLabel(pick) + '), 감각은 ' + (checkedCount ? (checkedCount + '개 확인됨') : '아직 확인 전') + ' — 확정도 ' + conf + '.';
