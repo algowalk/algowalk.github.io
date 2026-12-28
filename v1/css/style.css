@@ -372,3 +372,4 @@ summary { cursor: pointer; font-size: 13px; color: var(--brand); }
 @media (min-width: 560px) { .two-branch { grid-template-columns: 1fr 1fr; } }
 .f1-diagram { margin: 4px 0; overflow-x: auto; }
 .f1-diagram svg { max-width: 100%; height: auto; }
+.f3-feel-link a { color: #0b6e4f; font-weight: 700; }
