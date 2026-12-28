@@ -54,7 +54,8 @@
   function exLabelById(id, abbr) { return exLabel({ id: id }, abbr); }
   function gpLabelById(id, abbr) { return gpLabel(idNo(id), abbr); }
 
-  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown' };
+  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown', gpObserverMode: false };
+  try { state.gpObserverMode = localStorage.getItem('agv1.gpObserverMode') === '1'; } catch (e) {}
 
   /* ================= 촬영 좌우(걷는 분 기준) 선택 — 옆모습(과 통합)에서만 보인다 ================= */
   function currentViewSel() { return ($('#view-select') && $('#view-select').value) || 'side'; }
@@ -215,6 +216,12 @@
       updateGpSrcLabel(item, cb);
     });
     root.addEventListener('change', function (e) {
+      if (e.target && e.target.id === 'gp-observer-switch') {
+        state.gpObserverMode = !!e.target.checked;
+        try { localStorage.setItem('agv1.gpObserverMode', state.gpObserverMode ? '1' : ''); } catch (er) {}
+        var sec = document.getElementById('gp-section'); if (sec) sec.classList.toggle('observer-on', state.gpObserverMode);
+        return;
+      }
       var cb = e.target;
       if (!cb || !cb.matches || !cb.matches('input[data-gp]')) return;
       var id = cb.dataset.gp;
@@ -833,6 +840,73 @@
       '<table class="tbl"><thead><tr><th>항목</th><th class="num">왼쪽</th><th class="num">오른쪽</th><th class="num">좌우 차이</th></tr></thead><tbody>' + rows + '</tbody></table>' +
       '<p class="tiny">이 숫자들은 영상에서 본 참고값입니다(진단 아님).</p></div>';
   }
+  /* ================= 영상에서 본 걷기 패턴(GP) — 웹이 영상에서 먼저 짚고(확신도), 옆에서 봐 주는 사람이 고친다 ================= */
+  function gpAutoItems(t, an) {
+    var out = [];
+    var sc = (an && an.view === 'side' && an.sideCompare) ? an.sideCompare : null;
+    var itemVals = state.items || (state.result && state.result.items) || {};
+    (t.patterns || []).forEach(function (id) {
+      var g = GPBYID[id]; if (!g) return;
+      var est = sc ? ENG.estimateGpSide(g, sc, an.view) : null;
+      var codes = g.score_items || [];
+      var vals = codes.map(function (c) { return Number(itemVals[c] || 0); });
+      var judged = vals.filter(function (v) { return v > 0; });
+      var low = judged.filter(function (v) { return v <= 2; }).length;
+      var conf;
+      if ((est && est.side) && judged.length >= 2 && low >= 1) conf = '높음';
+      else if ((est && est.side) && judged.length >= 1) conf = '중간';
+      else if (low >= 2) conf = '중간';
+      else if (judged.length >= 1 || (est && est.side)) conf = '낮음';
+      else conf = '판단 보류';
+      var sideTxt = est && est.side ? est.side : '판단 보류';
+      var basis = [];
+      if (est && est.basis) basis.push('좌우: ' + est.basis);
+      if (codes.length) basis.push('점수 항목(' + codes.join('/') + '): ' + codes.map(function (c, i) { return c + ' ' + (vals[i] > 0 ? vals[i] + '점' : '판단불가'); }).join(' · ') + ' — 낮은 항목 ' + low + '/' + judged.length);
+      if (!est) basis.push((an && an.view !== 'side') ? '이 촬영 방향에서는 좌우 자동 추정을 하지 않습니다.' : '좌우 비교 지표가 없어 좌우는 판단 보류입니다.');
+      out.push({ g: g, no: gpNo(g), name: gpPlainName(g), side: sideTxt, conf: conf, basis: basis.join(' · ') });
+    });
+    return out;
+  }
+  function gpSectionHtml(t, an) {
+    var auto = gpAutoItems(t, an);
+    var confCls = { '높음': 'ok', '중간': 'warn', '낮음': 'draft', '판단 보류': 'draft' };
+    var autoHtml = auto.map(function (a) {
+      return '<div class="gp-auto-item" data-gp-item="' + esc(a.g.id) + '" data-conf="' + esc(a.conf) + '">' +
+        '<div><b>' + esc(a.no + '번 · ' + a.name) + '</b> <span class="chip ' + (confCls[a.conf] || 'draft') + '">확신 ' + esc(a.conf) + '</span> <span class="chip gp-side-est">' + esc(a.side) + '</span></div>' +
+        '<div class="tiny"><b>영상에서 본 것</b> <details class="why-info"><summary aria-label="판정 근거">ⓘ</summary><div class="tiny">' + esc(a.basis) + '</div></details></div></div>';
+    }).join('');
+    var sc0 = (an && an.view === 'side' && an.sideCompare) ? an.sideCompare : null;
+    var gpList = (t.patterns || []).map(function (id) {
+      var g = GPBYID[id]; if (!g) return '';
+      return gpItemHtml(g, sc0 ? ENG.estimateGpSide(g, sc0, an.view) : null);
+    }).join('');
+    return '<div id="gp-section" class="owner-card owner-video' + (state.gpObserverMode ? ' observer-on' : '') + '">' +
+      '<h3 id="gp-heading"><span class="owner-ico" aria-hidden="true">🎥</span> 영상에서 본 걷기 패턴 <span class="abbr-once">(GP)</span> <span class="owner-badge">영상에서 본 것</span></h3>' +
+      '<p class="gp-guide-line">영상을 보는 사람이 체크합니다. 올린 분이 직접 해도 되고, 옆에서 봐 주는 치료사가 해도 됩니다.</p>' +
+      '<p class="gp-guide-sub tiny">본인이 답하는 설문이 아닙니다.</p>' +
+      '<p class="tiny gp-auto-note"><b>웹이 영상에서 먼저 짚었습니다.</b> 이름·번호·좌우와 확신도를 먼저 보여 드립니다. 확신이 낮은 항목은 옆에서 봐 주는 사람이 고칠 수 있습니다.</p>' +
+      (autoHtml ? '<div class="gp-auto-list" id="gp-auto-list">' + autoHtml + '</div>' : '') +
+      '<label class="obs-switch"><input type="checkbox" id="gp-observer-switch"' + (state.gpObserverMode ? ' checked' : '') + '> <b>다른 사람이 볼 때</b> <span class="tiny">— 옆에서 봐 주는 사람이 체크하고 고칠 때 켜세요</span></label>' +
+      '<p class="tiny gp-observer-only-note">이 칸은 옆에서 봐 주는 사람(치료사 등)이 채우는 칸입니다. 혼자 보셨다면 비워 두고 넘어가셔도 됩니다.</p>' +
+      ((an && an.view !== 'side' && an.sideAiDisabled) ? '<p class="gp-ai-off" id="gp-ai-off">⚠ ' + esc(an.sideAiNote || ((an.view === 'rear' ? '뒷모습' : '정면') + ' 영상은 좌우가 헷갈려 보일 수 있어 패턴 좌우 자동 추정을 비워 두었습니다. 영상을 보고 직접 골라 주세요.')) + '</p>' : '') +
+      '<details class="gp-fix" id="gp-fix"><summary>틀린 항목이 있으면 고치기</summary>' + gpList + '</details>' +
+      '</div>';
+  }
+  function collectGpFinal(res) {
+    var root = $('#result-root');
+    var dom = collectGp(root);
+    var t = res.representative ? res.representative.type : (res.top[0] ? res.top[0].type : null);
+    var out = {};
+    (t ? gpAutoItems(t, res.analysis) : []).forEach(function (a) {
+      var estSide = (a.side === '왼쪽' || a.side === '오른쪽' || a.side === '양쪽') ? a.side : null;
+      out[a.g.id] = { checked: true, side: estSide, sideSource: 'web', confidence: a.conf, name: a.g.name, category: a.g.category, problem_area: a.g.problem_area, savedAt: new Date().toISOString() };
+    });
+    Object.keys(dom).forEach(function (id) {
+      var prev = out[id] || {};
+      out[id] = { checked: true, side: dom[id].side || prev.side || null, sideSource: dom[id].sideSource === 'therapist' ? 'therapist' : (prev.sideSource || dom[id].sideSource || 'therapist'), confidence: prev.confidence || null, name: dom[id].name, category: dom[id].category, problem_area: dom[id].problem_area, savedAt: dom[id].savedAt };
+    });
+    return out;
+  }
   function typeDetail(t, res) {
     if (!t) return '';
     var an = (res && res.analysis) || null;
@@ -872,17 +946,14 @@
       '<div class="area-box"><div class="tiny">문제 부위(관찰 소견)</div><div class="pa">' + esc(t.problem_area) + '</div><div class="tiny">하위 문제: ' + esc(t.sub_problem) + '</div></div>' +
       '<p class="tiny">※ “원인”은 진단이 아니라 영상에서 보인 특징으로 추정한 <b>가능한 원인</b>입니다.</p>' +
       sideCompareHtml(an) +
-      '<div id="gp-section">' +
-      '<h3 id="gp-heading">관련 잘못된 보행패턴 (GP — 관찰의 언어 · <span class="gp-owner-badge">관찰·분석(치료사) 기록</span>)</h3>' +
-      '<p class="tiny gp-owner-note">GP는 <b>관찰자(치료사·분석자)</b>가 영상에서 본 보행패턴으로, 소비자 자가입력·설문(문진)이 아닙니다. 각 패턴을 확인 체크하고 <b>[왼쪽] [오른쪽] [양쪽]</b> 관찰 위치를 남기면 기록에 저장됩니다' + (sc ? ' — 영상만 보고 ‘왼쪽 같아요’ 하고 미리 찍어 둡니다. 맞으면 그대로, 다르면 버튼을 눌러 바꿔 주세요.' : (an && an.view !== 'side' ? ' — 뒷모습·정면 영상은 좌우 자동 추정을 비워 두었으니 영상을 보고 직접 고릅니다.' : ' — 수동 체크에는 좌우 영상 지표가 없어 위치를 비워 두었으니 관찰자가 직접 고릅니다.')) + '</p>' +
-      ((an && an.view !== 'side' && an.sideAiDisabled) ? '<p class="gp-ai-off" id="gp-ai-off">⚠ ' + esc(an.sideAiNote || ((an.view === 'rear' ? '뒷모습' : '정면') + ' 영상은 좌우 각도 착시 방지를 위해 AI 좌우 자동 추정을 비워 두었습니다. 영상을 보고 직접 골라 주세요.')) + '</p>' : '') +
-      gpHtml +
-      '</div>' +
-      '<h3 id="gs-section">확인할 불편감·감각 (GS — 신체감각 100선 · 임시 · 느낌의 언어 · 본인이 느끼는 것)</h3>' +
-      '<p class="tiny">문항은 환자가 느끼는 순수 감각만 담았습니다. 위치는 옆의 <b>[왼쪽] [오른쪽] [양쪽]</b> 버튼으로 함께 기록하며, 해석 가설은 질문과 분리해 접어 두었습니다. 실제 감각은 직접 기록(기기에만 저장)입니다.</p>' +
+      gpSectionHtml(t, an) +
+      '<div id="gs-section" class="owner-card owner-self">' +
+      '<h3><span class="owner-ico" aria-hidden="true">🖐</span> 본인이 느끼는 몸의 감각 <span class="abbr-once">(GS)</span> <span class="owner-badge">본인이 느낀 것</span></h3>' +
+      '<p class="gs-guide-line">걸어 본 본인이 직접 답하는 것입니다.</p>' +
+      '<p class="tiny">느낀 대로 체크하고 위치는 <b>[왼쪽] [오른쪽] [양쪽]</b>으로 고르면 기기에 함께 저장됩니다. 해석 가설은 접어 두었습니다.</p>' +
       sensHtml +
       '<p class="gs-safety" id="gs-safety-result" hidden>' + esc(GS_SAFETY_NOTICE) + '</p>' +
-      '<p class="tiny">위 문항은 10개 분류 × 10문항(신체감각 100선 — <b>(임시)</b> 가상 연구용 초안 · 기준: 2026-12-15 신체감각 100선 개발 구상) 중 이 유형에 짝지어진 문항입니다. 이 질문은 진단이 아닙니다.</p>' +
+      '<p class="tiny">위 문항은 10개 분류 × 10문항(신체감각 100선 — <b>(임시)</b> 가상 연구용 초안) 중 이 유형에 짝지어진 문항입니다. 이 질문은 진단이 아닙니다.</p></div>' +
       '<h3 id="ex-section">오늘의 운동 (운동 100선 연결 <span class="chip draft">(임시)</span> · 카테고리 표시)</h3>' + exHtml +
       '<h3>오늘의 보행 드릴</h3>' + drillHtml +
       '<h3>재관찰 방법</h3><p>' + esc(t.recheck) + '</p>' +
@@ -979,7 +1050,8 @@
     var list = loadRecords();
     var t = res.representative ? res.representative.type : null;
     // GP 관찰 패턴 위치(side) — 관찰·분석(치료사) 기록, 기존 기록 형식에 gp 필드로 추가(하위 호환)
-    var gp = ENG.normalizeGpRecord(collectGp($('#result-root')));
+    var gp = ENG.normalizeGpRecord(collectGpFinal(res));
+    var gpFilledBy = state.gpObserverMode ? '옆에서 봐 주는 사람' : '웹 자동 판정(영상)';
     var camR = cameraSideInfo(res);
     var siR = res.analysis && res.analysis.sideInfo;
     var rec = {
@@ -989,7 +1061,7 @@
       items: Object.assign({}, state.items), converted: res.score.total.converted, raw: res.score.total.raw, max: res.score.total.max,
       judgeable: res.score.total.judgeable, agt: t ? t.id : null, agtName: t ? t.name : null,
       top1: res.top[0] ? { id: res.top[0].id, name: res.top[0].name, similarity: res.top[0].similarity } : null,
-      gp: gp,
+      gp: gp, gpObserver: !!state.gpObserverMode, gpFilledBy: gpFilledBy,
       combined: res.view === 'combined',
       segments: (res.analysis && res.analysis.segmentSummary) ? { text: res.analysis.segmentSummary.text, confidence: res.analysis.segmentSummary.confidence, count: res.analysis.segmentSummary.count, seconds: res.analysis.segmentSummary.seconds } : null,
       segmentsDetail: (res.analysis && res.analysis.segments) ? res.analysis.segments.map(function (s) { return { no: s.no, view: s.view, viewLabel: s.viewLabel, startT: s.startT, endT: s.endT, durSec: s.durSec, frames: s.frames, ok: s.ok, judgeable: s.judgeable, directionText: s.directionText, cameraSees: s.cameraSees }; }) : null
@@ -1270,8 +1342,7 @@
   function renderDataList(kind) {
     var root = $('#data-list'); var h = '';
     if (kind === 'gp') {
-      h = '<p class="tiny"><span class="gp-owner-badge">관찰·분석(치료사) 기록</span> 위치 속성 <b>side: ' + esc((GP.side_options || SIDE_OPTS).join(' / ')) + '</b> — GP의 위치는 소비자 자가입력·설문(문진)이 아니라 관찰자(치료사·분석)가 영상에서 본 기록입니다(문장에는 왼쪽/오른쪽을 쓰지 않음).</p>' +
-        (GP.side_note ? '<p class="tiny">' + esc(GP.side_note) + '</p>' : '') +
+      h = '<p class="tiny"><b>영상에서 본 걷기 패턴(GP) 100선</b> — 영상을 보는 사람(올린 분 또는 옆에서 봐 주는 치료사)이 체크하는 것입니다. 본인이 답하는 설문이 아닙니다. 위치는 ' + esc((GP.side_options || SIDE_OPTS).join(' / ')) + ' 중에서 고릅니다.</p>' +
         '<p class="tiny">1~80번: 노션 원문 74 + 빈 행 35~40 초안 6 · 81~100번: 노션 원문 없음(초안 20)</p>' +
         GP.patterns.map(function (g) { return '<div class="item-card gp-item ' + (g.source === 'notion' ? '' : 'draft-card') + '"><h4>' + esc(gpLabel(gpNo(g)) + ' · ' + gpPlainName(g)) + ' <span class="chip ' + (g.source === 'notion' ? 'ok' : 'draft') + '">' + (g.source === 'notion' ? '노션 원문' : '가상 초안') + '</span></h4><div class="tiny"><b>' + esc(g.problem_area || g.category || '') + '</b> <span class="gp-code-i">ⓘ <details class="gp-code-info"><summary>근거·코드 보기</summary><div>원문 코드 ' + esc(g.pattern_code || '없음') + ' · 분류 ' + esc(g.category || '없음') + (g.priority ? ' · 우선순위 ' + esc(g.priority) : '') + ' · 위치 속성 ' + esc(((g.side_attribute && g.side_attribute.options) || SIDE_OPTS).join('/')) + '</div></details></span></div><div>' + esc(g.definition) + '</div></div>'; }).join('');
     } else if (kind === 'gs') {

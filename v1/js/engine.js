@@ -473,6 +473,7 @@
       var e = { checked: true, side: normSide(v.side) };
       if (v.name) e.name = String(v.name);
       if (v.sideSource) e.sideSource = String(v.sideSource);
+      if (v.confidence) e.confidence = String(v.confidence);
       out[id] = e;
     });
     return out;
