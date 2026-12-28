@@ -292,3 +292,8 @@ summary { cursor: pointer; font-size: 13px; color: var(--brand); }
 .gp-code-i { font-size: 11.5px; color: var(--muted); }
 .gp-code-info { display: inline; }
 .gp-code-info > summary { display: inline; cursor: pointer; }
+/* ---- 2026-12-28 결과 카드 한 줄 요약 줄 ---- */
+.concl-sums { margin: 8px 0 4px; border-top: 1px dashed #cfe3d8; padding-top: 6px; }
+.sum-line { display: block; font-size: 13.5px; text-decoration: none; color: #124b3a; padding: 3px 0; line-height: 1.5; }
+.sum-line b { color: #0b4f39; }
+.sum-line .tiny { margin: 0; }

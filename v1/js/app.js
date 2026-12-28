@@ -706,6 +706,22 @@
     var gf = $('#btn-go-feedback'); if (gf) gf.addEventListener('click', goFeedback);
   }
 
+  /* 결과 카드 한 줄 요약 줄 — 항목명·번호·성격을 한 줄에, 3개까지 + “외 n개”, 누르면 해당 상세로 이동 */
+  function conclSummaryLines(t) {
+    if (!t) return '';
+    function nums(arr) { return arr.slice(0, 3).join(', ') + (arr.length > 3 ? ' 외 ' + (arr.length - 3) + '개' : ''); }
+    var gps = (t.patterns || []).map(function (id) { var g = GPBYID[id]; return gpNo(g || { id: id }) + '번'; });
+    var gss = (t.sensations || []).map(function (id) { return idNo(id) + '번'; });
+    var exs = (t.exercise_ids || []).map(function (id) { var e = EXBYID[id]; return idNo(id) + '번' + (e ? ' ' + e.name : ''); });
+    var ns = (t.normal_refs || []).map(function (id) { return idNo(id) + '번'; });
+    var lines = [];
+    if (gps.length) lines.push('<a class="sum-line" href="#gp-section"><b>영상에서 본 걷기 패턴</b> · ' + esc(nums(gps)) + ' <span class="tiny">(영상에서 본 기록)</span></a>');
+    if (gss.length) lines.push('<a class="sum-line" href="#gs-section"><b>본인이 느끼는 몸의 감각</b> · ' + esc(nums(gss)) + ' <span class="tiny">(본인이 느끼는 것 · 임시)</span></a>');
+    if (exs.length) lines.push('<a class="sum-line" href="#ex-section"><b>해결 운동</b> · ' + esc(nums(exs)) + ' <span class="tiny">(오늘 해 볼 운동)</span></a>');
+    if (ns.length) lines.push('<a class="sum-line" href="#normal-refs"><b>관련 정상보행 원리</b> · ' + esc(nums(ns)) + ' <span class="tiny">(정상 기준)</span></a>');
+    return lines.length ? '<div class="concl-sums" id="concl-sums">' + lines.join('') + '</div>' : '';
+  }
+
   function conclusionHtml(res, gsMap) {
     var cr = ENG.conclusionReasons(res, SC);
     if (!cr.chosen) return '';
@@ -763,6 +779,7 @@
       '<div class="concl-kicker">🏁 최종 결론 — 최종 시나리오 100선 (3축 짝짓기: 정상보행 100선 · 영상에서 본 걷기 패턴 · 감각 100선[임시])</div>' +
       '<div class="tiny concl-abbr-note">(AGT = 알고 걷자 분석 결론 100선 · 걷기 유형. 이 화면부터 「알고걷 타입 N번」으로 씁니다)</div>' +
       '<div class="concl-head">' + head + '</div>' +
+      conclSummaryLines(t) +
       '<div class="tiny">' + esc(ENG.simLabel({ similarity: cr.chosen.similarity, judgedCount: cr.chosen.judgedCount, hitCount: cr.matchedCount })) + ' · 일치 특징 ' + cr.matchedCount + '개/' + cr.chosen.judgedCount + '개 판단 · 종합 보행점수 ' + (sc.total.status === '보류' ? '보류' : fmtScore(sc.total.converted) + '점') + ' · 판단 신뢰도 ' + sc.total.reliability + (decided ? '' : ' · 보류 사유: ' + esc(res.reasons.join(' '))) + prTxt + '</div>' +
       axisHtml +
       '<div class="concl-reasons-wrap"><div class="concl-sub">보행적 관점에서 타당한 이유</div>' +
@@ -815,17 +832,17 @@
       ((an && an.view !== 'side' && an.sideAiDisabled) ? '<p class="gp-ai-off" id="gp-ai-off">⚠ ' + esc(an.sideAiNote || ((an.view === 'rear' ? '뒷모습' : '정면') + ' 영상은 좌우 각도 착시 방지를 위해 AI 좌우 자동 추정을 비워 두었습니다. 영상을 보고 직접 골라 주세요.')) + '</p>' : '') +
       gpHtml +
       '</div>' +
-      '<h3>확인할 불편감·감각 (GS — 신체감각 100선 · 임시 · 느낌의 언어 · 본인이 느끼는 것)</h3>' +
+      '<h3 id="gs-section">확인할 불편감·감각 (GS — 신체감각 100선 · 임시 · 느낌의 언어 · 본인이 느끼는 것)</h3>' +
       '<p class="tiny">문항은 환자가 느끼는 순수 감각만 담았습니다. 위치는 옆의 <b>[왼쪽] [오른쪽] [양쪽]</b> 버튼으로 함께 기록하며, 해석 가설은 질문과 분리해 접어 두었습니다. 실제 감각은 직접 기록(기기에만 저장)입니다.</p>' +
       sensHtml +
       '<p class="gs-safety" id="gs-safety-result" hidden>' + esc(GS_SAFETY_NOTICE) + '</p>' +
       '<p class="tiny">위 문항은 10개 분류 × 10문항(신체감각 100선 — <b>(임시)</b> 가상 연구용 초안 · 기준: 2026-12-15 신체감각 100선 개발 구상) 중 이 유형에 짝지어진 문항입니다. 이 질문은 진단이 아닙니다.</p>' +
-      '<h3>오늘의 운동 (운동 100선 연결 <span class="chip draft">(임시)</span> · 카테고리 표시)</h3>' + exHtml +
+      '<h3 id="ex-section">오늘의 운동 (운동 100선 연결 <span class="chip draft">(임시)</span> · 카테고리 표시)</h3>' + exHtml +
       '<h3>오늘의 보행 드릴</h3>' + drillHtml +
       '<h3>재관찰 방법</h3><p>' + esc(t.recheck) + '</p>' +
       '<div class="row"><button class="btn primary" id="btn-save">기록에 저장(이 기기에만)</button><button class="btn" id="btn-print">인쇄 / PDF</button><button class="btn" id="btn-again">다시 찍기(①로)</button></div>' +
       '<p class="tiny">이 결과는 영상에서 눈으로 보이는 움직임만 본 참고용 점검입니다. 압력·COP·지면반력·근력은 측정하지 않았고, 통증의 원인이나 질환을 진단하지 않습니다. 기술 시험판 — 기준·판정은 연구 중이며 달라질 수 있습니다.</p>' +
-      '</div><h3 class="card" style="display:block">관련 「정상보행 100선」 (NORMAL-100 · N-001~N-100)</h3>' + wHtml + '</div>';
+      '</div><h3 class="card" id="normal-refs" style="display:block">관련 「정상보행 100선」 (NORMAL-100 · N-001~N-100)</h3>' + wHtml + '</div>';
   }
 
   function combinedNoticeHtml(res) {
