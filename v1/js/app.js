@@ -325,6 +325,46 @@
       view: 'rear',
       items: { F2: 4, K2: 4, K3: 4, K4: 4, H4: 4, P1: 4, P4: 2, A1: 4, A2: 4, A3: 1, A4: 2, H1: 4, P2: 4, P3: 2, H2: 4 } }
   ];
+  /* ================= 본인의 보행 느낌 — 감각 팩터(점수 아님) 와 20항목 영상 채점 말 사다리 (2026-12-28) =================
+   *  · 영상 채점(보행 점수 100, 5영역×4항목)은 웹이 영상에서 본 것 — 「웹이 영상에서 봄」.
+   *  · 본인의 보행 느낌(감각 팩터)은 본인이 걸어 보고 답하는 느낌 — GS(신체감각 100선)와 연결, 점수·등급 없음(개수만 셈). */
+  var AREA_KO = { F: '풋', K: '니', H: '힙', P: '펠비스', A: '암' };
+  function areaCodeLabel(code) { var m = String(code || '').match(/^([A-Z])(\d+)$/); return m ? ((AREA_KO[m[1]] || m[1]) + ' ' + parseInt(m[2], 10)) : String(code || ''); }
+  var AREA_LEGEND = '영역 이름: F=풋(발) · K=니(무릎) · H=힙(고관절) · P=펠비스(골반) · A=암(팔·어깨)';
+  var FEEL_NAMES = {
+    F1: '처음 발이 땅에 닿을 때 위치', F2: '발이 향하는 방향', F3: '발바닥에 체중이 지나가는 길', F4: '발끝으로 밀고 나가는 순간',
+    K1: '발이 닿은 뒤 무릎이 받아 주는가', K2: '무릎이 발끝 방향을 향하는가', K3: '좌우 무릎이 받는 리듬이 같은가', K4: '무릎이 대신 버티지 않는가',
+    H1: '몸 중심이 지지발 위로 올라가는가', H2: '고관절(엉덩이)이 몸을 받아 주는가', H3: '뒤로 간 다리가 고관절에서 펴지는가', H4: '좌우에 실리는 시간이 비슷한가',
+    P1: '걸을 때 골반이 안정적으로 유지되는가', P2: '몸 중심이 발 위로 부드럽게 넘어가는가', P3: '골반과 몸통이 이어져 움직이는가', P4: '걸음마다 골반과 몸통이 번갈아 돌아가는가',
+    A1: '머리가 몸 중심 위에 있는가', A2: '어깨 좌우 높이가 같은가', A3: '팔이 좌우 비슷하게 흔들리는가', A4: '상체가 걸음 리듬을 따라오는가'
+  };
+  var FEEL_VERB = { F2: '향한다', F3: '지나간다', F4: '밀고 나간다', K1: '받아 준다', K2: '향한다', K3: '이어진다', K4: '받는다', H1: '올라간다', H2: '받아 준다', H3: '펴진다', H4: '비슷하다', P1: '유지된다', P2: '넘어간다', P3: '이어진다', P4: '돌아간다', A1: '있다', A2: '같다', A3: '흔들린다', A4: '따라온다' };
+  var F1_TYPES = [
+    { key: 'lat', label: '① 뒤꿈치 테두리 외측이 닿는다 (정상)', upper: 5 },
+    { key: 'mid', label: '② 뒤꿈치 테두리 가운데가 닿는다', upper: 4 },
+    { key: 'med', label: '③ 뒤꿈치 테두리 내측이 닿는다', upper: 3 },
+    { key: 'center', label: '④ 뒤꿈치 중앙(원의 중심)이 닿는다', upper: 2 }
+  ];
+  var F1_DIAGRAM = '<div class="f1-diagram" aria-label="뒤꿈치 원 도해: 테두리 외측·가운데·내측, 중심"><svg viewBox="0 0 190 78" width="190" height="78" role="img">' +
+    '<ellipse cx="95" cy="40" rx="78" ry="30" fill="#f6fbf9" stroke="#0b6e4f" stroke-width="2"/>' +
+    '<circle cx="24" cy="40" r="5" fill="#15803d"/><text x="8" y="72" font-size="10" fill="#14532d">외측 ①</text>' +
+    '<circle cx="95" cy="10" r="5" fill="#0b6e4f"/><text x="70" y="8" font-size="10" fill="#124b3a">가운데 ②</text>' +
+    '<circle cx="166" cy="40" r="5" fill="#b45309"/><text x="156" y="72" font-size="10" fill="#8a5a00">내측 ③</text>' +
+    '<circle cx="95" cy="40" r="6" fill="#b91c1c"/><text x="104" y="44" font-size="10" fill="#7f1d1d">중앙 ④</text></svg></div>';
+  var F1_DEGREE = ['아주 잘 된다', '잘 된다', '좀 덜 된다', '많이 덜 된다', '아주 안 된다'];
+  function feelLadder(code) {
+    if (code === 'F1') return ['뒤꿈치 바깥쪽이 분명하게 먼저 닿는다', '뒤꿈치가 잘 닿는다', '뒤꿈치가 넓게 뭉개져 닿는다', '발 전체가 툭 떨어진다', '앞꿈치부터 닿는다'];
+    var v = FEEL_VERB[code] || '된다';
+    if (v === '있다') return ['아주 잘 지킨다', '잘 지킨다', '좀 덜 지킨다', '많이 덜 지킨다', '거의 못 지킨다'];
+    if (v === '같다') return ['아주 잘 같다', '잘 같다', '좀 덜 같다', '많이 덜 같다', '거의 안 같다'];
+    return ['아주 잘 ' + v, '잘 ' + v, '좀 덜 ' + v, '많이 덜 ' + v, '거의 안 ' + v];
+  }
+  function feelWord(code, val) { if (!val) return '모르겠음'; var l = feelLadder(code); return l[5 - val] || ''; }
+  function f1Type(key) { return F1_TYPES.filter(function (x) { return x.key === key; })[0] || null; }
+  function f1Score(typeKey, degreeIdx) { var t = f1Type(typeKey); if (!t || degreeIdx === null || degreeIdx === undefined || degreeIdx < 0) return 0; return Math.max(1, Math.min(t.upper, Math.round(t.upper - 0.5 * degreeIdx - 0.001))); }
+  function feelItemName(code) { return FEEL_NAMES[code] || code; }
+  state.f1Type = 'lat'; state.f1Degree = null;
+
   function manualViewOptions(sel) {
     return [['side', '옆모습'], ['rear', '뒷모습'], ['front', '정면'], ['all', '방향 제한 없음(20항목 모두)']].map(function (o) {
       return '<option value="' + o[0] + '"' + (o[0] === sel ? ' selected' : '') + '>' + o[1] + '</option>';
@@ -333,12 +373,29 @@
   function manualRowHtml(it, view, items, allow) {
     var inView = view === 'all' || allow[it.code];
     var v0 = Number((items && items[it.code]) || 0);
-    var seg = [0, 1, 2, 3, 4, 5].map(function (v) {
-      var on = v === v0;
-      var label = v === 0 ? '판단 불가' : (SC.scale[String(v)] ? SC.scale[String(v)].label : String(v));
-      return '<button type="button" class="' + (on ? 'on' : (v === 0 ? 'zero' : '')) + '" data-code="' + it.code + '" data-val="' + v + '" title="' + esc(label) + '">' + v + '</button>';
-    }).join('');
-    return '<div class="manual-row" data-code="' + it.code + '"><div class="name">' + esc(it.code + ' · ' + it.name) + (inView ? '' : ' <span class="chip draft">이 방향 판단 불가</span>') + '<small>' + esc(it.criterion) + '</small></div><div class="seg mseg">' + seg + '</div></div>';
+    var code = it.code;
+    var head = '<div class="name"><b>' + esc(areaCodeLabel(code)) + ' · ' + esc(feelItemName(code)) + '</b>' + (inView ? '' : ' <span class="chip draft">이 방향 판단 불가</span>') +
+      ' <details class="why-info feel-i"><summary aria-label="항목 코드와 원래 기준">ⓘ</summary><div class="tiny">' + esc(code) + ' · ' + esc(AREA_LEGEND) + ' · 원래 항목명: ' + esc(it.name) + ' · 원래 기준: ' + esc(it.criterion) + '</div></details>' +
+      '<div class="tiny feel-state" data-feel-state="' + code + '">' + (v0 ? esc(feelWord(code, v0) + ' · ' + v0 + '점(원래 척도)') : '아직 고르지 않음 (모르겠음)') + '</div></div>';
+    if (code === 'F1') {
+      var tSel = state.f1Type || 'lat', dSel = state.f1Degree;
+      var types = F1_TYPES.map(function (t) {
+        return '<button type="button" class="f1t' + (tSel === t.key ? ' on' : '') + '" data-f1t="' + t.key + '">' + esc(t.label) + ' <small>최고 ' + t.upper + '점</small></button>';
+      }).join('');
+      var degs = F1_DEGREE.map(function (w, i) {
+        return '<button type="button" class="f1d' + (dSel === i ? ' on' : '') + '" data-f1d="' + i + '">' + esc(w) + '</button>';
+      }).join('') + '<button type="button" class="f1d zero' + (dSel === null ? ' on' : '') + '" data-f1d="-1">모르겠음</button>';
+      return '<div class="manual-row feel-row f1-row" data-code="F1" data-view-ok="' + inView + '">' + head +
+        '<div class="tiny">발이 처음 땅에 닿는 순간을 보세요. 뒤꿈치를 원으로 보았을 때 어느 곳이 먼저 닿는지 고르고, 얼마나 분명히 그렇게 닿는지 고르세요. (④보다 더 나쁜 경우: 발 전체가 한꺼번에 닿거나 앞축부터 닿는 경우 → 가장 나쁨)</div>' +
+        F1_DIAGRAM + '<div class="f1-types" role="group" aria-label="F1 접촉 유형 (좋은 순서)">' + types + '</div>' +
+        '<div class="f1-degs" role="group" aria-label="F1 얼마나 잘 되나">' + degs + '</div>' +
+        '<details class="tiny f1-rule"><summary>점수 규칙 ⓘ</summary><div>유형별 최고 점수 상한: ① 테두리 외측 5 · ② 테두리 가운데 4 · ③ 테두리 내측 3 · ④ 뒤꿈치 중앙 2 (④를 넘어선 발 전체·앞축은 1). 고른 ‘얼마나 잘 되나’ 단계만큼 반 단계씩 내려가고(아주 잘=내림 0, 잘=0.5, 좀 덜=1, 많이 덜=1.5, 아주 안=2), 내림한 값을 1~상한 사이 정수로 계산합니다. 원래 척도: 5 매우 양호 · 4 약간 문제 · 3 중등도 문제 · 2 명확한 문제 · 1 심한 문제 · 0 판단 불가. 소장님 확인 전까지 유형·정도만 저장하고 점수에는 이 규칙대로 반영합니다.</div></details></div>';
+    }
+    var lad = feelLadder(code);
+    var btns = [5, 4, 3, 2, 1].map(function (v) {
+      return '<button type="button" class="feel-btn' + (v0 === v ? ' on' : '') + '" data-code="' + code + '" data-val="' + v + '">' + esc(lad[5 - v]) + '</button>';
+    }).join('') + '<button type="button" class="feel-btn zero' + (v0 === 0 ? ' on' : '') + '" data-code="' + code + '" data-val="0">모르겠음</button>';
+    return '<div class="manual-row feel-row" data-code="' + code + '" data-view-ok="' + inView + '">' + head + '<div class="seg mseg feel-btns" role="group" aria-label="' + esc(feelItemName(code)) + '">' + btns + '</div></div>';
   }
   function manualFormHtml(view, items) {
     var allow = {}; if (view !== 'all') (SC.views[view] || []).forEach(function (c) { allow[c] = true; });
@@ -362,12 +419,27 @@
       if (t && t.id === 'btn-manual-only') { openManualOnly(); return; }
       if (t && t.id === 'btn-hand-yes') { state.handConfirm = 'yes'; rerunLast(); return; }
       if (t && t.id === 'btn-hand-no') { state.handConfirm = 'no'; rerunLast(); return; }
+      var f1t = t && t.closest ? t.closest('.f1t[data-f1t]') : null;
+      if (f1t && root.contains(f1t)) {
+        state.f1Type = f1t.dataset.f1t;
+        if (state.f1Degree !== null) state.items.F1 = f1Score(state.f1Type, state.f1Degree);
+        redrawManualFix(); return;
+      }
+      var f1d = t && t.closest ? t.closest('.f1d[data-f1d]') : null;
+      if (f1d && root.contains(f1d)) {
+        var di = Number(f1d.dataset.f1d);
+        state.f1Degree = di < 0 ? null : di;
+        state.items.F1 = di < 0 ? 0 : f1Score(state.f1Type || 'lat', di);
+        redrawManualFix(); return;
+      }
       var b = t && t.closest ? t.closest('.mseg button[data-code]') : null;
       if (b && root.contains(b)) {
         state.items = state.items || emptyItems();
         var v = Number(b.dataset.val);
         state.items[b.dataset.code] = v;
         $$('button', b.parentNode).forEach(function (x) { x.classList.toggle('on', Number(x.dataset.val) === v); });
+        var stEl = root.querySelector('[data-feel-state="' + b.dataset.code + '"]');
+        if (stEl) stEl.textContent = v ? (feelWord(b.dataset.code, v) + ' · ' + v + '점(원래 척도)') : '아직 고르지 않음 (모르겠음)';
       }
     });
     root.addEventListener('change', function (e) {
@@ -380,8 +452,8 @@
     });
   }
   function manualFixBoxHtml(fixView) {
-    return '<details class="card fix-box" id="manual-fix"><summary>자동 판정이 틀렸으면 고치기 — 20항목 직접 표시</summary>' +
-      '<p class="tiny">위 결과는 영상에서 자동으로 계산한 값입니다. 다르게 느끼는 항목이 있으면 여기에서 고쳐 다시 볼 수 있습니다. 바꾸지 않으면 지금 결과 그대로입니다.</p>' +
+    return '<details class="card fix-box" id="manual-fix"><summary>자동 판정이 틀렸으면 고치기 — 20항목 직접 표시 (영상 채점용)</summary>' +
+      '<p class="tiny">위 결과는 <b>웹이 영상에서 본 것</b>입니다. 이 20항목은 <b>보행 점수 100(영상 채점)</b>을 고치는 칸입니다. 본인이 걸어 보고 느낀 것(감각 팩터)은 결과 아래 「본인의 보행 느낌」에서 따로 표시합니다 — 점수와 섞지 않습니다.</p>' +
       '<div class="row"><label>촬영 방향 <select id="manual-view">' + manualViewOptions(fixView) + '</select></label><button type="button" class="btn small" id="btn-manual-reset">초기화(모두 0)</button></div>' +
       '<div id="manual-form">' + manualFormHtml(fixView, state.items) + '</div>' +
       '<div class="row"><button type="button" id="btn-manual-run" class="btn primary">이 체크로 다시 보기</button></div></details>';
@@ -634,10 +706,11 @@
         var v = it.value;
         var ev = analysis && analysis.evidence && analysis.evidence[it.code];
         var crit = SC.domains.filter(function (x) { return x.code === d.code; })[0].items.filter(function (x) { return x.code === it.code; })[0].criterion;
-        rows += '<tr' + (v === 0 ? ' style="color:#8a8f98"' : '') + '><td>' + esc(it.code + ' ' + it.name) + '</td><td class="num"><b>' + (v === 0 ? '판단불가' : v) + '</b></td><td>' + esc(ev ? ev.reason : crit) + '</td></tr>';
+        var infoTxt = it.code + ' · ' + AREA_LEGEND + ' · 원래 항목명: ' + it.name + ' · 숫자 ' + v + ' (5 매우 양호 · 4 약간 문제 · 3 중등도 문제 · 2 명확한 문제 · 1 심한 문제 · 0 판단 불가)';
+        rows += '<tr' + (v === 0 ? ' style="color:#8a8f98"' : '') + '><td><b>' + esc(areaCodeLabel(it.code) + ' · ' + feelItemName(it.code)) + '</b> <details class="why-info"><summary aria-label="코드와 원래 숫자">ⓘ</summary><div class="tiny">' + esc(infoTxt) + '</div></details></td><td><b>' + esc(feelWord(it.code, v)) + '</b> <span class="chip tiny">웹이 영상에서 봄</span></td><td>' + esc(ev ? ev.reason : crit) + '</td></tr>';
       });
     });
-    return '<table class="tbl"><thead><tr><th>항목</th><th class="num">점수</th><th>근거·관찰 기준</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    return '<table class="tbl"><thead><tr><th>항목</th><th>웹이 영상에서 봄</th><th>근거·관찰 기준</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
 
   function typeCard(res) {
@@ -742,14 +815,39 @@
       '<div class="tiny">확정도 <b>' + esc(sv.confidence) + '</b> — ' + esc(sv.basis.join(' · ')) + '</div>' +
       '</div>';
   }
+  /* 결과 두 칸 — 「영상에서 본 것」(웹이 영상에서 봄) vs 「본인이 느낀 것」(본인의 보행 느낌 — 감각 팩터 · 점수 아님) */
+  function twoBranchHtml(res, gsMap) {
+    var t = res.representative ? res.representative.type : (res.top[0] ? res.top[0].type : null);
+    if (!t) return '';
+    var rank = ENG.scenarioRank(res);
+    var gm = gsMap || {};
+    var qids = t.sensations || [];
+    var checked = qids.filter(function (id) { return gm[id] && gm[id].checked; });
+    var topFeel = checked.slice(0, 3).map(function (id) { var q = GSBYID[id] || {}; return '<li>' + esc(gsLabelById(id)) + ' ' + esc(q.text || '') + '</li>'; }).join('');
+    var gps = (t.patterns || []).map(function (id) { var g = GPBYID[id]; return g ? gpNo(g) + '번 ' + gpPlainName(g) : ''; }).filter(Boolean).slice(0, 3).join(' · ');
+    return '<div class="card two-branch" id="two-branch"><div class="tb-col tb-web"><div class="tb-title">🎥 영상에서 본 것 <span class="tiny">(웹이 영상에서 봄)</span></div>' +
+      '<div><b>' + esc(agtLabel(rank.no)) + ' · 「' + esc(rank.name) + '」</b>' + (t.plain ? ' — ' + esc(t.plain) : '') + '</div>' +
+      '<div class="tiny">걷기 패턴: ' + esc(gps || '—') + ' · 보행점수(영상 채점): ' + (res.score.total.status === "보류" ? "보류" : fmtScore(res.score.total.converted) + "점") + " · 판단 " + res.score.total.judgeable + "/20</div></div>" +
+      '<div class="tb-col tb-me"><div class="tb-title">🖐 본인이 느낀 것 <span class="tiny">(본인의 보행 느낌 · 감각 팩터 — 점수 아님)</span></div>' +
+      '<div class="tiny">이 유형에 연결된 느낌 문항 ' + qids.length + '개 중 <b id="tb-feel-count">' + checked.length + '개</b> 표시함 — 점수·등급은 매기지 않습니다. ' +
+      (topFeel ? '가장 크게 느낀 것:<ul class="tb-feel-list">' + topFeel + '</ul>' : '아직 표시하지 않았습니다 — 아래 「본인의 보행 느낌 — 감각 팩터」에서 체크해 주세요.') + '</div>' +
+      '<details class="tiny"><summary>ⓘ 영상 채점과 감각 팩터는 왜 따로인가요?</summary><div>보행 점수 100(5영역×4항목)은 웹이 영상에서 본 것을 채점하는 것이고, 감각 팩터는 걸어 본 본인이 느낀 것을 그대로 적는 것입니다 — 둘을 하나의 점수로 합치지 않습니다. 감각 팩터는 문항 수를 20개에 맞추지 않고 GS(신체감각 100선) 기준 문항을 씁니다.</div></details></div></div>';
+  }
+  function refreshFeelCount() {
+    var root = $('#result-root'); if (!root) return;
+    var n = $$('input[data-gs]:checked', root).length;
+    var c = $('#gs-factor-count', root); if (c) c.textContent = n + '개';
+    var c2 = $('#tb-feel-count', root); if (c2) c2.textContent = n + '개';
+  }
   function refreshScenarioCard() {
     if (!state.result) return;
     var gs = collectGs($('#result-root'));
-    [['scenario-card', scenarioCardHtml], ['conclusion-card', conclusionHtml]].forEach(function (pair) {
+    [['scenario-card', scenarioCardHtml], ['conclusion-card', conclusionHtml], ['two-branch', twoBranchHtml]].forEach(function (pair) {
       var el = document.getElementById(pair[0]); if (!el) return;
       var tmp = document.createElement('div'); tmp.innerHTML = pair[1](state.result, gs);
       var nw = tmp.firstElementChild; if (nw) el.parentNode.replaceChild(nw, el);
     });
+    refreshFeelCount();
     var gf = $('#btn-go-feedback'); if (gf) gf.addEventListener('click', goFeedback);
     bindResultButtons();
   }
@@ -999,9 +1097,9 @@
       sideCompareHtml(an) +
       gpSectionHtml(t, an) +
       '<div id="gs-section" class="owner-card owner-self">' +
-      '<h3><span class="owner-ico" aria-hidden="true">🖐</span> 본인이 느끼는 몸의 감각 <span class="abbr-once">(GS)</span> <span class="owner-badge">본인이 느낀 것</span></h3>' +
-      '<p class="gs-guide-line">걸어 본 본인이 직접 답하는 것입니다.</p>' +
-      '<p class="tiny">느낀 대로 체크하고 위치는 <b>[왼쪽] [오른쪽] [양쪽]</b>으로 고르면 기기에 함께 저장됩니다. 해석 가설은 접어 두었습니다.</p>' +
+      '<h3><span class="owner-ico" aria-hidden="true">🖐</span> 본인의 보행 느낌 <span class="abbr-once">— 감각 팩터 (GS)</span> <span class="owner-badge">본인이 느낀 것</span></h3>' +
+      '<p class="gs-guide-line">직접 걸어 보고, 걸음이 어떻게 느껴지는지 표시해 주세요.</p>' +
+      '<p class="tiny">걸어 본 본인이 직접 답하는 것입니다. <b>점수가 아닙니다</b> — 몇 개를 골랐는지만 셉니다(<b id="gs-factor-count">0개</b>). 위치는 <b>[왼쪽] [오른쪽] [양쪽]</b>으로 고르면 기기에 함께 저장됩니다. <details class="why-info"><summary>ⓘ</summary><div class="tiny">이 칸은 영상 채점(보행 점수 100)과 따로이며 점수에 섞지 않습니다. 항목은 GS(신체감각 100선) 기준이며 20개·100점 같은 점수 체계에 넣지 않습니다.</div></details></p>' +
       sensHtml +
       '<p class="gs-safety" id="gs-safety-result" hidden>' + esc(GS_SAFETY_NOTICE) + '</p>' +
       '<p class="tiny">위 문항은 10개 분류 × 10문항(신체감각 100선 — <b>(임시)</b> 가상 연구용 초안) 중 이 유형에 짝지어진 문항입니다. 이 질문은 진단이 아닙니다.</p></div>' +
@@ -1067,8 +1165,8 @@
       '<details><summary>근거 특징 일치·불일치 표 보기</summary>' + evidenceHtml(res) + '</details>' +
       (res.representative ? '<p class="tiny">대표 유형 조건: 판단가능 ≥ 12/20 · 일치 가중 ≥ 4 · 1·2위 차이 ≥ 2. 연구용 분류입니다. 통증의 원인·질환을 영상으로 단정하지 않습니다.</p>' : '') + '</div>';
     var fixView = (res.view === 'side' || res.view === 'rear' || res.view === 'front' || res.view === 'all') ? res.view : 'side';
-    root.innerHTML = mirrorNoticeHtml(res) + handConfirmHtml(res) + camSideNoticeHtml(res) + conclusionHtml(res, {}) + scenarioCardHtml(res, {}) + head + manualFixBoxHtml(fixView) + tc + (t ? typeDetail(t, res) : '');
-    bindGsContainer(root); bindGpContainer(root); bindManualFix(root); updateGsSafety(root);
+    root.innerHTML = mirrorNoticeHtml(res) + handConfirmHtml(res) + camSideNoticeHtml(res) + conclusionHtml(res, {}) + twoBranchHtml(res, {}) + scenarioCardHtml(res, {}) + head + manualFixBoxHtml(fixView) + tc + (t ? typeDetail(t, res) : '');
+    bindGsContainer(root); bindGpContainer(root); bindManualFix(root); updateGsSafety(root); refreshFeelCount();
     if (!root._svBound) {
       root._svBound = true;
       root.addEventListener('change', function (e) {
