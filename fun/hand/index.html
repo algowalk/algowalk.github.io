@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>재미로 보는 손 이야기 — 알고걷자 윤남훈의 보행 연구소</title>
+<meta name="description" content="손 사진 한 장으로 21관절점·손 비율·4대 선 후보·양손 비교를 재미로 보는 전통 손금 해석. 사진은 기기 안에서만 처리하고 어디에도 업로드하지 않습니다.">
+<meta name="theme-color" content="#2b241e">
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --paper:#faf6ef; --ink:#2b241e; --muted:#7a6d61; --line:#e6dccd; --card:#fffdf9;
+  --terra:#c4553b; --terra-soft:#f7e2da; --sage:#4f7d63; --sage-soft:#e2efe7;
+  --blue:#2f6fd0; --blue-soft:#e3ecfa; --gold:#b98a2e; --gold-soft:#f8edd4; --purple:#7a4fb0;
+  --heart:#d94a68; --head:#2f6fd0; --life:#1f8f5a; --fate:#8a4fc0;
+  --radius:16px; --shadow:0 2px 10px rgba(70,50,30,.06);
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;font-size:15px;line-height:1.6;-webkit-text-size-adjust:100%}
+header.top{background:linear-gradient(135deg,#2b241e 0%,#4a382a 60%,#6b4a34 100%);color:#fff8ee;padding:18px 16px 20px}
+header.top .wrap,main,.foot{max-width:1040px;margin:0 auto}
+.brand{font-size:12.5px;letter-spacing:.04em;opacity:.82}
+.backlink{display:inline-block;margin:-4px 0 6px;padding:4px 0;color:#ffeede;font-size:12.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px;opacity:.92}
+h1{font-size:clamp(22px,4.6vw,30px);margin:4px 0 6px;line-height:1.25;letter-spacing:-.01em}
+h1 .badge{display:inline-block;vertical-align:middle;font-size:12px;font-weight:700;background:var(--terra);color:#fff;border-radius:999px;padding:2px 9px;margin-left:4px}
+.sub{margin:0 0 10px;font-size:13.5px;opacity:.92}
+.notice{margin:0;font-size:12.5px;line-height:1.55;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 12px;color:#ffeede}
+nav.tabs{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:6px 10px;-webkit-overflow-scrolling:touch}
+nav.tabs button{flex:0 0 auto;border:1px solid transparent;background:transparent;color:var(--muted);font:inherit;font-weight:700;font-size:13.5px;padding:8px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+nav.tabs button.on{background:var(--ink);color:#fff}
+main{padding:14px 14px 40px}
+section.tab{display:none}
+section.tab.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:.4}to{opacity:1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:17px;margin:0 0 4px;letter-spacing:-.01em}
+.card h3{font-size:14.5px;margin:14px 0 6px}
+.lead{font-size:13px;color:var(--muted);margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.between{justify-content:space-between}
+.row + .row{margin-top:8px}
+.btn{font:inherit;font-weight:700;font-size:13.5px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 14px;cursor:pointer;line-height:1.2;min-height:42px}
+.btn:hover{border-color:#cbbca8}
+.btn.primary{background:var(--terra);border-color:var(--terra);color:#fff}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.ghost{background:transparent}
+.btn.small{padding:6px 10px;min-height:34px;font-size:12.5px;border-radius:10px}
+.btn[aria-pressed="true"],.btn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.seg button{font:inherit;font-weight:700;font-size:13.5px;border:0;background:transparent;padding:9px 16px;cursor:pointer;color:var(--muted);min-height:42px}
+.seg button.on{background:var(--ink);color:#fff}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;background:#eee7dc;color:#5b4f44;white-space:nowrap}
+.badge.ok{background:var(--sage-soft);color:#2f5c45}
+.badge.warn{background:var(--gold-soft);color:#7a5a12}
+.badge.hot{background:var(--terra-soft);color:#8f3a26}
+.badge.blue{background:var(--blue-soft);color:#1f4f99}
+.badge.line{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:600}
+small.note{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:6px}
+.hint{background:#f6efe4;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#5c4e41;line-height:1.55}
+.hint b{color:var(--ink)}
+.stage{position:relative;background:#e9e1d4;border-radius:14px;padding:6px;display:flex;justify-content:center;align-items:center;min-height:180px;overflow:hidden}
+.stage canvas{max-width:100%;height:auto;display:block;border-radius:10px;background:#f4efe7;touch-action:none}
+.stage .empty{color:#8b7c6a;font-size:13px;text-align:center;padding:36px 12px;line-height:1.6;width:100%}
+.stage.tall canvas{max-height:72vh;width:auto;max-width:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.two{gap:6px;padding:4px}.stage{padding:3px}}
+.filebox{border:1.5px dashed #c9b8a3;border-radius:14px;background:#fbf7f0;padding:12px;display:flex;flex-direction:column;gap:8px}
+.filebox input[type=file]{width:100%;font-size:13px}
+input[type=date],input[type=text],select{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;color:var(--ink);min-height:42px}
+table.metrics{width:100%;border-collapse:collapse;font-size:13.5px}
+table.metrics th,table.metrics td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+table.metrics th{font-size:12px;color:var(--muted);font-weight:700;white-space:nowrap}
+table.metrics td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.metrics tr:last-child td{border-bottom:0}
+.bar{height:8px;border-radius:99px;background:#eee5d8;overflow:hidden;min-width:60px}
+.bar > i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#d9926e,#c4553b)}
+.bar.blue > i{background:linear-gradient(90deg,#8db4ee,#2f6fd0)}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:8px}
+.metric{background:#fbf6ee;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.metric .k{font-size:11.5px;color:var(--muted);font-weight:700}
+.metric .v{font-size:20px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.3}
+.metric .s{font-size:11.5px;color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:4px;vertical-align:middle;margin-right:4px}
+.lcard{border:1px solid var(--line);border-radius:14px;background:#fffdf9;padding:14px;margin-bottom:12px;box-shadow:var(--shadow)}
+.lcard .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;margin-bottom:6px}
+.lcard .ttl{font-size:15.5px;font-weight:800;letter-spacing:-.01em}
+.lcard .step{display:grid;grid-template-columns:70px 1fr;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font-size:13.5px}
+.lcard .step .lab{font-size:11.5px;font-weight:800;align-self:start;padding-top:3px}
+.lcard .step.minus .lab{color:var(--terra)}
+.lcard .step.plus .lab{color:var(--sage)}
+.lcard .step.act .lab{color:var(--blue)}
+.lcard .basis{font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);margin-top:4px;padding-top:6px;line-height:1.55}
+.lcard .basis b{color:#5c4e41}
+.rcard{border:1px solid var(--line);border-radius:14px;background:#fffdf9;padding:12px 14px;margin-bottom:10px}
+.rcard h4{margin:0 0 4px;font-size:14.5px}
+.rcard p{margin:0 0 4px;font-size:13px;color:#4b3f35}
+.rcard .src{font-size:11.5px;color:var(--muted)}
+.flowpill{font-size:11.5px;font-weight:800;color:var(--muted)}
+.disclaimer{font-size:12px;color:var(--muted);background:#f3eadc;border-radius:12px;padding:10px 12px;line-height:1.55}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13px}
+.kv dt{color:var(--muted);font-weight:700}
+.kv dd{margin:0}
+details.faq{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fffdf9;margin-bottom:8px}
+details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
+.foot{color:var(--muted);font-size:12px;text-align:center;padding:0 16px 30px;line-height:1.7}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);background:#2b241e;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:99;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+@media (max-width:600px){
+  body{font-size:14.5px}
+  .card{padding:13px;border-radius:14px}
+  main{padding:10px 10px 36px}
+  .lcard .step{grid-template-columns:62px 1fr}
+  .kv{grid-template-columns:96px 1fr}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="backlink" href="../../">← 보행 연구소로</a>
+    <div class="brand">알고걷자 윤남훈의 보행 연구소 · 재미로 보는 손 이야기</div>
+    <h1>재미로 보는 손 이야기</h1>
+    <p class="sub">손 사진 한 장 → 21관절점·손 비율 → 4대 선 후보 → 양손 비교 → <b>단점 → 장점 → 실천 조언</b> 풀이 카드</p>
+    <p class="notice">재미로 보는 전통 손금 해석입니다 · 의학적 진단이 아닙니다 · 질병·수명·투자는 보지 않습니다 · 사진은 <b>이 기기 안에서만</b> 처리되고 어디에도 업로드하지 않습니다(새로고침하면 사라짐).</p>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="photo" class="on">① 손 사진</button>
+  <button data-tab="points">② 21관절점·비율</button>
+  <button data-tab="lines">③ 4대 선</button>
+  <button data-tab="compare">④ 양손 비교</button>
+  <button data-tab="reading">⑤ 풀이 카드</button>
+  <button data-tab="classic">⑥ 고전 근거</button>
+</nav>
+
+<main>
+<!-- ================= ① 손 사진 ================= -->
+<section id="tab-photo" class="tab on">
+  <div class="card">
+    <h2>1. 어느 손을 볼까요?</h2>
+    <p class="lead">전통 속설에 "남성 왼손·여성 오른손"이 있지만, <b>세 고전(Cheiro 1916·1898, Benham 1900)에는 없는 규칙</b>입니다. 세 고전은 모두 <b>왼손=타고난 바탕, 오른손=만들어 가는 것</b>으로 보고 두 손을 함께 봅니다. 어느 손이든 찍어 두면 양손 비교가 됩니다.</p>
+    <div class="row between">
+      <div class="seg" id="side-seg" role="tablist" aria-label="손 선택">
+        <button data-side="left" class="on" id="side-left">왼손</button>
+        <button data-side="right" id="side-right">오른손</button>
+      </div>
+      <span class="badge line" id="photo-status">아직 사진 없음</span>
+    </div>
+    <div class="two" style="margin-top:10px">
+      <div class="filebox">
+        <b style="font-size:13.5px">손 사진 올리기 <span id="upload-side-label">(왼손)</span></b>
+        <input type="file" id="file-input" accept="image/*">
+        <small class="note">손바닥이 정면으로 보이고 손가락을 편 사진이 좋아요. 사진은 이 기기 안에서만 열립니다.</small>
+      </div>
+      <div class="filebox" style="justify-content:space-between">
+        <b style="font-size:13.5px">사진 없이 먼저 해 보기</b>
+        <div class="row">
+          <button class="btn primary" id="btn-sample">샘플 손 불러오기</button>
+        </div>
+        <small class="note">직접 그린 샘플 손 도안입니다. 21점·비율·선 검출을 바로 시험할 수 있어요.</small>
+      </div>
+    </div>
+    <div class="stage tall" id="stage-photo" style="margin-top:10px">
+      <div class="empty" id="photo-empty">사진을 올리거나 <b>샘플 손</b>을 눌러 주세요.<br>사진은 기기 밖으로 나가지 않아요.</div>
+      <canvas id="cv-photo" hidden></canvas>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn dark" id="btn-next-points">다음 → 21관절점·비율</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>사진 처리 원칙</h2>
+    <ul style="margin:4px 0 0;padding-left:18px;font-size:13px;color:#5b4e41;line-height:1.75">
+      <li>사진은 이 브라우저 안에서만 읽고 <b>서버·인터넷으로 보내지 않습니다</b>. 업로드 없음.</li>
+      <li>임시 저장도 하지 않습니다. <b>새로고침하면 사진·점·선이 모두 사라집니다.</b></li>
+      <li>자동 21점 추출 모델도 이 사이트 안에서만 불러옵니다. 인식이 안 되면 점을 직접 맞출 수 있어요.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= ② 21관절점·비율 ================= -->
+<section id="tab-points" class="tab">
+  <div class="card">
+    <h2>2. 21관절점</h2>
+    <p class="lead">손목 1점 + 손가락 마디 20점 = 21점. <b>손 비율을 재기 위한 현대식 측정점</b>이며, 고전 손금의 "21관절"이 아닙니다.</p>
+    <div class="row between">
+      <span class="badge" id="points-badge">사진 없음</span>
+      <div class="row">
+        <button class="btn small" id="btn-auto">자동 21점 추출</button>
+        <button class="btn small" id="btn-preset">수동 프리셋 놓기</button>
+        <button class="btn small" id="btn-names" aria-pressed="false">점 번호</button>
+      </div>
+    </div>
+    <div class="stage tall" id="stage-points" style="margin-top:10px">
+      <div class="empty" id="points-empty">① 손 사진에서 사진을 올리거나 샘플 손을 불러와 주세요.</div>
+      <canvas id="cv-points" hidden></canvas>
+    </div>
+    <div class="hint" style="margin-top:8px"><b>점 옮기기:</b> 점을 손가락으로 끌어 선 위에 맞춥니다. 점이 아닌 빈 곳을 끌면 21점이 통째로 움직입니다. 자동 추출이 안 되거나 틀리면 <b>수동 프리셋</b>을 누른 뒤 맞추세요. <span id="points-hint-extra"></span></div>
+  </div>
+
+  <div class="card">
+    <h2>3. 손 비율 (자동 계산)</h2>
+    <p class="lead" id="metrics-lead">21점이 있으면 손바닥·손가락 비율이 바로 계산됩니다.</p>
+    <div id="metrics-root"><div class="empty" style="color:var(--muted);font-size:13px">아직 21점이 없습니다.</div></div>
+    <small class="note">비율은 사진 각도·거리에 따라 조금씩 달라집니다. 2D:4D 같은 <b>수치 비율은 세 고전에 없는 현대 지표</b>이고, 고전은 "검지와 약지 중 어느 쪽이 긴가" 정도만 봤습니다.</small>
+  </div>
+</section>
+
+<!-- ================= ③ 4대 선 ================= -->
+<section id="tab-lines" class="tab">
+  <div class="card">
+    <h2>4. 4대 선 후보 — 감정선·두뇌선·생명선·운명선</h2>
+    <p class="lead">사진의 어두운 주름을 화상 처리로 찾아 <b>"후보"</b>를 그려 봅니다. 정확도를 보장하지 않는 <b>실험적 자동 검출</b>이고, 마음에 안 들면 직접 그리면 됩니다.</p>
+    <div class="row between">
+      <span class="badge" id="lines-badge">사진 없음</span>
+      <div class="row">
+        <button class="btn small" id="btn-lines-auto">자동 후보 다시 찾기</button>
+        <button class="btn small ghost" id="btn-lines-clear">선 모두 지우기</button>
+      </div>
+    </div>
+    <div class="stage tall" id="stage-lines" style="margin-top:10px">
+      <div class="empty" id="lines-empty">① 손 사진에서 사진을 올리거나 샘플 손을 불러와 주세요.</div>
+      <canvas id="cv-lines" hidden></canvas>
+    </div>
+    <div class="legend" id="line-legend">
+      <span><i style="background:var(--heart)"></i>감정선 (Heart)</span>
+      <span><i style="background:var(--head)"></i>두뇌선 (Head)</span>
+      <span><i style="background:var(--life)"></i>생명선 (Life)</span>
+      <span><i style="background:var(--fate)"></i>운명선 (Fate)</span>
+      <span>점선=자동 후보 · 실선=수동/샘플</span>
+    </div>
+    <h3>직접 그리기</h3>
+    <div class="row" id="line-tools">
+      <button class="btn small" data-line="heart">감정선</button>
+      <button class="btn small" data-line="head">두뇌선</button>
+      <button class="btn small" data-line="life">생명선</button>
+      <button class="btn small" data-line="fate">운명선</button>
+      <button class="btn small ghost" id="btn-tool-off">그리기 끄기</button>
+    </div>
+    <div class="hint" style="margin-top:8px"><b>사용법:</b> 선 종류를 고른 뒤 사진 위에서 선을 따라 손가락으로 쓱 그립니다. 한 번 그린 선은 같은 선을 다시 그리면 덮어씁니다. 자동 후보와 수동 선은 배지에 따로 표시됩니다.</div>
+  </div>
+</section>
+
+<!-- ================= ④ 양손 비교 ================= -->
+<section id="tab-compare" class="tab">
+  <div class="card">
+    <h2>5. 양손 비교 — 저장 버튼 없이 바로</h2>
+    <p class="lead">왼손·오른손 사진이 둘 다 있으면 <b>저장 버튼 없이 이 화면이 바로 채워집니다</b>. 왼손=타고난 바탕, 오른손=만들어 간 것(세 고전 공통).</p>
+    <div class="row between">
+      <span class="badge" id="cmp-status">두 손 사진을 기다리는 중</span>
+      <div class="row">
+        <button class="btn small" id="btn-cmp-left">왼손 사진</button>
+        <button class="btn small" id="btn-cmp-right">오른손 사진</button>
+      </div>
+    </div>
+    <div class="two" style="margin-top:10px">
+      <div>
+        <div style="font-size:12.5px;font-weight:800;margin-bottom:4px">왼손 <span class="badge line" id="cmp-left-badge">없음</span></div>
+        <div class="stage" id="stage-cmp-left"><div class="empty" style="padding:22px 6px;font-size:12px">왼손 사진 없음</div><canvas id="cv-cmp-left" hidden></canvas></div>
+      </div>
+      <div>
+        <div style="font-size:12.5px;font-weight:800;margin-bottom:4px">오른손 <span class="badge line" id="cmp-right-badge">없음</span></div>
+        <div class="stage" id="stage-cmp-right"><div class="empty" style="padding:22px 6px;font-size:12px">오른손 사진 없음</div><canvas id="cv-cmp-right" hidden></canvas></div>
+      </div>
+    </div>
+    <div id="cmp-root" style="margin-top:12px"><div class="hint">한쪽 손만 있어요. 다른 손 사진을 올리면 비율 비교표와 좌우 대칭도가 자동으로 나타납니다.</div></div>
+    <small class="note">좌우 차이(%)는 두 사진의 비율 차이일 뿐, "대칭이 좋다/나쁘다"는 고전에 없습니다. 촬영 각도가 다르면 차이가 커질 수 있어요.</small>
+  </div>
+</section>
+
+<!-- ================= ⑤ 풀이 카드 ================= -->
+<section id="tab-reading" class="tab">
+  <div class="card">
+    <h2>6. 풀이 카드 — 단점 → 장점 → 실천 조언</h2>
+    <p class="lead">재미로 보는 전통 손금 해석입니다. <b>단점을 먼저</b> 솔직하게, 이어서 <b>강점</b>, 마지막에 <b>오늘 해 볼 실천</b> 순서로 정리합니다. 단정하지 않아요.</p>
+    <div class="row">
+      <label>생년월일 <small style="color:var(--muted);font-weight:400">(선택)</small><br>
+        <input type="date" id="dob" min="1900-01-01" max="2026-12-31">
+      </label>
+      <button class="btn small ghost" id="btn-dob-clear">지우기</button>
+    </div>
+    <div id="birth-root" style="margin-top:8px"></div>
+    <div class="row" style="margin-top:10px">
+      <span class="badge line" id="reading-hand-badge">기준 손 없음</span>
+      <span class="flowpill">순서: ① 단점 → ② 장점 → ③ 실천</span>
+    </div>
+  </div>
+  <div id="reading-root"></div>
+  <div class="disclaimer" style="margin-top:4px">
+    ⚠ 재미로 보는 전통 손금(Cheiro 1916·1898, Benham 1900) 해석 초안이며 <b>의학적 진단·치료·심리검사가 아닙니다.</b> 질병·수명·수술·투자·법률 문제는 보지 않으며, 같은 손이라도 보는 사람마다 다르게 읽는 것이 옛 손금입니다. 중요한 결정은 전문가와 상의하세요.
+  </div>
+</section>
+
+<!-- ================= ⑥ 고전 근거 ================= -->
+<section id="tab-classic" class="tab">
+  <div class="card">
+    <h2>7. 이 화면의 근거 — 해외 고전 3종</h2>
+    <p class="lead">1898~1916년 전통 수상학 문헌 3종(퍼블릭 도메인 영문 원문)을 대조해 만들었습니다.</p>
+    <table class="metrics">
+      <tr><th>책</th><th>저자·연도</th><th>이 웹에서 쓰는 부분</th></tr>
+      <tr><td><b>Palmistry for All</b></td><td>Cheiro, 1916</td><td>손 모양 7유형, 손가락 길이, 丘, 선 이름, 7년 주기, 생일 양/음 丘 구간</td></tr>
+      <tr><td><b>Cheiro's Language of the Hand</b></td><td>Cheiro, 1898</td><td>손가락끼리 길이 비교, 관절(매듭), 큰 선 7개·작은 선 7개, 왼손/오른손 규칙</td></tr>
+      <tr><td><b>The Laws of Scientific Hand Reading</b></td><td>W. G. Benham, 1900/1912</td><td>丘 유형 7개, 손가락 3마디의 뜻, 마음선부터 읽는 순서, 0~70세 눈금</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>세 책이 똑같이 말하는 것</h2>
+    <ul style="margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.8;color:#4b3f35">
+      <li>주요 선 이름·위치: 생명선(Line of Life)·두뇌선(Line of Head)·감정선(Line of Heart)·운명선(Line of Fate=Saturn)·태양선(Line of Sun=Apollo)·수성/건강선.</li>
+      <li>두 손을 함께 본다 — 왼손=타고난 바탕, 오른손=만들어 가는 것, 왼손잡이는 반대.</li>
+      <li>丘 7개: 금성·목성·토성·태양·수성·화성·달.</li>
+      <li>선은 변한다 — 타고난 것에 만족하지 않고 마음·습관으로 바꿀 수 있다(세 책 공통).</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>세 책이 갈리는 것 · 책에 없는 것</h2>
+    <details class="faq"><summary>손 모양 분류가 다르다</summary><p style="font-size:13px;margin:6px 0 0">Cheiro 두 책은 손 <b>모양</b> 7유형(원시·사각·주걱·철학·원추·정신·혼합). Benham은 옛 7모양을 "표면적"이라 비판하고 가장 발달한 <b>丘</b>로 유형(목성·토성·아폴로·수성·화성·달·금성형)을 나눕니다.</p></details>
+    <details class="faq"><summary>나이 계산이 다르다</summary><p style="font-size:13px;margin:6px 0 0">Cheiro는 <b>7년 주기</b>. Benham은 생명선 0~70세 선형 눈금(가운데 36세). <b>"유년법(유년도)"이라는 말은 세 책에 없습니다</b>(동아시아 수상학 용어).</p></details>
+    <details class="faq"><summary>"남성 왼손·여성 오른손"은?</summary><p style="font-size:13px;margin:6px 0 0">세 고전 <b>어디에도 없습니다.</b> 세 책 모두 "왼손=타고난 것, 오른손=만들어 간 것"이고 두 손을 함께 봅니다. 그래서 이 웹은 두 손을 나란히 비교합니다.</p></details>
+    <details class="faq"><summary>21관절점·2D:4D 수치·사진 자동 분석은?</summary><p style="font-size:13px;margin:6px 0 0">모두 <b>고전에 없는 현대 지표</b>입니다. 21점은 비율을 재기 위한 컴퓨터 비전 좌표이고, 고전은 손가락 3마디(엄지=의지·논리·사랑 / Benham=정신·물질·본능)와 "검지·약지 중 어느 쪽이 긴가"만 다룹니다.</p></details>
+    <details class="faq"><summary>질병·수명 관련 서술은 왜 안 쓰나?</summary><p style="font-size:13px;margin:6px 0 0">세 책 모두 손톱·생명선·두뇌선으로 질병·수명·정신 상태를 예언하는 구절이 많지만, 1900년대 수상학의 전통 주장이며 <b>의학적 사실이 아닙니다</b>. 이 웹은 그런 문구를 일절 옮기지 않습니다.</p></details>
+  </div>
+  <div class="card">
+    <h2>출처</h2>
+    <p class="lead" style="margin-bottom:4px">원문은 퍼블릭 도메인(Project Gutenberg #20480 · archive.org)에서 볼 수 있어요.</p>
+    <ul style="margin:0;padding-left:18px;font-size:12.5px;color:#5b4e41;line-height:1.8;word-break:break-all">
+      <li>Cheiro, <i>Palmistry for All</i> (1916) — Project Gutenberg #20480 · gutenberg.org/ebooks/20480</li>
+      <li>Cheiro, <i>Cheiro's Language of the Hand</i> (1898) — Library of Congress LCCN 00003979 · archive.org/details/cheiroslanguageo00chei_1</li>
+      <li>W. G. Benham, <i>The Laws of Scientific Hand Reading</i> (1900/1912) — archive.org/details/lawsscientifich00benhgoog</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<div class="foot">
+  알고걷자 윤남훈의 보행 연구소 · 「재미로 보는 손 이야기」 · 사진은 기기 안에서만 처리 · 업로드 없음 · 임시 저장도 없음
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   재미로 보는 손 이야기 v1 시안 — 단일 HTML, 외부 통신 없음
+   상태는 메모리에만 있음(localStorage 미사용). 새로고침 = 초기화.
+   ===================================================================== */
+(function(){
+'use strict';
+const $ = function(s){ return document.querySelector(s); };
+const $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+const SIDE_KO = { left:'왼손', right:'오른손' };
+const LINE_KEYS = ['heart','head','life','fate'];
+const LINE_KO = { heart:'감정선', head:'두뇌선', life:'생명선', fate:'운명선' };
+const LINE_COLOR = { heart:'#d94a68', head:'#2f6fd0', life:'#1f8f5a', fate:'#8a4fc0' };
+const LINE_BAND = {
+  heart:{ u0:0.84, u1:1.04, t0:0.06, t1:1.04 },
+  head: { u0:0.42, u1:0.86, t0:0.04, t1:0.98 },
+  life: { u0:0.04, u1:0.98, t0:-0.04, t1:0.48 },
+  fate: { u0:0.08, u1:0.94, t0:0.26, t1:0.70 }
+};
+const HAND_CONNECTIONS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+  [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const LM_NAMES = ['손목','엄지 CMC','엄지 MCP','엄지 IP','엄지 끝','검지 MCP','검지 PIP','검지 DIP','검지 끝',
+  '중지 MCP','중지 PIP','중지 DIP','중지 끝','약지 MCP','약지 PIP','약지 DIP','약지 끝',
+  '새끼 MCP','새끼 PIP','새끼 DIP','새끼 끝'];
+
+/* 샘플 손 도안 좌표 (900×1200, 오른손 손바닥 정면 · 엄지 왼쪽) */
+const SAMPLE_W = 900, SAMPLE_H = 1200;
+const SAMPLE_PX = [
+  [450,1080], [335,940], [255,850], [205,760], [170,675],
+  [330,650], [312,530], [302,445], [295,370],
+  [420,620], [420,470], [420,370], [420,265],
+  [505,640], [520,505], [528,418], [536,345],
+  [590,690], [635,590], [660,520], [680,455]
+];
+const SAMPLE_CREASES = {
+  heart: [[612,735],[560,712],[500,698],[440,690],[385,682]],
+  head:  [[338,700],[390,748],[455,790],[515,812],[562,828]],
+  life:  [[338,706],[302,755],[289,820],[292,890],[312,955],[348,1015],[382,1052]],
+  fate:  [[452,1045],[446,960],[438,880],[430,800],[424,715]]
+};
+const SAMPLE_EXTRA = [
+  [[470,900],[520,890],[560,870]],
+  [[360,890],[400,905],[450,895]],
+  [[470,960],[520,950],[560,930]]
+];
+
+/* ====================== 상태 ====================== */
+const S = {
+  side: 'left',
+  hands: { left: null, right: null },
+  ui: { showNames:false, lineTool:null, modelState:'idle', drag:null },
+  dob: ''
+};
+
+function toast(msg){
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+
+/* ====================== 탭 ====================== */
+$$('#tabs button').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    const name = btn.getAttribute('data-tab');
+    $$('#tabs button').forEach(function(b){ b.classList.toggle('on', b === btn); });
+    $$('section.tab').forEach(function(sec){ sec.classList.toggle('on', sec.id === 'tab-' + name); });
+    refreshAll();
+  });
+});
+function goTab(name){
+  const b = document.querySelector('#tabs button[data-tab="'+name+'"]'); if (b) b.click();
+}
+
+/* ====================== 손 선택 ====================== */
+function setSide(side){
+  S.side = side;
+  $$('#side-seg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-side') === side); });
+  $('#upload-side-label').textContent = '(' + SIDE_KO[side] + ')';
+  refreshAll();
+}
+$$('#side-seg button').forEach(function(b){ b.addEventListener('click', function(){ setSide(b.getAttribute('data-side')); }); });
+
+/* ====================== 샘플 손 그리기 ====================== */
+function convexHull(points){
+  const pts = points.slice().sort(function(a,b){ return a[0]-b[0] || a[1]-b[1]; });
+  function cross(o,a,b){ return (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]); }
+  const lower = [];
+  pts.forEach(function(p){ while (lower.length >= 2 && cross(lower[lower.length-2], lower[lower.length-1], p) <= 0) lower.pop(); lower.push(p); });
+  const upper = [];
+  for (let i=pts.length-1; i>=0; i--){ const p = pts[i]; while (upper.length >= 2 && cross(upper[upper.length-2], upper[upper.length-1], p) <= 0) upper.pop(); upper.push(p); }
+  lower.pop(); upper.pop();
+  return lower.concat(upper);
+}
+function drawSampleBase(){
+  const c = document.createElement('canvas'); c.width = SAMPLE_W; c.height = SAMPLE_H;
+  const x = c.getContext('2d');
+  // 배경
+  const bg = x.createLinearGradient(0,0,0,SAMPLE_H);
+  bg.addColorStop(0,'#f3ead9'); bg.addColorStop(1,'#e6d9c4');
+  x.fillStyle = bg; x.fillRect(0,0,SAMPLE_W,SAMPLE_H);
+  // 은은한 원
+  x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.arc(450,640,380,0,Math.PI*2); x.fill();
+
+  const palmIdx = [0,1,2,5,9,13,17];
+  const hull = convexHull(palmIdx.map(function(i){ return SAMPLE_PX[i]; }));
+  const chains = [[1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]];
+  const widths = { 1:[58,52,46], 5:[38,34,29], 9:[40,36,31], 13:[38,34,29], 17:[31,28,24] };
+
+  function silhouette(color, add){
+    x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = color; x.fillStyle = color;
+    // 손바닥
+    x.beginPath(); x.moveTo(hull[0][0],hull[0][1]);
+    for (let i=1;i<hull.length;i++) x.lineTo(hull[i][0],hull[i][1]);
+    x.closePath(); x.lineWidth = 24 + add; x.stroke(); x.fill();
+    // 손목 (둥근 캡 대신 네모로)
+    x.save(); x.lineCap = 'butt';
+    x.beginPath(); x.moveTo(325 + add/2, 1050); x.lineTo(575 - add/2, 1050); x.lineWidth = 250 + add; x.stroke();
+    x.restore();
+    // 손가락
+    chains.forEach(function(ch){
+      const w = widths[ch[0]];
+      for (let k=0;k<ch.length-1;k++){
+        const a = SAMPLE_PX[ch[k]], b = SAMPLE_PX[ch[k+1]];
+        x.lineWidth = ((w[Math.min(k,2)] + w[Math.min(k+1,2)]) / 2) + add;
+        x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(b[0],b[1]); x.stroke();
+      }
+      // 손끝 둥글게
+      const tip = SAMPLE_PX[ch[ch.length-1]];
+      x.beginPath(); x.arc(tip[0], tip[1], (w[2] + add)/2, 0, Math.PI*2); x.fill();
+    });
+  }
+  silhouette('#b98a6a', 10);   // 테두리
+  silhouette('#f2d0b3', 0);    // 살색
+  // 손톱
+  [[4, 'thumb'],[8,'f'],[12,'f'],[16,'f'],[20,'f']].forEach(function(item){
+    const p = SAMPLE_PX[item[0]]; const r = item[1]==='thumb' ? 20 : 17;
+    x.save(); x.translate(p[0], p[1]); x.rotate(item[1]==='thumb' ? -0.75 : 0);
+    x.fillStyle = '#fbe6dc'; x.strokeStyle = '#c9a189'; x.lineWidth = 3;
+    x.beginPath(); x.ellipse(0, item[1]==='thumb' ? -4 : -8, r, r*1.25, 0, 0, Math.PI*2); x.fill(); x.stroke();
+    x.restore();
+  });
+
+  function smooth(pts){
+    x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
+    for (let i=1;i<pts.length-1;i++){
+      const mx = (pts[i][0]+pts[i+1][0])/2, my = (pts[i][1]+pts[i+1][1])/2;
+      x.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    const last = pts[pts.length-1]; x.lineTo(last[0], last[1]);
+  }
+  // 잔주름
+  x.lineCap = 'round';
+  SAMPLE_EXTRA.forEach(function(pts){ smooth(pts); x.strokeStyle = 'rgba(138,90,68,.28)'; x.lineWidth = 4; x.stroke(); });
+  // 4대 선
+  LINE_KEYS.forEach(function(k){
+    smooth(SAMPLE_CREASES[k]); x.strokeStyle = 'rgba(112,68,52,.86)'; x.lineWidth = 9; x.stroke();
+    smooth(SAMPLE_CREASES[k]); x.strokeStyle = 'rgba(70,40,30,.30)'; x.lineWidth = 3; x.stroke();
+  });
+  return c;
+}
+let _sampleBase = null;
+function makeSampleHand(mirror){
+  if (!_sampleBase) _sampleBase = drawSampleBase();
+  const c = document.createElement('canvas'); c.width = SAMPLE_W; c.height = SAMPLE_H;
+  const x = c.getContext('2d');
+  if (mirror){ x.translate(SAMPLE_W, 0); x.scale(-1, 1); }
+  x.drawImage(_sampleBase, 0, 0);
+  const lm = SAMPLE_PX.map(function(p){ return { x: (mirror ? 1 - p[0]/SAMPLE_W : p[0]/SAMPLE_W), y: p[1]/SAMPLE_H }; });
+  return { canvas:c, lm:lm };
+}
+
+/* ====================== 손 객체 만들기 ====================== */
+function newHand(canvas, src, label){
+  return {
+    src: src, label: label || '',
+    canvas: canvas,
+    lm: null, lmSrc: null, lmConf: null,
+    lines: { heart:{pts:[],src:null,score:null}, head:{pts:[],src:null,score:null}, life:{pts:[],src:null,score:null}, fate:{pts:[],src:null,score:null} },
+    autoFound: null
+  };
+}
+function setHand(side, hand){
+  S.hands[side] = hand;
+  refreshAll();
+}
+
+/* ====================== 사진 파일 → 캔버스 ====================== */
+function imageFileToCanvas(file, maxDim){
+  return new Promise(function(resolve, reject){
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = function(){
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      resolve(c);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('이미지를 열 수 없어요')); };
+    img.src = url;
+  });
+}
+
+$('#file-input').addEventListener('change', async function(e){
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  try {
+    const c = await imageFileToCanvas(f, 900);
+    const hand = newHand(c, 'file', f.name);
+    setHand(S.side, hand);
+    toast(SIDE_KO[S.side] + ' 사진을 열었습니다 (기기 안에서만)');
+    await prepareHand(S.side);
+  } catch (err){ toast('사진을 열지 못했어요: ' + err.message); }
+  e.target.value = '';
+});
+
+$('#btn-sample').addEventListener('click', async function(){
+  loadSampleInto(S.side, true);
+});
+function loadSampleInto(side, announce){
+  const mirror = side === 'right';
+  const s = makeSampleHand(mirror);
+  const hand = newHand(s.canvas, 'sample', '샘플 손 도안 (' + SIDE_KO[side] + ')');
+  hand.lm = s.lm; hand.lmSrc = 'sample';
+  // 샘플 도안의 선(자동 검출 전 기본값)
+  LINE_KEYS.forEach(function(k){
+    hand.lines[k] = { pts: SAMPLE_CREASES[k].map(function(p){ return { x:(mirror ? 1 - p[0]/SAMPLE_W : p[0]/SAMPLE_W), y:p[1]/SAMPLE_H }; }), src:'sample', score:null };
+  });
+  S.hands[side] = hand;
+  refreshAll();
+  if (announce) toast(SIDE_KO[side] + ' 샘플 손을 불러왔습니다');
+  // 자동 검출 시도(샘플 도안에서도 화상 처리 시험)
+  runAutoLines(side, true);
+}
+
+/* ====================== 사진 열고 난 뒤: 자동 21점 → 실패 시 프리셋 ====================== */
+async function prepareHand(side){
+  const hand = S.hands[side]; if (!hand) return;
+  const ok = await tryAutoLandmarks(side);
+  if (!ok && !hand.lm){ placePreset(side); toast('자동 추출 실패 → 수동 프리셋 21점을 놓았습니다. 점을 끌어 맞춰 보세요.'); }
+  refreshAll();
+}
+
+/* ====================== MediaPipe HandLandmarker ====================== */
+let handLandmarkerPromise = null;
+function getHandLandmarker(){
+  if (handLandmarkerPromise) return handLandmarkerPromise;
+  handLandmarkerPromise = (async function(){
+    const vbase = new URL('vendor/', document.baseURI).href;
+    const vision = await import(vbase + 'vision_bundle.mjs');
+    const fileset = await vision.FilesetResolver.forVisionTasks(vbase + 'wasm');
+    const opts = {
+      baseOptions: { modelAssetPath: vbase + 'hand_landmarker.task', delegate: 'GPU' },
+      runningMode: 'IMAGE', numHands: 1,
+      minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5
+    };
+    try { return await vision.HandLandmarker.createFromOptions(fileset, opts); }
+    catch (e){
+      opts.baseOptions.delegate = 'CPU';
+      return await vision.HandLandmarker.createFromOptions(fileset, opts);
+    }
+  })();
+  handLandmarkerPromise.catch(function(){ handLandmarkerPromise = null; });
+  return handLandmarkerPromise;
+}
+async function tryAutoLandmarks(side){
+  const hand = S.hands[side]; if (!hand) return false;
+  if (location.protocol === 'file:'){
+    S.ui.modelError = '지금은 자동 인식을 불러올 수 없어요.';
+    return false;
+  }
+  setPointsBadge('자동 추출 중…', 'warn');
+  try {
+    const lm = await getHandLandmarker();
+    const out = lm.detect(hand.canvas);
+    if (out && out.landmarks && out.landmarks[0] && out.landmarks[0].length === 21){
+      hand.lm = out.landmarks[0].map(function(p){ return { x:p.x, y:p.y }; });
+      hand.lmSrc = 'auto';
+      hand.lmConf = (out.handedness && out.handedness[0] && out.handedness[0][0]) ? out.handedness[0][0].score : null;
+      S.ui.modelError = null;
+      runAutoLines(side, true);
+      refreshAll();
+      return true;
+    }
+    S.ui.modelError = '사진에서 손을 찾지 못했습니다(수동 프리셋으로 대체).';
+    return false;
+  } catch (err){
+    S.ui.modelError = '자동 모델을 불러오지 못했습니다: ' + (err && err.message ? err.message : err);
+    return false;
+  }
+}
+
+/* ====================== 수동 프리셋 21점 ====================== */
+function placePreset(side){
+  const hand = S.hands[side]; if (!hand) return;
+  // 사진 안에서 손이 차지할 기본 영역(가운데·아래)
+  const bx0 = 0.10, bx1 = 0.90, by0 = 0.05, by1 = 0.97;
+  const mirror = side === 'right';
+  hand.lm = SAMPLE_PX.map(function(p){
+    let nx = p[0]/SAMPLE_W; if (mirror) nx = 1 - nx;
+    return { x: bx0 + nx*(bx1-bx0), y: by0 + (p[1]/SAMPLE_H)*(by1-by0) };
+  });
+  hand.lmSrc = 'preset';
+  hand.lmConf = null;
+  // 이미 수동으로 그린 선이 아니면 자동 후보 다시 계산
+  runAutoLines(side, false);
+}
+
+/* ====================== 21점·선 그리기 ====================== */
+function setupCanvas(cv, w, h){
+  if (cv.width !== w) cv.width = w;
+  if (cv.height !== h) cv.height = h;
+  return cv.getContext('2d');
+}
+function drawImageCover(ctx, img, w, h){
+  ctx.drawImage(img, 0, 0, w, h);
+}
+function drawSkeleton(ctx, lm, w, h, opts){
+  opts = opts || {};
+  const lw = Math.max(1.2, w * 0.0038);
+  ctx.save();
+  ctx.lineWidth = lw; ctx.strokeStyle = opts.stroke || 'rgba(47,111,208,.85)'; ctx.lineCap = 'round';
+  HAND_CONNECTIONS.forEach(function(c){
+    const a = lm[c[0]], b = lm[c[1]];
+    ctx.beginPath(); ctx.moveTo(a.x*w, a.y*h); ctx.lineTo(b.x*w, b.y*h); ctx.stroke();
+  });
+  const colors = ['#2b241e','#e08a2e','#e08a2e','#e08a2e','#e08a2e','#2f6fd0','#2f6fd0','#2f6fd0','#2f6fd0',
+    '#1f8f5a','#1f8f5a','#1f8f5a','#1f8f5a','#8a4fc0','#8a4fc0','#8a4fc0','#8a4fc0','#d94a68','#d94a68','#d94a68','#d94a68'];
+  const r = opts.radius || Math.max(4, w * 0.0085);
+  lm.forEach(function(p, i){
+    ctx.beginPath(); ctx.arc(p.x*w, p.y*h, r, 0, Math.PI*2);
+    ctx.fillStyle = colors[i]; ctx.fill();
+    ctx.lineWidth = Math.max(1.2, r*0.35); ctx.strokeStyle = '#fff'; ctx.stroke();
+  });
+  if (opts.names){
+    ctx.font = 'bold ' + Math.max(10, Math.round(w*0.018)) + 'px sans-serif';
+    ctx.textBaseline = 'bottom';
+    lm.forEach(function(p, i){
+      const tx = Math.min(w-4, Math.max(2, p.x*w + r + 3)), ty = p.y*h - 2;
+      const t = String(i);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(t, tx, ty);
+      ctx.fillStyle = '#2b241e'; ctx.fillText(t, tx, ty);
+    });
+  }
+  ctx.restore();
+}
+function drawLines(ctx, hand, w, h, opts){
+  opts = opts || {};
+  LINE_KEYS.forEach(function(k){
+    const L = hand.lines[k]; if (!L || !L.pts || L.pts.length < 2) return;
+    ctx.save();
+    ctx.lineWidth = Math.max(2.5, w * 0.0065); ctx.strokeStyle = LINE_COLOR[k]; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalAlpha = opts.alpha || 0.95;
+    if (L.src === 'auto') ctx.setLineDash([Math.max(6, w*0.014), Math.max(5, w*0.011)]);
+    ctx.beginPath();
+    L.pts.forEach(function(p, i){ if (i === 0) ctx.moveTo(p.x*w, p.y*h); else ctx.lineTo(p.x*w, p.y*h); });
+    ctx.stroke();
+    // 시작 점 표시
+    const p0 = L.pts[0]; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(p0.x*w, p0.y*h, Math.max(4, w*0.008), 0, Math.PI*2);
+    ctx.fillStyle = LINE_COLOR[k]; ctx.globalAlpha = 1; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.restore();
+  });
+}
+
+function drawPlain(cvId, emptyId, side){
+  const cv = $('#' + cvId), empty = $('#' + emptyId), hand = S.hands[side];
+  if (!hand){ cv.hidden = true; if (empty) empty.hidden = false; return; }
+  cv.hidden = false; if (empty) empty.hidden = true;
+  const w = hand.canvas.width, h = hand.canvas.height;
+  const ctx = setupCanvas(cv, w, h);
+  ctx.clearRect(0,0,w,h);
+  drawImageCover(ctx, hand.canvas, w, h);
+}
+function drawPointsCanvas(){
+  const cv = $('#cv-points'), empty = $('#points-empty'), hand = S.hands[S.side];
+  if (!hand || !hand.lm){ cv.hidden = true; if (empty){ empty.hidden = false; empty.innerHTML = hand ? '이 사진에는 아직 21점이 없어요. <b>자동 21점 추출</b> 또는 <b>수동 프리셋 놓기</b>를 눌러 주세요.' : '① 손 사진에서 사진을 올리거나 샘플 손을 불러와 주세요.'; } return; }
+  cv.hidden = false; if (empty) empty.hidden = true;
+  const w = hand.canvas.width, h = hand.canvas.height;
+  const ctx = setupCanvas(cv, w, h);
+  ctx.clearRect(0,0,w,h);
+  drawImageCover(ctx, hand.canvas, w, h);
+  drawSkeleton(ctx, hand.lm, w, h, { names: S.ui.showNames });
+}
+function drawLinesCanvas(){
+  const cv = $('#cv-lines'), empty = $('#lines-empty'), hand = S.hands[S.side];
+  if (!hand || !hand.lm){ cv.hidden = true; if (empty){ empty.hidden = false; empty.innerHTML = hand ? '21점이 먼저 필요해요. <b>② 21관절점·비율</b>에서 자동 추출 또는 수동 프리셋을 놓아 주세요.' : '① 손 사진에서 사진을 올리거나 샘플 손을 불러와 주세요.'; } return; }
+  cv.hidden = false; if (empty) empty.hidden = true;
+  const w = hand.canvas.width, h = hand.canvas.height;
+  const ctx = setupCanvas(cv, w, h);
+  ctx.clearRect(0,0,w,h);
+  drawImageCover(ctx, hand.canvas, w, h);
+  drawSkeleton(ctx, hand.lm, w, h, { stroke:'rgba(43,36,30,.28)', radius: Math.max(2.2, w*0.0035) });
+  drawLines(ctx, hand, w, h);
+}
+
+/* ====================== 21점 드래그 ====================== */
+const cvPoints = $('#cv-points');
+function evNorm(e, cv){
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, r: r };
+}
+cvPoints.addEventListener('pointerdown', function(e){
+  const hand = S.hands[S.side]; if (!hand || !hand.lm) return;
+  e.preventDefault();
+  const p = evNorm(e, cvPoints);
+  let nearest = -1, best = Infinity;
+  hand.lm.forEach(function(l, i){
+    const dx = (l.x - p.x) * p.r.width, dy = (l.y - p.y) * p.r.height, d = Math.hypot(dx, dy);
+    if (d < best){ best = d; nearest = i; }
+  });
+  const thresh = Math.max(26, p.r.width * 0.06);
+  cvPoints.setPointerCapture(e.pointerId);
+  if (best <= thresh){
+    S.ui.drag = { mode:'point', idx: nearest };
+  } else {
+    S.ui.drag = { mode:'all', start:{x:p.x,y:p.y}, orig: hand.lm.map(function(l){ return {x:l.x, y:l.y}; }) };
+  }
+});
+cvPoints.addEventListener('pointermove', function(e){
+  const d = S.ui.drag; const hand = S.hands[S.side]; if (!d || !hand || !hand.lm) return;
+  e.preventDefault();
+  const p = evNorm(e, cvPoints);
+  if (d.mode === 'point'){
+    const l = hand.lm[d.idx];
+    l.x = Math.min(1, Math.max(0, p.x)); l.y = Math.min(1, Math.max(0, p.y));
+  } else {
+    const dx = p.x - d.start.x, dy = p.y - d.start.y;
+    hand.lm = d.orig.map(function(o){ return { x: Math.min(1, Math.max(0, o.x + dx)), y: Math.min(1, Math.max(0, o.y + dy)) }; });
+  }
+  drawPointsCanvas();
+});
+function endDrag(e){
+  const d = S.ui.drag; if (!d) return; S.ui.drag = null;
+  const hand = S.hands[S.side]; if (!hand) return;
+  if (hand.lmSrc === 'auto') hand.lmSrc = 'auto-drag';
+  else if (hand.lmSrc === 'preset') hand.lmSrc = 'preset-drag';
+  // 21점이 바뀌면 자동 선 후보를 다시 계산(수동 선은 유지)
+  runAutoLines(S.side, false);
+  refreshAll();
+}
+cvPoints.addEventListener('pointerup', endDrag);
+cvPoints.addEventListener('pointercancel', endDrag);
+
+/* ====================== 4대 선 수동 그리기 ====================== */
+$$('#line-tools button[data-line]').forEach(function(b){
+  b.addEventListener('click', function(){
+    const k = b.getAttribute('data-line');
+    S.ui.lineTool = (S.ui.lineTool === k) ? null : k;
+    $$('#line-tools button[data-line]').forEach(function(x){ x.classList.toggle('on', x.getAttribute('data-line') === S.ui.lineTool); });
+    updateLinesBadge();
+  });
+});
+$('#btn-tool-off').addEventListener('click', function(){ S.ui.lineTool = null; $$('#line-tools button[data-line]').forEach(function(x){ x.classList.remove('on'); }); });
+$('#btn-lines-clear').addEventListener('click', function(){
+  const hand = S.hands[S.side]; if (!hand) return;
+  LINE_KEYS.forEach(function(k){ hand.lines[k] = { pts:[], src:null, score:null }; });
+  toast('선을 모두 지웠습니다. 자동 후보는 "자동 후보 다시 찾기"로 다시 찾을 수 있어요.');
+  refreshAll();
+});
+const cvLines = $('#cv-lines');
+let drawing = null;
+cvLines.addEventListener('pointerdown', function(e){
+  const hand = S.hands[S.side]; if (!hand || !hand.lm || !S.ui.lineTool) return;
+  e.preventDefault();
+  const p = evNorm(e, cvLines);
+  drawing = { key: S.ui.lineTool, pts: [{ x:p.x, y:p.y }] };
+  cvLines.setPointerCapture(e.pointerId);
+});
+cvLines.addEventListener('pointermove', function(e){
+  if (!drawing) return;
+  e.preventDefault();
+  const p = evNorm(e, cvLines);
+  const last = drawing.pts[drawing.pts.length-1];
+  const r = cvLines.getBoundingClientRect();
+  if (Math.hypot((p.x-last.x)*r.width, (p.y-last.y)*r.height) > 6){
+    drawing.pts.push({ x: Math.min(1, Math.max(0, p.x)), y: Math.min(1, Math.max(0, p.y)) });
+    const hand = S.hands[S.side];
+    hand.lines[drawing.key] = { pts: drawing.pts.slice(), src:'manual', score:null };
+    drawLinesCanvas();
+  }
+});
+function endLineDraw(){
+  if (!drawing) return;
+  const hand = S.hands[S.side];
+  if (drawing.pts.length < 2){
+    // 점 하나만 찍힘 → 무시
+    if (hand && hand.lines[drawing.key] && hand.lines[drawing.key].src === 'manual' && hand.lines[drawing.key].pts.length < 2) hand.lines[drawing.key] = { pts:[], src:null, score:null };
+  } else if (hand){
+    hand.lines[drawing.key] = { pts: drawing.pts.slice(), src:'manual', score:null };
+  }
+  drawing = null;
+  refreshAll();
+}
+cvLines.addEventListener('pointerup', endLineDraw);
+cvLines.addEventListener('pointercancel', endLineDraw);
+
+/* ====================== 자동 4대 선 후보 검출 (실험적 화상 처리) ====================== */
+function grabGray(canvas){
+  const maxW = 440;
+  const scale = Math.min(1, maxW / Math.max(canvas.width, canvas.height));
+  const w = Math.max(32, Math.round(canvas.width * scale)), h = Math.max(32, Math.round(canvas.height * scale));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(canvas, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data;
+  const gray = new Float32Array(w*h);
+  for (let i=0;i<w*h;i++){ gray[i] = 0.299*d[i*4] + 0.587*d[i*4+1] + 0.114*d[i*4+2]; }
+  const integ = new Float64Array((w+1)*(h+1));
+  for (let y=0;y<h;y++){
+    let row = 0;
+    for (let x0=0;x0<w;x0++){ row += gray[y*w+x0]; integ[(y+1)*(w+1) + (x0+1)] = integ[y*(w+1) + (x0+1)] + row; }
+  }
+  return { w:w, h:h, gray:gray, integ:integ };
+}
+function sampleBilinear(G, gx, gy){
+  const fx = Math.min(G.w-1.001, Math.max(0, gx*(G.w-1))), fy = Math.min(G.h-1.001, Math.max(0, gy*(G.h-1)));
+  const x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx-x0, ay = fy-y0;
+  const g = G.gray;
+  return (g[y0*G.w+x0]*(1-ax) + g[y0*G.w+x0+1]*ax)*(1-ay) + (g[(y0+1)*G.w+x0]*(1-ax) + g[(y0+1)*G.w+x0+1]*ax)*ay;
+}
+function boxMeanInteg(G, gx, gy, r){
+  const x = Math.round(gx*(G.w-1)), y = Math.round(gy*(G.h-1));
+  const x1 = Math.max(0, x-r), x2 = Math.min(G.w-1, x+r), y1 = Math.max(0, y-r), y2 = Math.min(G.h-1, y+r);
+  const W = G.w + 1;
+  const sum = G.integ[(y2+1)*W + (x2+1)] - G.integ[y1*W + (x2+1)] - G.integ[(y2+1)*W + x1] + G.integ[y1*W + x1];
+  return sum / ((x2-x1+1)*(y2-y1+1));
+}
+function dpPath(dark, NU, NT, axis, pFrom, pTo, bandFrom, bandTo, lam){
+  const dir = pTo >= pFrom ? 1 : -1;
+  const steps = Math.abs(pTo - pFrom) + 1;
+  const N = bandTo - bandFrom + 1;
+  function get(state, p){ return axis === 't' ? dark[(bandFrom+state)*NT + p] : dark[p*NT + (bandFrom+state)]; }
+  let prev = new Float64Array(N), cur = new Float64Array(N);
+  for (let s0=0;s0<N;s0++) prev[s0] = -get(s0, pFrom);
+  const back = [];
+  for (let k=1;k<steps;k++){
+    const p = pFrom + dir*k; cur.fill(1e9);
+    const bk = new Int16Array(N).fill(0);
+    for (let s0=0;s0<N;s0++){
+      let best = 1e9, bi = s0;
+      for (let d=-2; d<=2; d++){
+        const j = s0 + d; if (j < 0 || j >= N) continue;
+        const v = prev[j] + lam*Math.abs(d);
+        if (v < best){ best = v; bi = j; }
+      }
+      cur[s0] = best - get(s0, p); bk[s0] = bi;
+    }
+    back.push(bk);
+    const tmp = prev; prev = cur; cur = tmp;
+  }
+  let endState = 0;
+  for (let s0=1;s0<N;s0++) if (prev[s0] < prev[endState]) endState = s0;
+  const states = new Array(steps); states[steps-1] = endState;
+  for (let k=steps-1;k>=1;k--) states[k-1] = back[k-1][states[k]];
+  const cells = []; let sum = 0;
+  for (let k=0;k<steps;k++){
+    const p = pFrom + dir*k, st = states[k];
+    cells.push(axis === 't' ? [bandFrom+st, p] : [p, bandFrom+st]);
+    sum += get(st, p);
+  }
+  return { cells: cells, mean: sum/steps };
+}
+function frameOf(hand){
+  const lm = hand.lm, W = hand.canvas.width, H = hand.canvas.height;
+  const P = function(i){ return { x: lm[i].x*W, y: lm[i].y*H }; };
+  const O = P(0), p5 = P(5), p17 = P(17);
+  const M = { x:(p5.x+p17.x)/2, y:(p5.y+p17.y)/2 };
+  return { O:O, U:{ x:M.x-O.x, y:M.y-O.y }, V:{ x:p17.x-p5.x, y:p17.y-p5.y }, W:W, H:H };
+}
+function toFrame(F, nx, ny){
+  const px = nx*F.W, py = ny*F.H;
+  const dx = px - F.O.x, dy = py - F.O.y;
+  const det = F.U.x*F.V.y - F.U.y*F.V.x || 1e-6;
+  const u = (dx*F.V.y - dy*F.V.x) / det;
+  const a = (F.U.x*dy - F.U.y*dx) / det;
+  return { u:u, t:a + 0.5 };
+}
+function fromFrame(F, u, t){
+  return { x: (F.O.x + F.U.x*u + F.V.x*(t-0.5)) / F.W, y: (F.O.y + F.U.y*u + F.V.y*(t-0.5)) / F.H };
+}
+function detectLineCandidates(hand){
+  const F = frameOf(hand), G = grabGray(hand.canvas);
+  const NU = 68, NT = 68;
+  const uMin = -0.02, uMax = 1.10, tMin = -0.10, tMax = 1.10;
+  const scaleG = G.w / F.W;
+  const uPx = Math.hypot(F.U.x, F.U.y) * scaleG;
+  const rad = Math.max(5, Math.round(uPx * 0.09));
+  const raw = new Float32Array(NU*NT);
+  for (let iu=0; iu<NU; iu++){
+    const u = uMin + (uMax-uMin)*iu/(NU-1);
+    for (let it=0; it<NT; it++){
+      const t = tMin + (tMax-tMin)*it/(NT-1);
+      const p = fromFrame(F, u, t);
+      const lum = sampleBilinear(G, p.x, p.y);
+      const m = boxMeanInteg(G, p.x, p.y, rad);
+      raw[iu*NT+it] = Math.max(0, m - lum);
+    }
+  }
+  const sorted = Array.prototype.slice.call(raw).sort(function(a,b){ return a-b; });
+  const p50 = sorted[Math.floor(0.50*sorted.length)], p95 = sorted[Math.floor(0.95*sorted.length)];
+  const denom = (p95 - p50) || 1;
+  const dark = new Float32Array(NU*NT);
+  for (let i=0;i<raw.length;i++){ dark[i] = Math.min(1, Math.max(0, (raw[i]-p50)/denom)); }
+
+  function idxU(u){ return Math.round((u-uMin)/(uMax-uMin)*(NU-1)); }
+  function idxT(t){ return Math.round((t-tMin)/(tMax-tMin)*(NT-1)); }
+
+  const out = {};
+  // 감정선: t축을 따라(p), u 밴드
+  (function(){
+    const B = LINE_BAND.heart;
+    const r = dpPath(dark, NU, NT, 't', idxT(B.t0), idxT(B.t1), Math.max(0,idxU(B.u0)), Math.min(NU-1,idxU(B.u1)), 0.10);
+    out.heart = finishLine(r, 't');
+  })();
+  (function(){
+    const B = LINE_BAND.head;
+    const r = dpPath(dark, NU, NT, 't', idxT(B.t0), idxT(B.t1), Math.max(0,idxU(B.u0)), Math.min(NU-1,idxU(B.u1)), 0.10);
+    out.head = finishLine(r, 't');
+  })();
+  (function(){
+    const B = LINE_BAND.life;
+    const r = dpPath(dark, NU, NT, 'u', idxU(B.u1), idxU(B.u0), Math.max(0,idxT(B.t0)), Math.min(NT-1,idxT(B.t1)), 0.12);
+    out.life = finishLine(r, 'u');
+  })();
+  (function(){
+    const B = LINE_BAND.fate;
+    const r = dpPath(dark, NU, NT, 'u', idxU(B.u0), idxU(B.u1), Math.max(0,idxT(B.t0)), Math.min(NT-1,idxT(B.t1)), 0.12);
+    out.fate = finishLine(r, 'u');
+  })();
+
+  function finishLine(r, axis){
+    // grid cell → frame (u,t) → 정규화 좌표
+    const pts = r.cells.map(function(c){
+      const u = uMin + (uMax-uMin)*c[0]/(NU-1);
+      const t = tMin + (tMax-tMin)*c[1]/(NT-1);
+      return fromFrame(F, u, t);
+    });
+    return { pts: pts, mean: r.mean };
+  }
+  return out;
+}
+
+/* ====================== 자동 선 적용 ====================== */
+let autoTimer = null;
+function runAutoLines(side, fromSample){
+  const hand = S.hands[side]; if (!hand || !hand.lm) return;
+  let res = null;
+  try { res = detectLineCandidates(hand); } catch (e){ res = null; }
+  if (!res){ hand.autoFound = 0; updateLinesBadge(); return; }
+  let found = 0;
+  LINE_KEYS.forEach(function(k){
+    const cur = hand.lines[k];
+    if (cur && cur.src === 'manual') return;           // 수동 선은 보존
+    const r = res[k];
+    const THRESH = k === 'heart' || k === 'head' ? 0.42 : 0.40;
+    if (r && r.mean >= THRESH && r.pts && r.pts.length > 2){
+      // 후보 다듬기: 점 3개 간격으로 솎기
+      const slim = r.pts.filter(function(_, i){ return i % 3 === 0 || i === r.pts.length-1; });
+      hand.lines[k] = { pts: slim, src:'auto', score: r.mean };
+      found++;
+    } else if (cur && cur.src === 'auto'){
+      hand.lines[k] = { pts:[], src:null, score:null };
+    }
+  });
+  hand.autoFound = found;
+  hand.autoTried = true;
+  if (fromSample) {
+    // 샘플 도안: 자동 후보가 찾아진 선은 자동으로, 못 찾은 선은 도안 선 유지
+    LINE_KEYS.forEach(function(k){
+      if (!hand.lines[k].pts || hand.lines[k].pts.length < 2){
+        const mirror = side === 'right';
+        const pts = SAMPLE_CREASES[k].map(function(p){ return { x:(mirror ? 1 - p[0]/SAMPLE_W : p[0]/SAMPLE_W), y:p[1]/SAMPLE_H }; });
+        if (hand.src === 'sample') hand.lines[k] = { pts: pts, src:'sample', score:null };
+      }
+    });
+  }
+  updateLinesBadge();
+  drawLinesCanvas();
+}
+
+/* ====================== 배지 ====================== */
+function setPointsBadge(text, cls){ const b = $('#points-badge'); b.textContent = text; b.className = 'badge' + (cls ? ' ' + cls : ''); }
+function updatePointsBadge(){
+  const hand = S.hands[S.side];
+  if (!hand){ setPointsBadge(SIDE_KO[S.side] + ' 사진 없음', ''); return; }
+  if (!hand.lm){ setPointsBadge('21점 없음', 'warn'); return; }
+  if (hand.lmSrc === 'auto') setPointsBadge('자동(MediaPipe) 21/21' + (hand.lmConf != null ? ' · 신뢰도 ' + hand.lmConf.toFixed(2) : ''), 'ok');
+  else if (hand.lmSrc === 'auto-drag') setPointsBadge('자동 후 손으로 수정', 'blue');
+  else if (hand.lmSrc === 'sample') setPointsBadge('샘플 손 도안 좌표 21점', 'blue');
+  else if (hand.lmSrc === 'preset-drag') setPointsBadge('수동 프리셋 → 직접 맞춤', 'warn');
+  else setPointsBadge('수동 프리셋 21점 (끌어서 맞춤)', 'warn');
+}
+function badgeForLines(){ return ''; }
+function updateLinesBadge(){
+  const b = $('#lines-badge'), hand = S.hands[S.side];
+  if (!hand || !hand.lm){ b.textContent = '21점 먼저 필요'; b.className = 'badge warn'; return; }
+  const srcs = LINE_KEYS.map(function(k){ return hand.lines[k] ? hand.lines[k].src : null; });
+  const nAuto = srcs.filter(function(s){ return s === 'auto'; }).length;
+  const nMan = srcs.filter(function(s){ return s === 'manual'; }).length;
+  const nSample = srcs.filter(function(s){ return s === 'sample'; }).length;
+  let txt = '';
+  if (nMan && !nAuto && !nSample) txt = '수동으로 그린 선 ' + nMan + '/4';
+  else if (nSample && !nAuto && !nMan) txt = '샘플 도안 선 4/4 (자동 검출 아님)';
+  else if (nAuto && !nMan) txt = '자동 후보 ' + nAuto + '/4 · 실험적 화상 처리';
+  else if (nAuto && nMan) txt = '자동 후보 ' + nAuto + '/4 + 수동 ' + nMan + '/4';
+  else if (nSample && nAuto) txt = '자동 후보 ' + nAuto + '/4 · 샘플 도안 유지 ' + (4 - nAuto);
+  else txt = '4대 선 없음 (자동 후보 약함 · 직접 그리기)';
+  b.textContent = txt;
+  b.className = 'badge ' + (nAuto ? (nAuto >= 3 ? 'ok' : 'warn') : (nMan || nSample ? 'blue' : ''));
+}
+
+/* ====================== 비율 계산 ====================== */
+function computeMetrics(hand){
+  const lm = hand.lm, W = hand.canvas.width, H = hand.canvas.height;
+  const P = function(i){ return { x: lm[i].x*W, y: lm[i].y*H }; };
+  const d = function(a,b){ return Math.hypot(P(a).x-P(b).x, P(a).y-P(b).y); };
+  const palm = d(0,9), handLen = d(0,12), palmW = d(5,17);
+  const idx = d(5,8), mid = d(9,12), ring = d(13,16), pinky = d(17,20), thumb = d(2,4);
+  const m = {
+    palm: palm, handLen: handLen, palmW: palmW,
+    palmShare: palm/handLen,               // 손바닥 길이 / 손 전체 길이
+    fingerShare: (handLen-palm)/handLen,   // 손가락 부분 / 손 전체 길이
+    midToPalm: mid/palm,                   // 중지 길이 / 손바닥 길이
+    idxToPalm: idx/palm, ringToPalm: ring/palm, pinkyToPalm: pinky/palm, thumbToPalm: thumb/palm,
+    ratio2d4d: idx/ring,
+    idxToMid: idx/mid, ringToMid: ring/mid, pinkyToMid: pinky/mid, thumbToMid: thumb/mid,
+    thumbHand: thumb/handLen,
+    palmAspect: palmW/palm,
+    fingerOrder: [['중지',mid],['약지',ring],['검지',idx],['새끼',pinky]].sort(function(a,b){ return b[1]-a[1]; }).map(function(x){ return x[0]; }).join(' > ')
+  };
+  return m;
+}
+function pct(v){ return (v*100).toFixed(1) + '%'; }
+function renderMetrics(){
+  const root = $('#metrics-root'), lead = $('#metrics-lead'), hand = S.hands[S.side];
+  if (!hand || !hand.lm){ root.innerHTML = '<div class="empty" style="color:var(--muted);font-size:13px">아직 21점이 없습니다.</div>'; lead.textContent = '21점이 있으면 손바닥·손가락 비율이 바로 계산됩니다.'; return; }
+  const m = computeMetrics(hand);
+  lead.textContent = SIDE_KO[S.side] + ' 기준 · 사진 위 21점에서 잰 값(사진 각도에 따라 ±).';
+  const bars = [
+    ['검지 / 약지 (2D:4D)', m.ratio2d4d, 0.80, 1.10, '현대 지표 · 고전에 없음'],
+    ['중지 길이 / 손바닥 길이', m.midToPalm, 0.40, 1.10, 'C16 Part II Ch.III'],
+    ['손바닥 길이 / 손 전체', m.palmShare, 0.35, 0.70, 'C16·B12'],
+    ['엄지 길이 / 손 전체', m.thumbHand, 0.10, 0.40, 'C16 Part II Ch.II'],
+    ['손바닥 폭 / 손바닥 길이', m.palmAspect, 0.35, 0.95, 'C16 유형 판정 참고']
+  ];
+  let html = '<div class="metric-grid">';
+  html += metricCard('손 전체 길이(px)', Math.round(m.handLen) + '', '21점 0→12 거리');
+  html += metricCard('2D:4D (검지÷약지)', m.ratio2d4d.toFixed(3), '0.95 미만 = 약지가 긴 편');
+  html += metricCard('손바닥 길이 비율', pct(m.palmShare), '손목→중지 MCP ÷ 손 전체');
+  html += metricCard('손가락 길이 순서', m.fingerOrder, '중지 기준 상대 길이', true);
+  html += '</div>';
+  html += '<table class="metrics" style="margin-top:10px"><tr><th>비율</th><th></th><th style="text-align:right">값</th></tr>';
+  bars.forEach(function(b){
+    const v = b[1], lo = b[2], hi = b[3]; const w = Math.min(100, Math.max(0, (v-lo)/(hi-lo)*100));
+    html += '<tr><td>' + b[0] + '<br><span style="font-size:11px;color:var(--muted)">' + b[4] + '</span></td>' +
+      '<td><div class="bar"><i style="width:' + w.toFixed(1) + '%"></i></div></td>' +
+      '<td class="num"><b>' + v.toFixed(3) + '</b></td></tr>';
+  });
+  html += '</table>';
+  html += '<table class="metrics" style="margin-top:6px"><tr><th>손가락별 길이(손바닥 길이=1)</th><th style="text-align:right">값</th><th style="text-align:right">중지=1 기준</th></tr>';
+  [['검지', m.idxToPalm, m.idxToMid], ['중지', m.midToPalm, 1], ['약지', m.ringToPalm, m.ringToMid], ['새끼', m.pinkyToPalm, m.pinkyToMid], ['엄지', m.thumbToPalm, m.thumbToMid]].forEach(function(r){
+    html += '<tr><td>' + r[0] + '</td><td class="num">' + r[1].toFixed(2) + '</td><td class="num">' + (typeof r[2] === 'number' ? r[2].toFixed(2) : r[2]) + '</td></tr>';
+  });
+  html += '</table>';
+  root.innerHTML = html;
+}
+function metricCard(k, v, s, small){
+  return '<div class="metric"><div class="k">' + k + '</div><div class="v" style="' + (small ? 'font-size:14px;line-height:1.5' : '') + '">' + v + '</div><div class="s">' + s + '</div></div>';
+}
+
+/* ====================== 양손 비교 ====================== */
+function drawCompareCanvas(cvId, emptyId, side){
+  const cv = $('#' + cvId), hand = S.hands[side], stage = cv.parentElement;
+  const empty = stage.querySelector('.empty');
+  if (!hand){ cv.hidden = true; if (empty) empty.hidden = false; if (empty) empty.textContent = SIDE_KO[side] + ' 사진 없음'; return; }
+  cv.hidden = false; if (empty) empty.hidden = true;
+  const w = hand.canvas.width, h = hand.canvas.height;
+  const ctx = setupCanvas(cv, w, h);
+  ctx.clearRect(0,0,w,h);
+  drawImageCover(ctx, hand.canvas, w, h);
+  if (hand.lm) drawSkeleton(ctx, hand.lm, w, h, { stroke:'rgba(47,111,208,.65)', radius: Math.max(3, w*0.006) });
+  drawLines(ctx, hand, w, h, { alpha: 0.9 });
+}
+function renderCompare(){
+  drawCompareCanvas('cv-cmp-left', 'cmp-left-empty', 'left');
+  drawCompareCanvas('cv-cmp-right', 'cmp-right-empty', 'right');
+  const L = S.hands.left, R = S.hands.right;
+  const lBadge = $('#cmp-left-badge'), rBadge = $('#cmp-right-badge'), st = $('#cmp-status'), root = $('#cmp-root');
+  lBadge.textContent = L ? (L.lm ? '21점 있음' : '사진만') : '없음';
+  rBadge.textContent = R ? (R.lm ? '21점 있음' : '사진만') : '없음';
+  if (!L || !R){ st.textContent = '두 손 사진을 기다리는 중'; st.className = 'badge warn'; root.innerHTML = '<div class="hint">한쪽 손만 있어요. <b>다른 손 사진</b>을 올리면 비율 비교표와 좌우 대칭도가 저장 버튼 없이 바로 나타납니다.</div>'; return; }
+  if (!L.lm || !R.lm){ st.textContent = '한쪽 21점이 비어 있음'; st.className = 'badge warn'; root.innerHTML = '<div class="hint">두 손 모두 21점이 있어야 비교표가 만들어집니다. <b>② 21관절점·비율</b>에서 각 손의 21점을 준비해 주세요.</div>'; return; }
+  st.textContent = '두 손 준비 완료 — 바로 비교'; st.className = 'badge ok';
+  const l = computeMetrics(L), r = computeMetrics(R);
+  const rows = [
+    ['2D:4D (검지÷약지)', l.ratio2d4d, r.ratio2d4d, 'f'],
+    ['중지 ÷ 손바닥', l.midToPalm, r.midToPalm, 'f'],
+    ['검지 ÷ 손바닥', l.idxToPalm, r.idxToPalm, 'f'],
+    ['약지 ÷ 손바닥', l.ringToPalm, r.ringToPalm, 'f'],
+    ['새끼 ÷ 손바닥', l.pinkyToPalm, r.pinkyToPalm, 'f'],
+    ['엄지 ÷ 손 전체', l.thumbHand, r.thumbHand, 'f'],
+    ['손바닥 길이 ÷ 손 전체', l.palmShare, r.palmShare, 'p'],
+    ['손바닥 폭 ÷ 손바닥 길이', l.palmAspect, r.palmAspect, 'f']
+  ];
+  let diffs = [];
+  let html = '<table class="metrics"><tr><th>비율</th><th style="text-align:right">왼손</th><th style="text-align:right">오른손</th><th style="text-align:right">차이</th></tr>';
+  rows.forEach(function(row){
+    const a = row[1], b = row[2], fmt = row[3];
+    const mean = (a+b)/2 || 1e-9; const d = Math.abs(a-b)/mean*100; diffs.push(d);
+    const fa = fmt === 'p' ? pct(a) : a.toFixed(2), fb = fmt === 'p' ? pct(b) : b.toFixed(2);
+    const arrow = b > a ? '▲' : (b < a ? '▼' : '–');
+    html += '<tr><td>' + row[0] + '</td><td class="num">' + fa + '</td><td class="num">' + fb + '</td><td class="num">' + d.toFixed(1) + '% <span style="color:var(--muted)">' + arrow + '</span></td></tr>';
+  });
+  html += '</table>';
+  const sym = Math.max(0, 100 - diffs.reduce(function(s,x){ return s+x; },0)/diffs.length);
+  const diffCopy = (function(){
+    const d = diffs[0];
+    if (d < 3) return '두 손의 비율이 거의 같아요 — "양손이 똑같으면 타고난 것에서 크게 변하지 않았다"는 Cheiro 1916의 문장이 떠오릅니다(재미로).';
+    if (d < 10) return '두 손 비율 차이가 조금 있어요 — C98은 "양손 차이가 크면 더 다채로운 삶"(p.78)이라고 전합니다.';
+    return '두 손 비율 차이가 꽤 커요 — 촬영 각도 차이일 수 있고, 고전(C98 p.78)은 "양손이 다르면 경험이 쌓인 손"으로 읽습니다.';
+  })();
+  html += '<div class="metric-grid" style="margin-top:10px">' +
+    metricCard('평균 좌우 차이', diffs.reduce(function(s,x){ return s+x; },0)/diffs.length === 0 ? '0%' : (diffs.reduce(function(s,x){ return s+x; },0)/diffs.length).toFixed(1) + '%', '비율별 차이의 평균') +
+    metricCard('좌우 대칭 점수(참고)', sym.toFixed(0) + '점', '100 − 평균 차이% · 고전에 없는 현대 지표') +
+    metricCard('손가락 순서(왼)', l.fingerOrder, '', true) +
+    metricCard('손가락 순서(오른)', r.fingerOrder, '', true) +
+    '</div>';
+  html += '<div class="hint" style="margin-top:10px">' + diffCopy + '</div>';
+  root.innerHTML = html;
+}
+
+/* ====================== 생년월일 → 1916 생일 구간 ====================== */
+const C16_WINDOWS = [
+  { label:'화성(양)', from:[3,21], to:[4,21] }, { label:'화성(음)', from:[10,21], to:[11,21] },
+  { label:'목성(양)', from:[11,21], to:[12,20] }, { label:'목성(음)', from:[2,19], to:[3,20] },
+  { label:'토성(양)', from:[12,21], to:[1,20] }, { label:'토성(음)', from:[1,21], to:[2,18] },
+  { label:'태양(양)', from:[7,21], to:[8,20] }, { label:'태양(음)', from:[1,21], to:[2,18] },
+  { label:'수성(양)', from:[5,21], to:[6,20] }, { label:'수성(음)', from:[8,21], to:[9,20] },
+  { label:'달(양)', from:[6,21], to:[7,20] }, { label:'달(음)', from:[1,21], to:[2,20] },
+  { label:'금성(양)', from:[4,20], to:[5,20] }, { label:'금성(음)', from:[9,21], to:[10,20] }
+];
+function doy(m,d){ const cum=[0,31,59,90,120,151,181,212,243,273,304,334]; return cum[m-1] + d; }
+function windowsFor(m,d){
+  const v = doy(m,d); const hits = [];
+  C16_WINDOWS.forEach(function(w){
+    const a = doy(w.from[0], w.from[1]), b = doy(w.to[0], w.to[1]);
+    const inside = (a <= b) ? (v >= a && v <= b) : (v >= a || v <= b);
+    if (inside) hits.push(w.label);
+  });
+  return hits;
+}
+function ageFromDob(str){
+  const p = str.split('-').map(Number); if (p.length !== 3) return null;
+  const now = new Date(); let age = now.getFullYear() - p[0];
+  const m = now.getMonth()+1, d = now.getDate();
+  if (m < p[1] || (m === p[1] && d < p[2])) age--;
+  return age;
+}
+function renderBirth(){
+  const root = $('#birth-root'), hand = S.hands[S.side];
+  if (!S.dob){ root.innerHTML = ''; return; }
+  const p = S.dob.split('-').map(Number); if (p.length !== 3 || isNaN(p[0]) || isNaN(p[1]) || isNaN(p[2])){ root.innerHTML = ''; return; }
+  const hits = windowsFor(p[1], p[2]);
+  const age = ageFromDob(S.dob);
+  let html = '<div class="rcard"><h4>1916년 체이로의 "생일 구간" <span class="badge line">전통 주장 · 재미로</span></h4>';
+  html += '<p>' + p[0] + '년 ' + p[1] + '월 ' + p[2] + '일생' + (age != null && age >= 0 ? ' · 오늘 기준 만 ' + age + '세' : '') + '</p>';
+  if (hits.length) html += '<p><b>' + hits.join(' · ') + '</b> 구간 — 이 시기에 태어났다고 해서 그 丘가 더 발달하는 것은 아니고, 체이로가 "그 丘를 양(陽)/음(陰) 중 어느 쪽으로 읽을지" 정해 둔 달력이에요.</p>';
+  else html += '<p>이 날짜는 1916년 생일 구간표에 들어 있지 않아요.</p>';
+  html += '<p class="src">근거: Cheiro 1916 Part I Ch. VI–XII (p.144–177) · 구간이 겹치는 날은 두 丘 모두 해당(원문 그대로) · 세 고전 중 1916년 책에만 있는 내용</p></div>';
+  root.innerHTML = html;
+}
+$('#dob').addEventListener('change', function(e){ S.dob = e.target.value || ''; renderBirth(); renderReading(); });
+$('#dob').addEventListener('input', function(e){ S.dob = e.target.value || ''; renderBirth(); renderReading(); });
+$('#btn-dob-clear').addEventListener('click', function(){ S.dob = ''; $('#dob').value = ''; renderBirth(); renderReading(); });
+
+/* ====================== 풀이 카드 ====================== */
+function card(title, minus, plus, action, basis, tag, note){
+  return { title:title, minus:minus, plus:plus, action:action, basis:basis, tag:tag || '', note:note || '' };
+}
+function lineStats(hand, key){
+  const L = hand.lines[key]; if (!L || !L.pts || L.pts.length < 2) return null;
+  const F = frameOf(hand);
+  const ft = L.pts.map(function(p){ return toFrame(F, p.x, p.y); });
+  let uMin = Infinity, uMax = -Infinity, tMin = Infinity, tMax = -Infinity;
+  ft.forEach(function(q){ uMin = Math.min(uMin, q.u); uMax = Math.max(uMax, q.u); tMin = Math.min(tMin, q.t); tMax = Math.max(tMax, q.t); });
+  // 시작(t가 작은 쪽)과 끝(t가 큰 쪽)의 u
+  const sortedByT = ft.slice().sort(function(a,b){ return a.t - b.t; });
+  const n = sortedByT.length;
+  const startU = sortedByT[Math.floor(n*0.08)].u, endU = sortedByT[Math.floor(n*0.92)].u;
+  return { uSpan: uMax-uMin, tSpan: tMax-tMin, startU: startU, endU: endU, slope: endU - startU, src: L.src };
+}
+function buildCards(hand){
+  const m = computeMetrics(hand);
+  const cards = [];
+
+  // 1) 2D:4D
+  if (m.ratio2d4d < 0.955){
+    cards.push(card(
+      '약지가 검지보다 긴 편 — 승부욕과 추진력',
+      '재미있으면 끝까지 가는 대신, 지갑과 시간이 새기 쉬워요. "한 번만 더"가 반복될 수 있어요.',
+      '과감하게 시도하고, 위기에서 밀어붙이는 힘. 새 일을 시작할 때의 용기.',
+      '큰 지출·내기는 금액과 횟수 상한을 미리 정하고, 중요한 결정은 하룻밤 묵혀 두기.',
+      'Cheiro 1916 Part I Ch. VI (p.61–66): 제3지(약지)가 제1지보다 훨씬 길면 투기·도박 성향 / Cheiro 1898 Part I Ch. XI (p.54): 제3지≈제2지면 도박사, 제3지≈제1지면 명예욕',
+      '',
+      '현대 지표 주의: 2D:4D 수치비 자체는 세 고전에 없는 현대 지표 — 고전은 두 손가락의 상대 길이만 봤어요.'
+    ));
+  } else if (m.ratio2d4d > 0.995){
+    cards.push(card(
+      '검지가 약지보다 길거나 같은 편 — 주도권과 균형',
+      '"내가 맞다"는 확신이 앞서, 남의 말을 듣기 전에 결론이 나기 쉬워요.',
+      '사람을 이끄는 주도권, 스스로 기준을 세우는 힘.',
+      '결정 전에 다른 사람 의견을 하나 이상 일부러 물어보기.',
+      'Cheiro 1898 Part I Ch. XI (p.53–54): 제1지(검지)가 길면 자존심·지배욕 / Cheiro 1916 Preface (L252): 제1지=제3지 길이 → 균형 잡힌 정신',
+      '',
+      '현대 지표 주의: 2D:4D 수치비는 고전에 없음.'
+    ));
+  } else {
+    cards.push(card(
+      '검지와 약지가 비슷한 편 — 균형형',
+      '결정을 미루다 기회를 놓치기 쉬워요.',
+      '두 마음을 다 살펴 균형 잡힌 선택을 해요.',
+      '고민이 길어지면 3일 기한을 정해 답하기.',
+      'Cheiro 1916 Preface L252: 제1지와 제3지가 같은 길이가 "가장 균형 잡힌 정신"',
+      '',
+      '현대 지표 주의: 2D:4D 수치비는 고전에 없음.'
+    ));
+  }
+
+  // 2) 손가락 vs 손바닥
+  const fpr = m.midToPalm;
+  if (fpr > 0.80){
+    cards.push(card(
+      '손가락이 손바닥보다 긴 편 — 디테일을 보는 눈',
+      '작은 것까지 따지다 정작 큰일을 끝내지 못하기 쉬워요.',
+      '꼼꼼함, 섬세한 관찰, 마무리를 잘 챙기는 힘.',
+      '오늘 할 일을 3개까지만 적고 나머지는 내일로 넘기기.',
+      'Cheiro 1916 Part II Ch. III (p.133): 손가락이 손바닥 비율로 길면 지적·정신적 / Cheiro 1898 Part I Ch. XI (p.53): 긴 손가락은 디테일을 좋아함'
+    ));
+  } else if (fpr < 0.66){
+    cards.push(card(
+      '손가락이 짧은 편 — 빠른 판단과 실행',
+      '빠르게 결론을 내리고 세부를 놓치기 쉬워요.',
+      '빠른 판단, 큰 그림을 보는 힘, 추진력.',
+      '마감 전에 한 번만 천천히 다시 보기.',
+      'Cheiro 1916 Part II Ch. III (p.133) / Cheiro 1898 Part I Ch. XI (p.53): 짧은 손가락은 빠르고 즉흥적'
+    ));
+  } else {
+    cards.push(card(
+      '손가락과 손바닥이 균형 — 생각과 실행의 균형',
+      '어느 쪽도 강하게 치우치지 않아, 남들보다 임팩트가 약해 보일 수 있어요.',
+      '생각과 실행이 함께 가는 안정감.',
+      '한 가지에 확실히 이름 붙여 강점을 보여 주기.',
+      'Cheiro 1898 Part I Ch. XII (p.56–57): "손가락이 손바닥보다 길어야 지적"이라는 주장을 반박 — 사람마다 유형이 다르다'
+    ));
+  }
+
+  // 3) 엄지 비율
+  if (m.thumbHand > 0.265){
+    cards.push(card(
+      '엄지가 긴 편 — 밀고 나가는 의지',
+      '고집이 세 보일 수 있어요.',
+      '한번 정한 일을 밀어붙이는 의지와 결단.',
+      '내 생각을 남에게 설명하는 한 문장을 미리 준비해 두기.',
+      'Cheiro 1916 Part II Ch. II (p.127–131): 엄지는 의지 / Cheiro 1898 Part I Ch. IX (p.45–48): 긴 엄지 = 지적 의지'
+    ));
+  } else if (m.thumbHand < 0.19){
+    cards.push(card(
+      '엄지가 짧은 편 — 함께 움직이는 힘',
+      '결정을 남에게 맡기기 쉬워요.',
+      '유연함, 협력, 주변을 배려하는 마음.',
+      '작은 결정부터 내가 먼저 골라 보기.',
+      'Cheiro 1898 Part I Ch. IX (p.45–48): 짧고 굵은 엄지는 의지보다 본능 쪽 / Cheiro 1916 Part II Ch. II (p.127–131)'
+    ));
+  } else {
+    cards.push(card(
+      '엄지 비율이 균형 — 의지와 유연함 사이',
+      '상황에 따라 기복이 있을 수 있어요.',
+      '의지와 타협을 함께 쓸 수 있는 균형.',
+      '중요한 결정은 기준 두 가지를 적어 놓고 고르기.',
+      'Cheiro 1916 Part II Ch. II (p.127–131) / Cheiro 1898 Part I Ch. IX (p.45–48)'
+    ));
+  }
+
+  // 4) 손바닥 폭/길이 (사각형 vs 긴 손)
+  if (m.palmAspect > 0.64){
+    cards.push(card(
+      '손바닥이 넓은 편 — 발로 뛰는 실용가',
+      '이론보다 몸이 먼저 움직여, 계획 없이 부딪히기 쉬워요.',
+      '실행력, 현실 감각, 꾸준함.',
+      '일주일에 한 번 10분, 다음 주 계획을 글로 적어 보기.',
+      'Cheiro 1916 Part II Ch. I (p.119–121): 사각형(실용·현실적) 손 / Benham Part First Ch. X (p.84) 손 전체'
+    ));
+  } else if (m.palmAspect < 0.50){
+    cards.push(card(
+      '손바닥이 긴 편 — 생각이 먼저 가는 타입',
+      '생각만 길어지고 손이 늦게 나갈 수 있어요.',
+      '상상력, 통찰, 아이디어.',
+      '오늘 안에 5분이라도 해 보기.',
+      'Cheiro 1916 Part II Ch. I (p.122–126): 철학·원추·정신형(생각·상상 쪽) / Cheiro 1898 Part I Ch. XII (p.56)'
+    ));
+  }
+
+  // 5) 선 기반 카드
+  const linesAny = LINE_KEYS.some(function(k){ return hand.lines[k] && hand.lines[k].pts && hand.lines[k].pts.length > 1; });
+  if (linesAny){
+    const hs = lineStats(hand, 'heart');
+    if (hs){
+      if (hs.tSpan >= 0.62){
+        cards.push(card(
+          '감정선이 길게 뻗은 편 — 정이 많은 사람',
+          '정에 치우쳐 손해 보기 쉬워요. 거절을 어려워할 수 있어요.',
+          '따뜻함, 공감, 사람을 끌어안는 힘.',
+          '도와주되 내 일정을 먼저 지키고, "안 되는 건 안 된다"고 한 번만 말해 보기.',
+          'Cheiro 1916 Part I Ch. VII (p.67–72) / Cheiro 1898 Part II Ch. X (p.98) / Benham Part Second Ch. V (p.386) 감정선' + srcLabel(hs.src)
+        ));
+      } else if (hs.tSpan < 0.42){
+        cards.push(card(
+          '감정선이 짧은 편 — 담백한 사람',
+          '무뚝뚝해 보여 오해받기 쉬워요.',
+          '차분하고 쉽게 흔들리지 않음.',
+          '고마운 마음은 한 번 말로 표현해 보기.',
+          'Cheiro 1916 Part I Ch. VII (p.67–72): 짧은 감정선은 애정 표현이 적은 쪽' + srcLabel(hs.src)
+        ));
+      }
+    }
+    const hd = lineStats(hand, 'head');
+    if (hd){
+      if (hd.slope < -0.14){
+        cards.push(card(
+          '두뇌선이 아래로 기운 편 — 상상력이 넓은 사람',
+          '생각이 많아 걱정이 앞서기 쉬워요.',
+          '상상력, 예술적 감각, 공감.',
+          '떠오른 생각은 머리에 두지 말고 메모로 꺼내 두기.',
+          'Cheiro 1916 Part I Ch. II (p.10–31): 기운 두뇌선 = 상상·예술 / Cheiro 1898 Part II Ch. VII (p.88)' + srcLabel(hd.src)
+        ));
+      } else if (Math.abs(hd.slope) <= 0.12 && hd.tSpan >= 0.55){
+        cards.push(card(
+          '두뇌선이 곧게 뻗은 편 — 논리와 현실 감각',
+          '재미없다는 말을 들을 수 있어요. 융통성이 약해 보일 수 있어요.',
+          '현실적인 판단, 논리, 흔들리지 않는 중심.',
+          '가끔은 상상만 해 보는 5분을 따로 두기.',
+          'Cheiro 1916 Part I Ch. II (p.8–31): 곧은 두뇌선 = 실용·논리 / Cheiro 1898 Part II Ch. VII (p.87–88)' + srcLabel(hd.src)
+        ));
+      } else if (hd.tSpan < 0.42){
+        cards.push(card(
+          '두뇌선이 짧은 편 — 빠르게 결정하는 사람',
+          '깊이 따지기 전에 결론을 내리기 쉬워요.',
+          '빠른 판단, 단순하게 푸는 힘.',
+          '큰 결정은 하루 뒤에 한 번 더 확인하기.',
+          'Cheiro 1916 Part I Ch. II (p.8–31) / Benham Part Second Ch. VI (p.423–426)' + srcLabel(hd.src)
+        ));
+      }
+    }
+    const lf = lineStats(hand, 'life');
+    if (lf){
+      if (lf.uSpan >= 0.55){
+        cards.push(card(
+          '생명선이 길게 보이는 편 — 체력의 바탕이 든든',
+          '무리해도 괜찮다고 생각하기 쉬워요.',
+          '체력, 회복력.',
+          '운동·수면 시간을 정해 두고 지키기.',
+          'Cheiro 1916 Part I Ch. III (p.36) / Cheiro 1898 Part II Ch. V (p.79) / Benham Part Second Ch. VII (p.467) — 활력·체력 쪽으로만 읽음(질병·수명 해석 없음)' + srcLabel(lf.src)
+        ));
+      } else if (lf.uSpan < 0.32){
+        cards.push(card(
+          '생명선이 짧게 보이는 편 — 쉬어 가는 게 먼저',
+          '지치기 쉬우니 무리한 일정은 피하는 게 좋아요.',
+          '섬세함, 변화를 빨리 알아차리는 감각.',
+          '하루 10분 낮잠·산책 같은 회복 루틴을 정해 두기.',
+          'Cheiro 1916 Part I Ch. III (p.36): 가는 선은 신경·의지 쪽 / Benham Part Second Ch. VII (p.467) — 질병·수명 해석 없음' + srcLabel(lf.src)
+        ));
+      }
+    }
+    const ft = lineStats(hand, 'fate');
+    if (ft){
+      if (ft.uSpan >= 0.50){
+        cards.push(card(
+          '운명선이 뚜렷한 편 — 목표가 분명한 사람',
+          '혼자 다 떠안기 쉬워요.',
+          '목표가 뚜렷하고 밀고 나가는 힘.',
+          '혼자 하지 말고 한 명과 같이 하기.',
+          'Cheiro 1916 Part I Ch. V (p.47–60) / Benham Part Second Ch. X (p.531) 운명(토성)선' + srcLabel(ft.src)
+        ));
+      } else if (ft.uSpan < 0.25){
+        cards.push(card(
+          '운명선이 약한 편 — 가능성을 열어 두는 사람',
+          '방향을 자주 바꾸기 쉬워요.',
+          '여러 가능성을 열어 두는 유연함.',
+          '한 달 목표 하나만 정해 보기.',
+          'Cheiro 1916 Part I Ch. V (p.47–60): 희미한 운명선 / Benham Part Second Ch. X (p.531)' + srcLabel(ft.src)
+        ));
+      }
+    }
+  }
+  return cards;
+}
+function srcLabel(src){
+  if (src === 'auto') return ' · [자동 후보 기준 — 실험적]';
+  if (src === 'manual') return ' · [직접 그린 선 기준]';
+  if (src === 'sample') return ' · [샘플 도안 선 기준]';
+  return '';
+}
+function renderReading(){
+  const root = $('#reading-root'), badge = $('#reading-hand-badge');
+  const hand = S.hands[S.side];
+  if (!hand || !hand.lm){
+    badge.textContent = SIDE_KO[S.side] + ' 21점 없음';
+    root.innerHTML = '<div class="card"><p class="lead" style="margin:0">아직 풀이할 손이 없어요. <b>① 손 사진</b>에서 사진을 올리거나 <b>샘플 손</b>을 불러오면 풀이 카드가 만들어집니다.</p></div>';
+    return;
+  }
+  badge.textContent = SIDE_KO[S.side] + ' 기준 풀이';
+  const cards = buildCards(hand);
+  let html = '';
+  if (!cards.length){
+    html = '<div class="card"><p class="lead" style="margin:0">이 손에서는 고전 기준 두드러지는 특징이 적게 나왔어요. 재미로 넘어가세요 🙂</p></div>';
+  }
+  const colors = ['#c4553b', '#4f7d63', '#2f6fd0'];
+  cards.forEach(function(c, i){
+    html += '<div class="lcard">' +
+      '<div class="top"><div class="ttl">' + (i+1) + '. ' + c.title + '</div>' + (c.tag ? '<span class="badge line">' + c.tag + '</span>' : '') + '</div>' +
+      '<div class="step minus"><div class="lab">① 단점</div><div>' + c.minus + '</div></div>' +
+      '<div class="step plus"><div class="lab">② 장점</div><div>' + c.plus + '</div></div>' +
+      '<div class="step act"><div class="lab">③ 실천</div><div>' + c.action + '</div></div>' +
+      '<div class="basis"><b>근거</b> · ' + c.basis + (c.note ? '<br>' + c.note : '') + '</div>' +
+      '</div>';
+  });
+  root.innerHTML = html;
+}
+
+/* ====================== 전체 갱신 ====================== */
+function refreshAll(){
+  // ① 사진
+  const hand = S.hands[S.side];
+  const cvPhoto = $('#cv-photo'), st = $('#photo-status');
+  if (hand){
+    cvPhoto.hidden = false; $('#photo-empty').hidden = true;
+    const w = hand.canvas.width, h = hand.canvas.height;
+    const ctx = setupCanvas(cvPhoto, w, h); ctx.clearRect(0,0,w,h);
+    ctx.drawImage(hand.canvas, 0, 0, w, h);
+    st.textContent = SIDE_KO[S.side] + ' · ' + (hand.src === 'sample' ? '샘플 손 도안' : '사진') + (hand.lm ? ' · 21점 있음' : ' · 21점 없음');
+    st.className = 'badge ' + (hand.lm ? 'ok' : 'warn');
+  } else {
+    cvPhoto.hidden = true; $('#photo-empty').hidden = false;
+    st.textContent = SIDE_KO[S.side] + ' 사진 없음'; st.className = 'badge line';
+  }
+  $('#upload-side-label').textContent = '(' + SIDE_KO[S.side] + ')';
+  updatePointsBadge();
+  drawPointsCanvas();
+  renderMetrics();
+  drawLinesCanvas();
+  updateLinesBadge();
+  renderCompare();
+  renderBirth();
+  renderReading();
+}
+
+/* ====================== 버튼 ====================== */
+$('#btn-next-points').addEventListener('click', function(){ goTab('points'); });
+$('#btn-auto').addEventListener('click', async function(){
+  const hand = S.hands[S.side]; if (!hand){ toast('먼저 사진을 올리거나 샘플 손을 불러와 주세요'); return; }
+  const ok = await tryAutoLandmarks(S.side);
+  if (!ok){
+    if (hand.lmSrc === 'sample'){
+      toast('자동 추출 실패 — 샘플 도안 좌표 21점을 그대로 둡니다. (' + (S.ui.modelError || '') + ')');
+    } else if (!hand.lm || hand.lmSrc === 'preset'){
+      placePreset(S.side);
+      toast('자동 추출 실패 → 수동 프리셋 21점을 놓았습니다. ' + (S.ui.modelError || ''));
+    } else {
+      toast('자동 추출 실패 — 지금 21점을 그대로 둡니다. (' + (S.ui.modelError || '') + ')');
+    }
+  }
+  refreshAll();
+});
+$('#btn-preset').addEventListener('click', function(){
+  const hand = S.hands[S.side]; if (!hand){ toast('먼저 사진을 올리거나 샘플 손을 불러와 주세요'); return; }
+  placePreset(S.side); refreshAll(); toast('수동 프리셋 21점을 놓았습니다. 점을 끌어 맞춰 보세요.');
+});
+$('#btn-names').addEventListener('click', function(){
+  S.ui.showNames = !S.ui.showNames;
+  $('#btn-names').setAttribute('aria-pressed', S.ui.showNames ? 'true' : 'false');
+  drawPointsCanvas();
+});
+$('#btn-lines-auto').addEventListener('click', function(){
+  const hand = S.hands[S.side]; if (!hand || !hand.lm){ toast('먼저 21점을 준비해 주세요'); return; }
+  runAutoLines(S.side, hand.src === 'sample'); refreshAll();
+  toast('자동 후보를 다시 찾았습니다: ' + (hand.autoFound != null ? hand.autoFound : 0) + '/4');
+});
+$('#btn-cmp-left').addEventListener('click', function(){ setSide('left'); goTab('photo'); toast('왼손 사진을 올려 주세요'); });
+$('#btn-cmp-right').addEventListener('click', function(){ setSide('right'); goTab('photo'); toast('오른손 사진을 올려 주세요'); });
+
+/* ====================== 초기화 ====================== */
+refreshAll();
+
+/* 테스트용 읽기 전용 핸들 (디버그·검증 스크립트용, 상태 변경 아님) */
+window.__손이야기 = {
+  S: S,
+  computeMetrics: computeMetrics,
+  detectLineCandidates: detectLineCandidates,
+  buildCards: function(side){ const h = S.hands[side]; return h && h.lm ? buildCards(h) : []; }
+};
+})();
+</script>
+</body>
+</html>
