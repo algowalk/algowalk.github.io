@@ -68,6 +68,11 @@ small.note{display:block;color:var(--muted);font-size:12px;line-height:1.5;margi
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:560px){.two{gap:6px;padding:4px}.stage{padding:3px}}
 .filebox{border:1.5px dashed #c9b8a3;border-radius:14px;background:#fbf7f0;padding:12px;display:flex;flex-direction:column;gap:8px}
+.photo-actions{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+.btn.big{min-height:54px;font-size:15.5px;border-radius:14px;width:100%;padding:12px 14px}
+.stage .empty.tap-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:transparent;font:inherit;color:var(--muted);font-size:12.5px;cursor:pointer;width:100%;min-height:190px;padding:20px 12px;line-height:1.55}
+.tap-empty .cam-ico{font-size:32px;line-height:1.15}
+.tap-empty b{font-size:15.5px;color:var(--ink)}
 .filebox input[type=file]{width:100%;font-size:13px}
 input[type=date],input[type=text],select{font:inherit;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:#fff;color:var(--ink);min-height:42px}
 table.metrics{width:100%;border-collapse:collapse;font-size:13.5px}
@@ -109,6 +114,38 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
 .foot{color:var(--muted);font-size:12px;text-align:center;padding:0 16px 30px;line-height:1.7}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) translateY(20px);background:#2b241e;color:#fff;padding:10px 16px;border-radius:999px;font-size:13px;opacity:0;pointer-events:none;transition:all .2s;z-index:99;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
+/* ---- 기록 저장 · 내 기록 ---- */
+.modal-bg{position:fixed;inset:0;background:rgba(43,36,30,.5);display:flex;align-items:flex-start;justify-content:center;padding:16px 10px;z-index:90;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 44px rgba(40,25,10,.3);width:100%;max-width:480px;padding:16px;margin:auto}
+.modal h3{margin:0;font-size:17px;letter-spacing:-.01em}
+.modal .rec-thumb{border-radius:10px;object-fit:cover;background:#e9e1d4;border:1px solid var(--line);display:block}
+.field{margin-top:10px}
+.field label{display:block;font-size:12.5px;font-weight:800;margin-bottom:4px;color:#5c4e41}
+.field input[type=text],.field textarea{width:100%;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff;color:var(--ink);min-height:44px}
+.field textarea{min-height:112px;resize:vertical;line-height:1.55}
+.field .err{color:var(--terra);font-size:12px;font-weight:700;margin-top:4px}
+.save-preview{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center;background:#fbf6ee;border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:8px}
+.rec-list{display:flex;flex-direction:column;gap:10px}
+.rec-card{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;align-items:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:var(--shadow);cursor:pointer}
+.rec-card:hover{border-color:#cbbca8}
+.rec-card .rec-thumb{width:60px;height:60px}
+.rec-body{min-width:0}
+.rec-name{font-weight:800;font-size:14.5px;line-height:1.35;word-break:break-word;overflow-wrap:anywhere}
+.rec-meta{font-size:11.5px;color:var(--muted);line-height:1.45}
+.rec-sum{font-size:12.5px;color:#4b3f35;margin-top:3px;line-height:1.5;word-break:break-word}
+.rec-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.rec-memo{font-size:12px;color:#5c4e41;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+.rec-line{font-size:12.5px;line-height:1.6;padding:6px 0;border-top:1px dashed var(--line);word-break:break-word}
+.interp{border-radius:14px;padding:12px;margin-top:12px;border:1px solid var(--line)}
+.interp.site{background:#fbf7f0;border-color:#e3d7c4}
+.interp.mine{background:#fdf2ee;border-color:#e8c1b4}
+.interp-head{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+.interp textarea{width:100%;font:inherit;font-size:14.5px;border:1px solid #e8c1b4;border-radius:10px;padding:10px;background:#fff;color:var(--ink);min-height:120px;resize:vertical;line-height:1.55}
+.interp .lcard{padding:11px 12px;margin-bottom:8px;box-shadow:none}
+.interp .rcard{padding:10px 12px;margin-bottom:6px}
+.modal table.metrics{font-size:12px}
+.modal table.metrics th,.modal table.metrics td{padding:6px 4px}
+.modal details.faq{margin-top:8px}
 @media (max-width:600px){
   body{font-size:14.5px}
   .card{padding:13px;border-radius:14px}
@@ -125,7 +162,7 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
     <div class="brand">알고걷자 윤남훈의 보행 연구소 · 재미로 보는 손 이야기</div>
     <h1>재미로 보는 손 이야기</h1>
     <p class="sub">손 사진 한 장 → 21관절점·손 비율 → 4대 선 후보 → 양손 비교 → <b>단점 → 장점 → 실천 조언</b> 풀이 카드</p>
-    <p class="notice">재미로 보는 전통 손금 해석입니다 · 의학적 진단이 아닙니다 · 질병·수명·투자는 보지 않습니다 · 사진은 <b>이 기기 안에서만</b> 처리되고 어디에도 업로드하지 않습니다(새로고침하면 사라짐).</p>
+    <p class="notice">재미로 보는 전통 손금 해석입니다 · 의학적 진단이 아닙니다 · 질병·수명·투자는 보지 않습니다 · 사진은 <b>이 기기 안에서만</b> 처리되고 어디에도 업로드하지 않습니다 · 이 기기 브라우저에 남아 다음에 열 때 다시 나타나며 「화면 지우기」로 지울 수 있습니다.</p>
   </div>
 </header>
 
@@ -136,6 +173,7 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
   <button data-tab="compare">④ 양손 비교</button>
   <button data-tab="reading">⑤ 풀이 카드</button>
   <button data-tab="classic">⑥ 고전 근거</button>
+  <button data-tab="records">⑦ 내 기록</button>
 </nav>
 
 <main>
@@ -151,34 +189,38 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
       </div>
       <span class="badge line" id="photo-status">아직 사진 없음</span>
     </div>
-    <div class="two" style="margin-top:10px">
-      <div class="filebox">
-        <b style="font-size:13.5px">손 사진 올리기 <span id="upload-side-label">(왼손)</span></b>
-        <input type="file" id="file-input" accept="image/*">
-        <small class="note">손바닥이 정면으로 보이고 손가락을 편 사진이 좋아요. 사진은 이 기기 안에서만 열립니다.</small>
-      </div>
-      <div class="filebox" style="justify-content:space-between">
-        <b style="font-size:13.5px">사진 없이 먼저 해 보기</b>
-        <div class="row">
-          <button class="btn primary" id="btn-sample">샘플 손 불러오기</button>
-        </div>
-        <small class="note">직접 그린 샘플 손 도안입니다. 21점·비율·선 검출을 바로 시험할 수 있어요.</small>
-      </div>
+    <div class="photo-actions">
+      <button class="btn primary big" type="button" id="btn-camera">📷 카메라로 찍기 <span id="upload-side-label">(왼손)</span></button>
+      <button class="btn big" type="button" id="btn-pick-file">🖼 파일에서 고르기</button>
+      <input type="file" id="file-camera" accept="image/*" capture="environment" hidden>
+      <input type="file" id="file-input" accept="image/*" hidden>
     </div>
     <div class="stage tall" id="stage-photo" style="margin-top:10px">
-      <div class="empty" id="photo-empty">사진을 올리거나 <b>샘플 손</b>을 눌러 주세요.<br>사진은 기기 밖으로 나가지 않아요.</div>
+      <button type="button" class="empty tap-empty" id="photo-empty">
+        <span class="cam-ico" aria-hidden="true">📷</span>
+        <b>사진을 올려 주세요</b>
+        <span>눌러서 카메라로 찍기 · 손바닥이 정면으로 보이게</span>
+      </button>
       <canvas id="cv-photo" hidden></canvas>
     </div>
     <div class="row" style="margin-top:10px">
+      <button class="btn primary" id="btn-change-photo" type="button" hidden>📷 다른 사진으로 바꾸기</button>
       <button class="btn dark" id="btn-next-points">다음 → 21관절점·비율</button>
     </div>
+    <div class="row" style="margin-top:8px;justify-content:space-between">
+      <span class="badge line">이 기기 브라우저에 자동 보관 · 「화면 지우기」로 삭제</span>
+      <button class="btn small" id="btn-clear-work" type="button" style="border-color:#e0b4a6;color:#a33f26;background:#fdf1ec">🧹 화면 지우기</button>
+    </div>
+    <small class="note">손바닥이 정면으로 보이고 손가락을 편 사진이 좋아요. 사진은 이 기기 안에서만 열리고, 이 기기 브라우저에 남아 다음에 열 때 다시 나타납니다(「화면 지우기」로 삭제).</small>
   </div>
 
   <div class="card">
     <h2>사진 처리 원칙</h2>
     <ul style="margin:4px 0 0;padding-left:18px;font-size:13px;color:#5b4e41;line-height:1.75">
       <li>사진은 이 브라우저 안에서만 읽고 <b>서버·인터넷으로 보내지 않습니다</b>. 업로드 없음.</li>
-      <li>임시 저장도 하지 않습니다. <b>새로고침하면 사진·점·선이 모두 사라집니다.</b></li>
+      <li>사진과 21점·4대 선 작업 상태는 <b>이 기기 브라우저(IndexedDB)에 남아</b>, 새로고침하거나 페이지를 나갔다 와도 다음에 열 때 다시 나타납니다. 보관용 사진은 원본 대신 긴 변 1400px 이하 JPEG(품질 0.85)로 줄여 둡니다.</li>
+      <li>다른 사람 손을 본 뒤에는 ① 화면의 <b>「🧹 화면 지우기」</b> 버튼으로 화면과 기기에 남은 작업 사진을 함께 지울 수 있습니다.</li>
+      <li><b>「기록 저장」을 누른 항목만</b> 작은 썸네일(긴 변 240px 이하 JPEG)과 그때의 숫자·풀이 문구가 <b>이 기기 브라우저(localStorage)</b>에 따로 남습니다. 「내 기록」에서 언제든 지울 수 있습니다.</li>
       <li>자동 21점 추출 모델도 이 사이트 안에서만 불러옵니다. 인식이 안 되면 점을 직접 맞출 수 있어요.</li>
     </ul>
   </div>
@@ -198,7 +240,7 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
       </div>
     </div>
     <div class="stage tall" id="stage-points" style="margin-top:10px">
-      <div class="empty" id="points-empty">① 손 사진에서 사진을 올리거나 샘플 손을 불러와 주세요.</div>
+      <div class="empty" id="points-empty">① 손 사진에서 손 사진을 올려 주세요.</div>
       <canvas id="cv-points" hidden></canvas>
     </div>
     <div class="hint" style="margin-top:8px"><b>점 옮기기:</b> 점을 손가락으로 끌어 선 위에 맞춥니다. 점이 아닌 빈 곳을 끌면 21점이 통째로 움직입니다. 자동 추출이 안 되거나 틀리면 <b>수동 프리셋</b>을 누른 뒤 맞추세요. <span id="points-hint-extra"></span></div>
@@ -208,6 +250,10 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
     <h2>3. 손 비율 (자동 계산)</h2>
     <p class="lead" id="metrics-lead">21점이 있으면 손바닥·손가락 비율이 바로 계산됩니다.</p>
     <div id="metrics-root"><div class="empty" style="color:var(--muted);font-size:13px">아직 21점이 없습니다.</div></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary small js-save">기록 저장</button>
+      <span class="badge line">이 기기에만 저장 · 서버 전송 없음</span>
+    </div>
     <small class="note">비율은 사진 각도·거리에 따라 조금씩 달라집니다. 2D:4D 같은 <b>수치 비율은 세 고전에 없는 현대 지표</b>이고, 고전은 "검지와 약지 중 어느 쪽이 긴가" 정도만 봤습니다.</small>
   </div>
 </section>
@@ -225,7 +271,7 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
       </div>
     </div>
     <div class="stage tall" id="stage-lines" style="margin-top:10px">
-      <div class="empty" id="lines-empty">① 손 사진에서 사진을 올리거나 샘플 손을 불러와 주세요.</div>
+      <div class="empty" id="lines-empty">① 손 사진에서 손 사진을 올려 주세요.</div>
       <canvas id="cv-lines" hidden></canvas>
     </div>
     <div class="legend" id="line-legend">
@@ -233,7 +279,7 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
       <span><i style="background:var(--head)"></i>두뇌선 (Head)</span>
       <span><i style="background:var(--life)"></i>생명선 (Life)</span>
       <span><i style="background:var(--fate)"></i>운명선 (Fate)</span>
-      <span>점선=자동 후보 · 실선=수동/샘플</span>
+      <span>점선=자동 후보 · 실선=수동</span>
     </div>
     <h3>직접 그리기</h3>
     <div class="row" id="line-tools">
@@ -244,14 +290,18 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
       <button class="btn small ghost" id="btn-tool-off">그리기 끄기</button>
     </div>
     <div class="hint" style="margin-top:8px"><b>사용법:</b> 선 종류를 고른 뒤 사진 위에서 선을 따라 손가락으로 쓱 그립니다. 한 번 그린 선은 같은 선을 다시 그리면 덮어씁니다. 자동 후보와 수동 선은 배지에 따로 표시됩니다.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary small js-save">기록 저장</button>
+      <span class="badge line">4대 선 후보 + 풀이 카드까지 함께 저장</span>
+    </div>
   </div>
 </section>
 
 <!-- ================= ④ 양손 비교 ================= -->
 <section id="tab-compare" class="tab">
   <div class="card">
-    <h2>5. 양손 비교 — 저장 버튼 없이 바로</h2>
-    <p class="lead">왼손·오른손 사진이 둘 다 있으면 <b>저장 버튼 없이 이 화면이 바로 채워집니다</b>. 왼손=타고난 바탕, 오른손=만들어 간 것(세 고전 공통).</p>
+    <h2>5. 양손 비교 — 두 손 사진을 올리면 바로</h2>
+    <p class="lead">왼손·오른손 사진이 둘 다 있으면 <b>이 화면이 바로 채워집니다</b>. 왼손=타고난 바탕, 오른손=만들어 간 것(세 고전 공통).</p>
     <div class="row between">
       <span class="badge" id="cmp-status">두 손 사진을 기다리는 중</span>
       <div class="row">
@@ -270,6 +320,10 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
       </div>
     </div>
     <div id="cmp-root" style="margin-top:12px"><div class="hint">한쪽 손만 있어요. 다른 손 사진을 올리면 비율 비교표와 좌우 대칭도가 자동으로 나타납니다.</div></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn primary small js-save">기록 저장</button>
+      <span class="badge line">양손 대칭 점수 + 비교 해석까지 저장</span>
+    </div>
     <small class="note">좌우 차이(%)는 두 사진의 비율 차이일 뿐, "대칭이 좋다/나쁘다"는 고전에 없습니다. 촬영 각도가 다르면 차이가 커질 수 있어요.</small>
   </div>
 </section>
@@ -279,19 +333,16 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
   <div class="card">
     <h2>6. 풀이 카드 — 단점 → 장점 → 실천 조언</h2>
     <p class="lead">재미로 보는 전통 손금 해석입니다. <b>단점을 먼저</b> 솔직하게, 이어서 <b>강점</b>, 마지막에 <b>오늘 해 볼 실천</b> 순서로 정리합니다. 단정하지 않아요.</p>
-    <div class="row">
-      <label>생년월일 <small style="color:var(--muted);font-weight:400">(선택)</small><br>
-        <input type="date" id="dob" min="1900-01-01" max="2026-12-31">
-      </label>
-      <button class="btn small ghost" id="btn-dob-clear">지우기</button>
-    </div>
-    <div id="birth-root" style="margin-top:8px"></div>
-    <div class="row" style="margin-top:10px">
+    <div class="row" style="margin-top:6px">
       <span class="badge line" id="reading-hand-badge">기준 손 없음</span>
       <span class="flowpill">순서: ① 단점 → ② 장점 → ③ 실천</span>
     </div>
   </div>
   <div id="reading-root"></div>
+  <div class="row" style="margin:0 0 12px">
+    <button class="btn primary small js-save">기록 저장</button>
+    <span class="badge line">이 풀이 문구를 그대로 저장</span>
+  </div>
   <div class="disclaimer" style="margin-top:4px">
     ⚠ 재미로 보는 전통 손금(Cheiro 1916·1898, Benham 1900) 해석 초안이며 <b>의학적 진단·치료·심리검사가 아닙니다.</b> 질병·수명·수술·투자·법률 문제는 보지 않으며, 같은 손이라도 보는 사람마다 다르게 읽는 것이 옛 손금입니다. 중요한 결정은 전문가와 상의하세요.
   </div>
@@ -304,7 +355,7 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
     <p class="lead">1898~1916년 전통 수상학 문헌 3종(퍼블릭 도메인 영문 원문)을 대조해 만들었습니다.</p>
     <table class="metrics">
       <tr><th>책</th><th>저자·연도</th><th>이 웹에서 쓰는 부분</th></tr>
-      <tr><td><b>Palmistry for All</b></td><td>Cheiro, 1916</td><td>손 모양 7유형, 손가락 길이, 丘, 선 이름, 7년 주기, 생일 양/음 丘 구간</td></tr>
+      <tr><td><b>Palmistry for All</b></td><td>Cheiro, 1916</td><td>손 모양 7유형, 손가락 길이, 丘, 선 이름, 7년 주기</td></tr>
       <tr><td><b>Cheiro's Language of the Hand</b></td><td>Cheiro, 1898</td><td>손가락끼리 길이 비교, 관절(매듭), 큰 선 7개·작은 선 7개, 왼손/오른손 규칙</td></tr>
       <tr><td><b>The Laws of Scientific Hand Reading</b></td><td>W. G. Benham, 1900/1912</td><td>丘 유형 7개, 손가락 3마디의 뜻, 마음선부터 읽는 순서, 0~70세 눈금</td></tr>
     </table>
@@ -336,22 +387,42 @@ details.faq summary{cursor:pointer;font-weight:700;font-size:14px}
     </ul>
   </div>
 </section>
+
+<!-- ================= ⑦ 내 기록 ================= -->
+<section id="tab-records" class="tab">
+  <div class="card">
+    <div class="row between">
+      <h2 style="margin:0">8. 내 기록</h2>
+      <span class="badge line" id="records-count">0건</span>
+    </div>
+    <p class="lead" style="margin-top:6px">「기록 저장」을 누른 항목만 <b>이 기기 브라우저(localStorage)</b>에 남습니다. 서버로 보내지 않습니다. 브라우저 저장소를 지우면 기록도 사라집니다.</p>
+    <div class="row">
+      <button class="btn small" id="btn-rec-export">전체 내보내기 (JSON)</button>
+      <button class="btn small ghost" id="btn-rec-clear">전체 지우기</button>
+    </div>
+  </div>
+  <div id="records-root"></div>
+</section>
 </main>
 
 <div class="foot">
-  알고걷자 윤남훈의 보행 연구소 · 「재미로 보는 손 이야기」 · 사진은 기기 안에서만 처리 · 업로드 없음 · 임시 저장도 없음
+  알고걷자 윤남훈의 보행 연구소 · 「재미로 보는 손 이야기」 · 사진은 기기 안에서만 처리 · 업로드 없음 · 사진·작업 상태는 이 기기 브라우저에 남음(「화면 지우기」로 삭제) · 「기록 저장」을 누른 항목만 「내 기록」에 저장
 </div>
+<div id="modal-root" hidden></div>
 <div class="toast" id="toast"></div>
 
 <script>
 /* =====================================================================
-   재미로 보는 손 이야기 v1 시안 — 단일 HTML, 외부 통신 없음
-   상태는 메모리에만 있음(localStorage 미사용). 새로고침 = 초기화.
+   재미로 보는 손 이야기 — 단일 HTML, 외부 통신 없음
+   화면 상태는 메모리에만 있음(새로고침 = 초기화).
+   다만 「기록 저장」을 누른 항목만 localStorage(algowalk.hand.records.v1)에
+   남는다 — 숫자·풀이 문구·작은 썸네일. 서버 전송 없음.
    ===================================================================== */
 (function(){
 'use strict';
 const $ = function(s){ return document.querySelector(s); };
 const $$ = function(s){ return Array.prototype.slice.call(document.querySelectorAll(s)); };
+const REC_KEY = 'algowalk.hand.records.v1';
 const SIDE_KO = { left:'왼손', right:'오른손' };
 const LINE_KEYS = ['heart','head','life','fate'];
 const LINE_KO = { heart:'감정선', head:'두뇌선', life:'생명선', fate:'운명선' };
@@ -393,13 +464,22 @@ const SAMPLE_EXTRA = [
 const S = {
   side: 'left',
   hands: { left: null, right: null },
-  ui: { showNames:false, lineTool:null, modelState:'idle', drag:null },
-  dob: ''
+  ui: { showNames:false, lineTool:null, modelState:'idle', drag:null }
 };
 
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toast._t); toast._t = setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c];
+  });
+}
+function pad2(n){ return n < 10 ? '0' + n : '' + n; }
+function fmtDateTime(iso){
+  const d = new Date(iso); if (isNaN(d.getTime())) return String(iso || '');
+  return d.getFullYear() + '-' + pad2(d.getMonth()+1) + '-' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
 }
 
 /* ====================== 탭 ====================== */
@@ -421,6 +501,7 @@ function setSide(side){
   $$('#side-seg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-side') === side); });
   $('#upload-side-label').textContent = '(' + SIDE_KO[side] + ')';
   refreshAll();
+  scheduleSaveWork();
 }
 $$('#side-seg button').forEach(function(b){ b.addEventListener('click', function(){ setSide(b.getAttribute('data-side')); }); });
 
@@ -528,39 +609,58 @@ function setHand(side, hand){
   refreshAll();
 }
 
-/* ====================== 사진 파일 → 캔버스 ====================== */
-function imageFileToCanvas(file, maxDim){
-  return new Promise(function(resolve, reject){
+/* ====================== 사진 파일 → 캔버스 (EXIF 방향 정규화) ====================== */
+/* 폰 사진의 EXIF Orientation을 한 번 정규화한 뒤 하나의 캔버스에 그린다.
+   이 캔버스를 자동 21점 감지(MediaPipe)와 화면 표시·선 검출이 모두 함께 쓰므로
+   좌표계가 어긋나지 않는다. */
+async function imageFileToCanvas(file, maxDim){
+  let src = null, srcW = 0, srcH = 0, isBitmap = false;
+  try {
+    if (typeof createImageBitmap === 'function'){
+      try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+      catch(e1){ src = await createImageBitmap(file); }
+      srcW = src.width; srcH = src.height; isBitmap = true;
+    }
+  } catch(e2){ src = null; }
+  if (!src){
     const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = function(){
-      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
-      const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
-      const c = document.createElement('canvas'); c.width = w; c.height = h;
-      c.getContext('2d').drawImage(img, 0, 0, w, h);
-      URL.revokeObjectURL(url);
-      resolve(c);
-    };
-    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('이미지를 열 수 없어요')); };
-    img.src = url;
-  });
+    try {
+      const img = new Image();
+      await new Promise(function(resolve, reject){
+        img.onload = resolve;
+        img.onerror = function(){ reject(new Error('이미지를 열 수 없어요')); };
+        img.src = url;
+      });
+      src = img; srcW = img.naturalWidth; srcH = img.naturalHeight;
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const scale = Math.min(1, maxDim / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale)), h = Math.max(1, Math.round(srcH * scale));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(src, 0, 0, w, h);
+  if (isBitmap && src.close){ try { src.close(); } catch(e3){} }
+  return c;
 }
 
-$('#file-input').addEventListener('change', async function(e){
+async function handleFilePicked(e){
   const f = e.target.files && e.target.files[0]; if (!f) return;
   try {
-    const c = await imageFileToCanvas(f, 900);
+    const c = await imageFileToCanvas(f, 1400);
     const hand = newHand(c, 'file', f.name);
+    hand._blob = await canvasToJpegBlob(c, 0.85);
     setHand(S.side, hand);
-    toast(SIDE_KO[S.side] + ' 사진을 열었습니다 (기기 안에서만)');
+    toast(SIDE_KO[S.side] + ' 사진을 열었습니다 (기기 안에서만 · 이 기기에 남음)');
     await prepareHand(S.side);
+    scheduleSaveWork();
   } catch (err){ toast('사진을 열지 못했어요: ' + err.message); }
   e.target.value = '';
-});
+}
+$('#file-input').addEventListener('change', handleFilePicked);
+$('#file-camera').addEventListener('change', handleFilePicked);
+$('#btn-camera').addEventListener('click', function(){ $('#file-camera').click(); });
 
-$('#btn-sample').addEventListener('click', async function(){
-  loadSampleInto(S.side, true);
-});
 function loadSampleInto(side, announce){
   const mirror = side === 'right';
   const s = makeSampleHand(mirror);
@@ -580,9 +680,16 @@ function loadSampleInto(side, announce){
 /* ====================== 사진 열고 난 뒤: 자동 21점 → 실패 시 프리셋 ====================== */
 async function prepareHand(side){
   const hand = S.hands[side]; if (!hand) return;
-  const ok = await tryAutoLandmarks(side);
-  if (!ok && !hand.lm){ placePreset(side); toast('자동 추출 실패 → 수동 프리셋 21점을 놓았습니다. 점을 끌어 맞춰 보세요.'); }
+  const r = await tryAutoLandmarks(side);
+  if (r === 'mismatch'){
+    placePreset(side);
+    toast('자동 인식이 손과 맞지 않아 수동 프리셋으로 놓았습니다. 점을 끌어 맞춰 보세요.');
+  } else if (!r && !hand.lm){
+    placePreset(side);
+    toast('자동 추출 실패 → 수동 프리셋 21점을 놓았습니다. 점을 끌어 맞춰 보세요.');
+  }
   refreshAll();
+  scheduleSaveWork();
 }
 
 /* ====================== MediaPipe HandLandmarker ====================== */
@@ -607,6 +714,106 @@ function getHandLandmarker(){
   handLandmarkerPromise.catch(function(){ handLandmarkerPromise = null; });
   return handLandmarkerPromise;
 }
+/* ====================== 자동 21점 정합성 검사 ====================== */
+function isSkinPixel(r, g, b){
+  if (r < 55 || g < 30 || b < 15) return false;
+  if (r <= g || r <= b) return false;
+  if (r - g < 12) return false;
+  if (r - b < 20) return false;
+  const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+  return cb >= 68 && cb <= 134 && cr >= 128 && cr <= 182;
+}
+function canvasSkinMask(canvas, maxW){
+  const w0 = canvas.width, h0 = canvas.height;
+  const scale = Math.min(1, (maxW || 96) / Math.max(w0, h0));
+  const w = Math.max(16, Math.round(w0 * scale)), h = Math.max(16, Math.round(h0 * scale));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.drawImage(canvas, 0, 0, w, h);
+  const d = x.getImageData(0, 0, w, h).data;
+  const mask = new Uint8Array(w * h);
+  let count = 0, sx = 0, sy = 0;
+  for (let i = 0; i < w * h; i++){
+    if (isSkinPixel(d[i*4], d[i*4+1], d[i*4+2])){
+      mask[i] = 1; count++;
+      const px = i % w, py = (i - px) / w;
+      sx += px; sy += py;
+    }
+  }
+  return { w: w, h: h, mask: mask, count: count, total: w * h, cx: count ? sx / count / w : 0, cy: count ? sy / count / h : 0 };
+}
+function landmarkConsistency(hand){
+  const lm = hand && hand.lm;
+  if (!lm || lm.length !== 21) return { ok:false, reason:'no-lm' };
+  let minX = 1, maxX = 0, minY = 1, maxY = 0;
+  for (let i = 0; i < 21; i++){
+    const p = lm[i];
+    if (!p || !isFinite(p.x) || !isFinite(p.y)) return { ok:false, reason:'nan' };
+    if (p.x < -0.01 || p.x > 1.01 || p.y < -0.01 || p.y > 1.01) return { ok:false, reason:'out-of-bounds' };
+    minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y); maxY = Math.max(maxY, p.y);
+  }
+  const spanX = maxX - minX, spanY = maxY - minY;
+  const spanMax = Math.max(spanX, spanY), spanMin = Math.min(spanX, spanY);
+  if (spanMax < 0.10 || spanMax > 1.05) return { ok:false, reason:'size' };
+  if (spanMin < 0.03) return { ok:false, reason:'flat' };
+  if (spanMax / Math.max(0.001, spanMin) > 4.2) return { ok:false, reason:'aspect' };
+  // 손 영역(피부색 마스크) 대조 — 작은 그리드에서
+  const M = canvasSkinMask(hand.canvas, 96);
+  const skinFrac = M.count / M.total;
+  if (skinFrac < 0.01) return { ok:true, reason:'no-skin-mask-skip' };
+  const rad = Math.max(1, Math.round(Math.max(M.w, M.h) * 0.012));
+  function skinAt(nx, ny){
+    const px = Math.min(M.w - 1, Math.max(0, Math.round(nx * (M.w - 1))));
+    const py = Math.min(M.h - 1, Math.max(0, Math.round(ny * (M.h - 1))));
+    let hit = 0, tot = 0;
+    for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad; dx <= rad; dx++){
+      const xx = px + dx, yy = py + dy;
+      if (xx < 0 || yy < 0 || xx >= M.w || yy >= M.h) continue;
+      tot++; if (M.mask[yy * M.w + xx]) hit++;
+    }
+    return tot ? (hit / tot) : 0;
+  }
+  // 1) 21개 관절점 + 뼈대(연결선) 위 샘플이 피부 영역 위에 있는 비율
+  let onSkin = 0, tested = 0;
+  for (let i = 0; i < 21; i++){
+    tested++; if (skinAt(lm[i].x, lm[i].y) >= 0.35) onSkin++;
+  }
+  HAND_CONNECTIONS.forEach(function(edge){
+    const a = lm[edge[0]], b = lm[edge[1]];
+    for (let s = 1; s <= 3; s++){
+      const f = s / 4;
+      tested++; if (skinAt(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f) >= 0.35) onSkin++;
+    }
+  });
+  const onSkinRatio = tested ? onSkin / tested : 0;
+  if (onSkinRatio < 0.72) return { ok:false, reason:'off-skin', onSkinRatio: onSkinRatio };
+  const padX = Math.max(0.06, spanX * 0.25), padY = Math.max(0.06, spanY * 0.25);
+  const bx0 = minX - padX, bx1 = maxX + padX, by0 = minY - padY, by1 = maxY + padY;
+  let skinInBox = 0;
+  for (let yy = 0; yy < M.h; yy++){
+    const ny = yy / (M.h - 1);
+    if (ny < by0 || ny > by1) continue;
+    for (let xx = 0; xx < M.w; xx++){
+      if (!M.mask[yy * M.w + xx]) continue;
+      const nx = xx / (M.w - 1);
+      if (nx >= bx0 && nx <= bx1) skinInBox++;
+    }
+  }
+  const skinInBoxRatio = skinInBox / M.count;
+  if (skinInBoxRatio < 0.12) return { ok:false, reason:'skin-outside-box', skinInBoxRatio: skinInBoxRatio, onSkinRatio: onSkinRatio };
+  const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const dist = Math.hypot(cx - M.cx, cy - M.cy);
+  if (dist > 0.30) return { ok:false, reason:'centroid-far', dist: dist, onSkinRatio: onSkinRatio };
+  return { ok:true, reason:'ok', onSkinRatio: onSkinRatio, skinInBoxRatio: skinInBoxRatio, dist: dist };
+}
+function clearAutoLines(hand){
+  LINE_KEYS.forEach(function(k){
+    if (hand.lines[k] && hand.lines[k].src === 'auto') hand.lines[k] = { pts:[], src:null, score:null };
+  });
+  hand.autoFound = 0;
+}
 async function tryAutoLandmarks(side){
   const hand = S.hands[side]; if (!hand) return false;
   if (location.protocol === 'file:'){
@@ -621,6 +828,17 @@ async function tryAutoLandmarks(side){
       hand.lm = out.landmarks[0].map(function(p){ return { x:p.x, y:p.y }; });
       hand.lmSrc = 'auto';
       hand.lmConf = (out.handedness && out.handedness[0] && out.handedness[0][0]) ? out.handedness[0][0].score : null;
+      const chk = landmarkConsistency(hand);
+      if (!chk.ok){
+        // 손 위치와 크게 어긋난 자동 결과는 버린다 → 수동 프리셋 대체
+        hand.lm = null; hand.lmSrc = null; hand.lmConf = null;
+        clearAutoLines(hand);
+        hand.autoRejected = chk;
+        S.ui.modelError = '자동 인식이 손과 맞지 않아 수동 프리셋으로 놓았습니다.';
+        updateLinesBadge();
+        return 'mismatch';
+      }
+      hand.autoRejected = null;
       S.ui.modelError = null;
       runAutoLines(side, true);
       refreshAll();
@@ -646,8 +864,10 @@ function placePreset(side){
   });
   hand.lmSrc = 'preset';
   hand.lmConf = null;
-  // 이미 수동으로 그린 선이 아니면 자동 후보 다시 계산
-  runAutoLines(side, false);
+  hand.autoTried = true; hand.autoFound = 0;
+  clearAutoLines(hand);
+  // 프리셋 21점은 아직 손 위치와 맞는지 확인되지 않았으므로 자동 선 후보는 그리지 않는다.
+  // 점을 손에 맞게 끌어 옮기면 그때 정합성 검사를 통과한 경우에만 자동 후보를 계산한다.
 }
 
 /* ====================== 21점·선 그리기 ====================== */
@@ -719,7 +939,7 @@ function drawPlain(cvId, emptyId, side){
 }
 function drawPointsCanvas(){
   const cv = $('#cv-points'), empty = $('#points-empty'), hand = S.hands[S.side];
-  if (!hand || !hand.lm){ cv.hidden = true; if (empty){ empty.hidden = false; empty.innerHTML = hand ? '이 사진에는 아직 21점이 없어요. <b>자동 21점 추출</b> 또는 <b>수동 프리셋 놓기</b>를 눌러 주세요.' : '① 손 사진에서 사진을 올리거나 샘플 손을 불러와 주세요.'; } return; }
+  if (!hand || !hand.lm){ cv.hidden = true; if (empty){ empty.hidden = false; empty.innerHTML = hand ? '이 사진에는 아직 21점이 없어요. <b>자동 21점 추출</b> 또는 <b>수동 프리셋 놓기</b>를 눌러 주세요.' : '① 손 사진에서 손 사진을 올려 주세요.'; } return; }
   cv.hidden = false; if (empty) empty.hidden = true;
   const w = hand.canvas.width, h = hand.canvas.height;
   const ctx = setupCanvas(cv, w, h);
@@ -729,7 +949,7 @@ function drawPointsCanvas(){
 }
 function drawLinesCanvas(){
   const cv = $('#cv-lines'), empty = $('#lines-empty'), hand = S.hands[S.side];
-  if (!hand || !hand.lm){ cv.hidden = true; if (empty){ empty.hidden = false; empty.innerHTML = hand ? '21점이 먼저 필요해요. <b>② 21관절점·비율</b>에서 자동 추출 또는 수동 프리셋을 놓아 주세요.' : '① 손 사진에서 사진을 올리거나 샘플 손을 불러와 주세요.'; } return; }
+  if (!hand || !hand.lm){ cv.hidden = true; if (empty){ empty.hidden = false; empty.innerHTML = hand ? '21점이 먼저 필요해요. <b>② 21관절점·비율</b>에서 자동 추출 또는 수동 프리셋을 놓아 주세요.' : '① 손 사진에서 손 사진을 올려 주세요.'; } return; }
   cv.hidden = false; if (empty) empty.hidden = true;
   const w = hand.canvas.width, h = hand.canvas.height;
   const ctx = setupCanvas(cv, w, h);
@@ -802,6 +1022,7 @@ $('#btn-lines-clear').addEventListener('click', function(){
   LINE_KEYS.forEach(function(k){ hand.lines[k] = { pts:[], src:null, score:null }; });
   toast('선을 모두 지웠습니다. 자동 후보는 "자동 후보 다시 찾기"로 다시 찾을 수 있어요.');
   refreshAll();
+  scheduleSaveWork();
 });
 const cvLines = $('#cv-lines');
 let drawing = null;
@@ -836,6 +1057,7 @@ function endLineDraw(){
   }
   drawing = null;
   refreshAll();
+  scheduleSaveWork();
 }
 cvLines.addEventListener('pointerup', endLineDraw);
 cvLines.addEventListener('pointercancel', endLineDraw);
@@ -989,6 +1211,17 @@ function detectLineCandidates(hand){
 let autoTimer = null;
 function runAutoLines(side, fromSample){
   const hand = S.hands[side]; if (!hand || !hand.lm) return;
+  // ③ 선 자동 후보는 21점이 손 영역과 정합할 때만 그린다.
+  if (!fromSample){
+    const chk = landmarkConsistency(hand);
+    if (!chk.ok){
+      clearAutoLines(hand);
+      updateLinesBadge();
+      drawLinesCanvas();
+      scheduleSaveWork();
+      return;
+    }
+  }
   let res = null;
   try { res = detectLineCandidates(hand); } catch (e){ res = null; }
   if (!res){ hand.autoFound = 0; updateLinesBadge(); return; }
@@ -1021,6 +1254,7 @@ function runAutoLines(side, fromSample){
   }
   updateLinesBadge();
   drawLinesCanvas();
+  scheduleSaveWork();
 }
 
 /* ====================== 배지 ====================== */
@@ -1049,7 +1283,7 @@ function updateLinesBadge(){
   else if (nAuto && !nMan) txt = '자동 후보 ' + nAuto + '/4 · 실험적 화상 처리';
   else if (nAuto && nMan) txt = '자동 후보 ' + nAuto + '/4 + 수동 ' + nMan + '/4';
   else if (nSample && nAuto) txt = '자동 후보 ' + nAuto + '/4 · 샘플 도안 유지 ' + (4 - nAuto);
-  else txt = '4대 선 없음 (자동 후보 약함 · 직접 그리기)';
+  else txt = (hand.lmSrc === 'preset' || hand.lmSrc === 'preset-drag') ? '4대 선 없음 · 21점을 손에 맞춰 주세요' : '4대 선 없음 (자동 후보 약함 · 직접 그리기)';
   b.textContent = txt;
   b.className = 'badge ' + (nAuto ? (nAuto >= 3 ? 'ok' : 'warn') : (nMan || nSample ? 'blue' : ''));
 }
@@ -1126,16 +1360,9 @@ function drawCompareCanvas(cvId, emptyId, side){
   if (hand.lm) drawSkeleton(ctx, hand.lm, w, h, { stroke:'rgba(47,111,208,.65)', radius: Math.max(3, w*0.006) });
   drawLines(ctx, hand, w, h, { alpha: 0.9 });
 }
-function renderCompare(){
-  drawCompareCanvas('cv-cmp-left', 'cmp-left-empty', 'left');
-  drawCompareCanvas('cv-cmp-right', 'cmp-right-empty', 'right');
+function computeCompare(){
   const L = S.hands.left, R = S.hands.right;
-  const lBadge = $('#cmp-left-badge'), rBadge = $('#cmp-right-badge'), st = $('#cmp-status'), root = $('#cmp-root');
-  lBadge.textContent = L ? (L.lm ? '21점 있음' : '사진만') : '없음';
-  rBadge.textContent = R ? (R.lm ? '21점 있음' : '사진만') : '없음';
-  if (!L || !R){ st.textContent = '두 손 사진을 기다리는 중'; st.className = 'badge warn'; root.innerHTML = '<div class="hint">한쪽 손만 있어요. <b>다른 손 사진</b>을 올리면 비율 비교표와 좌우 대칭도가 저장 버튼 없이 바로 나타납니다.</div>'; return; }
-  if (!L.lm || !R.lm){ st.textContent = '한쪽 21점이 비어 있음'; st.className = 'badge warn'; root.innerHTML = '<div class="hint">두 손 모두 21점이 있어야 비교표가 만들어집니다. <b>② 21관절점·비율</b>에서 각 손의 21점을 준비해 주세요.</div>'; return; }
-  st.textContent = '두 손 준비 완료 — 바로 비교'; st.className = 'badge ok';
+  if (!L || !R || !L.lm || !R.lm) return null;
   const l = computeMetrics(L), r = computeMetrics(R);
   const rows = [
     ['2D:4D (검지÷약지)', l.ratio2d4d, r.ratio2d4d, 'f'],
@@ -1147,76 +1374,49 @@ function renderCompare(){
     ['손바닥 길이 ÷ 손 전체', l.palmShare, r.palmShare, 'p'],
     ['손바닥 폭 ÷ 손바닥 길이', l.palmAspect, r.palmAspect, 'f']
   ];
-  let diffs = [];
-  let html = '<table class="metrics"><tr><th>비율</th><th style="text-align:right">왼손</th><th style="text-align:right">오른손</th><th style="text-align:right">차이</th></tr>';
-  rows.forEach(function(row){
+  const diffs = [];
+  const outRows = rows.map(function(row){
     const a = row[1], b = row[2], fmt = row[3];
     const mean = (a+b)/2 || 1e-9; const d = Math.abs(a-b)/mean*100; diffs.push(d);
-    const fa = fmt === 'p' ? pct(a) : a.toFixed(2), fb = fmt === 'p' ? pct(b) : b.toFixed(2);
-    const arrow = b > a ? '▲' : (b < a ? '▼' : '–');
-    html += '<tr><td>' + row[0] + '</td><td class="num">' + fa + '</td><td class="num">' + fb + '</td><td class="num">' + d.toFixed(1) + '% <span style="color:var(--muted)">' + arrow + '</span></td></tr>';
+    return { label: row[0], left: a, right: b, fmt: fmt, diffPct: d, arrow: b > a ? '▲' : (b < a ? '▼' : '–') };
   });
-  html += '</table>';
-  const sym = Math.max(0, 100 - diffs.reduce(function(s,x){ return s+x; },0)/diffs.length);
+  const meanDiff = diffs.reduce(function(s,x){ return s+x; }, 0) / diffs.length;
+  const sym = Math.max(0, 100 - meanDiff);
+  const d0 = diffs[0];
   const diffCopy = (function(){
-    const d = diffs[0];
-    if (d < 3) return '두 손의 비율이 거의 같아요 — "양손이 똑같으면 타고난 것에서 크게 변하지 않았다"는 Cheiro 1916의 문장이 떠오릅니다(재미로).';
-    if (d < 10) return '두 손 비율 차이가 조금 있어요 — C98은 "양손 차이가 크면 더 다채로운 삶"(p.78)이라고 전합니다.';
+    if (d0 < 3) return '두 손의 비율이 거의 같아요 — "양손이 똑같으면 타고난 것에서 크게 변하지 않았다"는 Cheiro 1916의 문장이 떠오릅니다(재미로).';
+    if (d0 < 10) return '두 손 비율 차이가 조금 있어요 — C98은 "양손 차이가 크면 더 다채로운 삶"(p.78)이라고 전합니다.';
     return '두 손 비율 차이가 꽤 커요 — 촬영 각도 차이일 수 있고, 고전(C98 p.78)은 "양손이 다르면 경험이 쌓인 손"으로 읽습니다.';
   })();
+  return { left: l, right: r, rows: outRows, diffs: diffs, meanDiff: meanDiff, symmetry: sym, diffCopy: diffCopy };
+}
+function fmtCompareVal(v, fmt){ return fmt === 'p' ? pct(v) : Number(v).toFixed(2); }
+function renderCompare(){
+  drawCompareCanvas('cv-cmp-left', 'cmp-left-empty', 'left');
+  drawCompareCanvas('cv-cmp-right', 'cmp-right-empty', 'right');
+  const L = S.hands.left, R = S.hands.right;
+  const lBadge = $('#cmp-left-badge'), rBadge = $('#cmp-right-badge'), st = $('#cmp-status'), root = $('#cmp-root');
+  lBadge.textContent = L ? (L.lm ? '21점 있음' : '사진만') : '없음';
+  rBadge.textContent = R ? (R.lm ? '21점 있음' : '사진만') : '없음';
+  if (!L || !R){ st.textContent = '두 손 사진을 기다리는 중'; st.className = 'badge warn'; root.innerHTML = '<div class="hint">한쪽 손만 있어요. <b>다른 손 사진</b>을 올리면 비율 비교표와 좌우 대칭도가 바로 나타납니다.</div>'; return; }
+  if (!L.lm || !R.lm){ st.textContent = '한쪽 21점이 비어 있음'; st.className = 'badge warn'; root.innerHTML = '<div class="hint">두 손 모두 21점이 있어야 비교표가 만들어집니다. <b>② 21관절점·비율</b>에서 각 손의 21점을 준비해 주세요.</div>'; return; }
+  st.textContent = '두 손 준비 완료 — 바로 비교'; st.className = 'badge ok';
+  const cmp = computeCompare(); if (!cmp) return;
+  const l = cmp.left, r = cmp.right;
+  let html = '<table class="metrics"><tr><th>비율</th><th style="text-align:right">왼손</th><th style="text-align:right">오른손</th><th style="text-align:right">차이</th></tr>';
+  cmp.rows.forEach(function(row){
+    html += '<tr><td>' + row.label + '</td><td class="num">' + fmtCompareVal(row.left, row.fmt) + '</td><td class="num">' + fmtCompareVal(row.right, row.fmt) + '</td><td class="num">' + row.diffPct.toFixed(1) + '% <span style="color:var(--muted)">' + row.arrow + '</span></td></tr>';
+  });
+  html += '</table>';
   html += '<div class="metric-grid" style="margin-top:10px">' +
-    metricCard('평균 좌우 차이', diffs.reduce(function(s,x){ return s+x; },0)/diffs.length === 0 ? '0%' : (diffs.reduce(function(s,x){ return s+x; },0)/diffs.length).toFixed(1) + '%', '비율별 차이의 평균') +
-    metricCard('좌우 대칭 점수(참고)', sym.toFixed(0) + '점', '100 − 평균 차이% · 고전에 없는 현대 지표') +
+    metricCard('평균 좌우 차이', cmp.meanDiff === 0 ? '0%' : cmp.meanDiff.toFixed(1) + '%', '비율별 차이의 평균') +
+    metricCard('좌우 대칭 점수(참고)', cmp.symmetry.toFixed(0) + '점', '100 − 평균 차이% · 고전에 없는 현대 지표') +
     metricCard('손가락 순서(왼)', l.fingerOrder, '', true) +
     metricCard('손가락 순서(오른)', r.fingerOrder, '', true) +
     '</div>';
-  html += '<div class="hint" style="margin-top:10px">' + diffCopy + '</div>';
+  html += '<div class="hint" style="margin-top:10px">' + cmp.diffCopy + '</div>';
   root.innerHTML = html;
 }
-
-/* ====================== 생년월일 → 1916 생일 구간 ====================== */
-const C16_WINDOWS = [
-  { label:'화성(양)', from:[3,21], to:[4,21] }, { label:'화성(음)', from:[10,21], to:[11,21] },
-  { label:'목성(양)', from:[11,21], to:[12,20] }, { label:'목성(음)', from:[2,19], to:[3,20] },
-  { label:'토성(양)', from:[12,21], to:[1,20] }, { label:'토성(음)', from:[1,21], to:[2,18] },
-  { label:'태양(양)', from:[7,21], to:[8,20] }, { label:'태양(음)', from:[1,21], to:[2,18] },
-  { label:'수성(양)', from:[5,21], to:[6,20] }, { label:'수성(음)', from:[8,21], to:[9,20] },
-  { label:'달(양)', from:[6,21], to:[7,20] }, { label:'달(음)', from:[1,21], to:[2,20] },
-  { label:'금성(양)', from:[4,20], to:[5,20] }, { label:'금성(음)', from:[9,21], to:[10,20] }
-];
-function doy(m,d){ const cum=[0,31,59,90,120,151,181,212,243,273,304,334]; return cum[m-1] + d; }
-function windowsFor(m,d){
-  const v = doy(m,d); const hits = [];
-  C16_WINDOWS.forEach(function(w){
-    const a = doy(w.from[0], w.from[1]), b = doy(w.to[0], w.to[1]);
-    const inside = (a <= b) ? (v >= a && v <= b) : (v >= a || v <= b);
-    if (inside) hits.push(w.label);
-  });
-  return hits;
-}
-function ageFromDob(str){
-  const p = str.split('-').map(Number); if (p.length !== 3) return null;
-  const now = new Date(); let age = now.getFullYear() - p[0];
-  const m = now.getMonth()+1, d = now.getDate();
-  if (m < p[1] || (m === p[1] && d < p[2])) age--;
-  return age;
-}
-function renderBirth(){
-  const root = $('#birth-root'), hand = S.hands[S.side];
-  if (!S.dob){ root.innerHTML = ''; return; }
-  const p = S.dob.split('-').map(Number); if (p.length !== 3 || isNaN(p[0]) || isNaN(p[1]) || isNaN(p[2])){ root.innerHTML = ''; return; }
-  const hits = windowsFor(p[1], p[2]);
-  const age = ageFromDob(S.dob);
-  let html = '<div class="rcard"><h4>1916년 체이로의 "생일 구간" <span class="badge line">전통 주장 · 재미로</span></h4>';
-  html += '<p>' + p[0] + '년 ' + p[1] + '월 ' + p[2] + '일생' + (age != null && age >= 0 ? ' · 오늘 기준 만 ' + age + '세' : '') + '</p>';
-  if (hits.length) html += '<p><b>' + hits.join(' · ') + '</b> 구간 — 이 시기에 태어났다고 해서 그 丘가 더 발달하는 것은 아니고, 체이로가 "그 丘를 양(陽)/음(陰) 중 어느 쪽으로 읽을지" 정해 둔 달력이에요.</p>';
-  else html += '<p>이 날짜는 1916년 생일 구간표에 들어 있지 않아요.</p>';
-  html += '<p class="src">근거: Cheiro 1916 Part I Ch. VI–XII (p.144–177) · 구간이 겹치는 날은 두 丘 모두 해당(원문 그대로) · 세 고전 중 1916년 책에만 있는 내용</p></div>';
-  root.innerHTML = html;
-}
-$('#dob').addEventListener('change', function(e){ S.dob = e.target.value || ''; renderBirth(); renderReading(); });
-$('#dob').addEventListener('input', function(e){ S.dob = e.target.value || ''; renderBirth(); renderReading(); });
-$('#btn-dob-clear').addEventListener('click', function(){ S.dob = ''; $('#dob').value = ''; renderBirth(); renderReading(); });
 
 /* ====================== 풀이 카드 ====================== */
 function card(title, minus, plus, action, basis, tag, note){
@@ -1450,7 +1650,7 @@ function renderReading(){
   const hand = S.hands[S.side];
   if (!hand || !hand.lm){
     badge.textContent = SIDE_KO[S.side] + ' 21점 없음';
-    root.innerHTML = '<div class="card"><p class="lead" style="margin:0">아직 풀이할 손이 없어요. <b>① 손 사진</b>에서 사진을 올리거나 <b>샘플 손</b>을 불러오면 풀이 카드가 만들어집니다.</p></div>';
+    root.innerHTML = '<div class="card"><p class="lead" style="margin:0">아직 풀이할 손이 없어요. <b>① 손 사진</b>에서 손 사진을 올리면 풀이 카드가 만들어집니다.</p></div>';
     return;
   }
   badge.textContent = SIDE_KO[S.side] + ' 기준 풀이';
@@ -1472,6 +1672,670 @@ function renderReading(){
   root.innerHTML = html;
 }
 
+/* ====================== 기록 저장 (localStorage) ====================== */
+const REC_SCHEMA = 1;
+let RECORDS = loadRecords();
+const METRIC_DEFS = [
+  ['handLen', '손 전체 길이(px)', 'px'], ['palm', '손바닥 길이(px)', 'px'], ['palmW', '손바닥 폭(px)', 'px'],
+  ['ratio2d4d', '검지 ÷ 약지 (2D:4D)', 3], ['palmShare', '손바닥 길이 / 손 전체', 'pct'], ['fingerShare', '손가락 길이 / 손 전체', 'pct'],
+  ['midToPalm', '중지 ÷ 손바닥', 2], ['idxToPalm', '검지 ÷ 손바닥', 2], ['ringToPalm', '약지 ÷ 손바닥', 2],
+  ['pinkyToPalm', '새끼 ÷ 손바닥', 2], ['thumbToPalm', '엄지 ÷ 손바닥', 2],
+  ['idxToMid', '검지 ÷ 중지', 2], ['ringToMid', '약지 ÷ 중지', 2], ['pinkyToMid', '새끼 ÷ 중지', 2], ['thumbToMid', '엄지 ÷ 중지', 2],
+  ['thumbHand', '엄지 ÷ 손 전체', 3], ['palmAspect', '손바닥 폭 ÷ 손바닥 길이', 2], ['fingerOrder', '손가락 길이 순서', 'text']
+];
+function roundN(v, n){ const p = Math.pow(10, n == null ? 4 : n); return Math.round(v * p) / p; }
+function loadRecords(){
+  try {
+    const raw = localStorage.getItem(REC_KEY);
+    if (!raw) return [];
+    const v = JSON.parse(raw);
+    const arr = Array.isArray(v) ? v : (v && Array.isArray(v.records) ? v.records : []);
+    return arr.filter(function(r){ return r && typeof r === 'object' && r.id; });
+  } catch(e){ return []; }
+}
+function persistRecords(list){
+  const payload = JSON.stringify({ app:'algowalk-hand', schema:REC_SCHEMA, updatedAt:new Date().toISOString(), records:list });
+  try { localStorage.setItem(REC_KEY, payload); return { ok:true }; }
+  catch(e){
+    const quota = !!(e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014));
+    return { ok:false, quota:quota, msg:(e && e.message) ? e.message : String(e) };
+  }
+}
+function snapshotMetricsFrom(m){
+  const out = {};
+  Object.keys(m).forEach(function(k){
+    const v = m[k];
+    if (typeof v === 'number' && isFinite(v)) out[k] = roundN(v, 4);
+    else out[k] = v;
+  });
+  return out;
+}
+function snapshotMetrics(hand){ return snapshotMetricsFrom(computeMetrics(hand)); }
+function snapshotLines(hand){
+  const out = {};
+  LINE_KEYS.forEach(function(k){
+    const L = hand.lines[k];
+    const has = !!(L && L.pts && L.pts.length >= 2);
+    const st = has ? lineStats(hand, k) : null;
+    out[k] = {
+      present: has,
+      src: has ? (L.src || null) : null,
+      score: (has && typeof L.score === 'number') ? roundN(L.score, 3) : null,
+      uSpan: st ? roundN(st.uSpan, 3) : null,
+      tSpan: st ? roundN(st.tSpan, 3) : null,
+      slope: st ? roundN(st.slope, 3) : null
+    };
+  });
+  return out;
+}
+function snapshotReading(hand){
+  return buildCards(hand).map(function(c){
+    return { title:c.title, minus:c.minus, plus:c.plus, action:c.action, basis:c.basis, note:c.note || '' };
+  });
+}
+function makeThumb(hand){
+  try {
+    const w0 = hand.canvas.width, h0 = hand.canvas.height;
+    const scale = Math.min(1, 240 / Math.max(w0, h0));
+    const w = Math.max(1, Math.round(w0 * scale)), h = Math.max(1, Math.round(h0 * scale));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    x.fillStyle = '#f4efe7'; x.fillRect(0, 0, w, h);
+    x.drawImage(hand.canvas, 0, 0, w, h);
+    return c.toDataURL('image/jpeg', 0.7);
+  } catch(e){ return ''; }
+}
+function buildRecordDraft(side, hand){
+  const readings = { left:null, right:null };
+  ['left','right'].forEach(function(s){
+    const h = S.hands[s];
+    if (h && h.lm) readings[s] = snapshotReading(h);
+  });
+  const cmp = computeCompare();
+  let compare = null;
+  if (cmp){
+    compare = {
+      symmetry: roundN(cmp.symmetry, 1),
+      meanDiff: roundN(cmp.meanDiff, 2),
+      diffCopy: cmp.diffCopy,
+      left: snapshotMetricsFrom(cmp.left),
+      right: snapshotMetricsFrom(cmp.right),
+      rows: cmp.rows.map(function(r){
+        return { label:r.label, left:roundN(r.left, 4), right:roundN(r.right, 4), fmt:r.fmt, diffPct:roundN(r.diffPct, 2), arrow:r.arrow };
+      })
+    };
+  }
+  return {
+    schema: REC_SCHEMA,
+    side: side,
+    source: hand.src || '',
+    metrics: snapshotMetrics(hand),
+    lines: snapshotLines(hand),
+    readings: readings,
+    readingSide: side,
+    compare: compare,
+    thumb: makeThumb(hand),
+    generator: 'algowalk.net/fun/hand · 2026-12-28'
+  };
+}
+function recordSummaryText(rec){
+  const m = rec.metrics || {};
+  const parts = [];
+  if (typeof m.ratio2d4d === 'number') parts.push('2D:4D ' + m.ratio2d4d.toFixed(3));
+  if (typeof m.palmShare === 'number') parts.push('손바닥 ' + (m.palmShare*100).toFixed(1) + '%');
+  if (typeof m.thumbHand === 'number') parts.push('엄지 ' + (m.thumbHand*100).toFixed(1) + '%');
+  if (m.fingerOrder) parts.push(m.fingerOrder);
+  return parts.join(' · ');
+}
+function lineFoundCount(lines){
+  if (!lines) return 0;
+  return LINE_KEYS.filter(function(k){ return lines[k] && lines[k].present; }).length;
+}
+function lineBadgeHtml(k, st){
+  if (st && st.present){
+    const col = LINE_COLOR[k];
+    return '<span class="badge line" style="border-color:' + col + ';color:' + col + '">' + LINE_KO[k] + '</span>';
+  }
+  return '<span class="badge line" style="text-decoration:line-through;opacity:.6">' + LINE_KO[k] + ' 없음</span>';
+}
+function fmtMetricVal(v, fmt){
+  if (v == null || v === '' || (typeof v === 'number' && !isFinite(v))) return '—';
+  if (fmt === 'px') return Math.round(v) + ' px';
+  if (fmt === 'pct') return (v * 100).toFixed(1) + '%';
+  if (fmt === 'text') return String(v);
+  if (typeof fmt === 'number') return Number(v).toFixed(fmt);
+  return String(v);
+}
+
+/* ---- 모달 공통 ---- */
+let modalOpen = false, modalDismissable = true;
+function openModal(html, onMount, opts){
+  const root = $('#modal-root');
+  root.innerHTML = '<div class="modal-bg" id="modal-bg"><div class="modal" role="dialog" aria-modal="true">' + html + '</div></div>';
+  root.hidden = false;
+  modalOpen = true;
+  modalDismissable = !opts || opts.dismissable !== false;
+  document.body.style.overflow = 'hidden';
+  const bg = root.querySelector('#modal-bg');
+  bg.addEventListener('pointerdown', function(e){ if (e.target === bg && modalDismissable) closeModal(); });
+  if (onMount) onMount(root);
+}
+function closeModal(){
+  const root = $('#modal-root'); if (!root) return;
+  root.hidden = true; root.innerHTML = '';
+  modalOpen = false;
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && modalOpen && modalDismissable) closeModal(); });
+function openConfirm(opts){
+  openModal(
+    '<h3>' + esc(opts.title || '확인') + '</h3>' +
+    '<p style="font-size:13.5px;color:#4b3f35;margin:8px 0 0;line-height:1.65">' + (opts.bodyHtml || esc(opts.body || '')) + '</p>' +
+    '<div class="row" style="margin-top:14px;justify-content:flex-end">' +
+      '<button class="btn ghost" id="cf-cancel">' + esc(opts.cancelText || '취소') + '</button>' +
+      '<button class="btn ' + (opts.danger ? 'primary' : 'dark') + '" id="cf-ok">' + esc(opts.confirmText || '확인') + '</button>' +
+    '</div>',
+    function(root){
+      root.querySelector('#cf-cancel').addEventListener('click', function(){ closeModal(); if (opts.onCancel) opts.onCancel(); });
+      root.querySelector('#cf-ok').addEventListener('click', function(){ closeModal(); if (opts.onConfirm) opts.onConfirm(); });
+    }
+  );
+}
+
+/* ---- 기록 저장 모달 ---- */
+function tryAddRecord(rec){
+  const next = [rec].concat(RECORDS);
+  const r1 = persistRecords(next);
+  if (r1.ok){ RECORDS = next; return { ok:true, dropped:0 }; }
+  return { ok:false, quota:r1.quota, msg:r1.msg };
+}
+function askQuotaTrim(rec){
+  openConfirm({
+    title: '저장 공간이 가득 찼습니다',
+    bodyHtml: '이 기기 브라우저의 저장 공간이 부족해 새 기록을 저장하지 못했어요. <b>오래된 기록부터 지우고</b> 이 기록을 저장할까요?',
+    confirmText: '오래된 기록 지우고 저장',
+    cancelText: '취소',
+    onConfirm: function(){
+      const keep = [rec].concat(RECORDS);
+      let dropped = 0, ok = false, lastRes = null;
+      while (keep.length > 1){
+        keep.pop(); dropped++;
+        const r = persistRecords(keep);
+        if (r.ok){ ok = true; break; }
+        lastRes = r;
+        if (!r.quota) break;
+      }
+      if (ok){
+        RECORDS = keep;
+        renderRecords();
+        toast('오래된 기록 ' + dropped + '건을 지우고 저장했습니다 · 내 기록 ' + RECORDS.length + '건');
+      } else {
+        toast('공간이 부족해 저장하지 못했어요' + (lastRes && lastRes.msg ? ' (' + lastRes.msg + ')' : ''));
+      }
+    }
+  });
+}
+function openSaveModal(){
+  let side = S.side, hand = S.hands[side];
+  if (!hand || !hand.lm){
+    const other = side === 'left' ? 'right' : 'left';
+    if (S.hands[other] && S.hands[other].lm){ side = other; hand = S.hands[other]; }
+  }
+  if (!hand || !hand.lm){ toast('먼저 손 사진을 올리고 21점을 준비해 주세요 (② 화면).'); return; }
+  const draft = buildRecordDraft(side, hand);
+  const nCards = (draft.readings[side] || []).length;
+  const nLines = lineFoundCount(draft.lines);
+  const cmpTxt = draft.compare ? ' · 양손 대칭 ' + Math.round(draft.compare.symmetry) + '점' : '';
+  const summary = recordSummaryText(draft) + ' · 4대 선 후보 ' + nLines + '/4' + cmpTxt;
+  const readTxt = '풀이 카드 ' + nCards + '장' + (draft.compare ? ' + 양손 비교 해석' : '') + '을 저장 시점 문구 그대로 함께 저장';
+  openModal(
+    '<div class="row between" style="margin-bottom:4px;align-items:flex-start">' +
+      '<h3>기록 저장</h3>' +
+      '<button class="btn small ghost" id="sv-close" aria-label="닫기">✕</button>' +
+    '</div>' +
+    '<div class="save-preview">' +
+      (draft.thumb ? '<img class="rec-thumb" src="' + draft.thumb + '" alt="손 썸네일" style="width:72px;height:72px">' : '<div class="rec-thumb" style="width:72px;height:72px"></div>') +
+      '<div class="rec-body">' +
+        '<div class="rec-name">' + SIDE_KO[side] + ' 기준' + (draft.source === 'sample' ? ' · 샘플 손' : '') + '</div>' +
+        '<div class="rec-sum">' + esc(summary) + '</div>' +
+        '<div class="rec-meta">' + esc(readTxt) + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="field"><label for="sv-name">이름 <span style="color:var(--terra)">*</span></label>' +
+      '<input type="text" id="sv-name" maxlength="40" placeholder="예: 김용훈 형님" autocomplete="off" enterkeyhint="done">' +
+      '<div class="err" id="sv-name-err" hidden>이름을 적어 주세요.</div></div>' +
+    '<div class="field"><label for="sv-memo">한 줄 메모 <small style="font-weight:400;color:var(--muted)">(선택)</small></label>' +
+      '<input type="text" id="sv-memo" maxlength="80" placeholder="예: 12월 28일 대면 · 왼손만 찍음" autocomplete="off" enterkeyhint="done"></div>' +
+    '<div class="hint" style="margin-top:10px">이 기기 브라우저(<b>localStorage</b>)에만 저장됩니다. 서버로 보내지 않아요. 사진 원본 대신 <b>작은 썸네일</b>, 숫자, 화면의 <b>풀이 문구</b>가 남고, 나중에 「내 해석 메모」를 따로 적을 수 있어요.</div>' +
+    '<div class="row" style="margin-top:12px;justify-content:flex-end">' +
+      '<button class="btn ghost" id="sv-cancel">취소</button>' +
+      '<button class="btn primary" id="sv-save">이 기기에 저장</button>' +
+    '</div>',
+    function(root){
+      const nameEl = root.querySelector('#sv-name'), memoEl = root.querySelector('#sv-memo'), errEl = root.querySelector('#sv-name-err');
+      function doSave(){
+        const name = nameEl.value.trim();
+        if (!name){ errEl.hidden = false; nameEl.focus(); return; }
+        const now = new Date().toISOString();
+        const rec = Object.assign({
+          id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+          name: name,
+          memo: memoEl.value.trim(),
+          myReading: '',
+          savedAt: now,
+          updatedAt: now
+        }, draft);
+        const res = tryAddRecord(rec);
+        if (res.ok){
+          closeModal(); renderRecords();
+          toast('「' + name + '」 기록을 이 기기에 저장했습니다 · 내 기록 ' + RECORDS.length + '건');
+        } else if (res.quota){
+          askQuotaTrim(rec);
+        } else {
+          toast('저장하지 못했어요: ' + (res.msg || '브라우저 저장소 오류'));
+        }
+      }
+      root.querySelector('#sv-close').addEventListener('click', closeModal);
+      root.querySelector('#sv-cancel').addEventListener('click', closeModal);
+      root.querySelector('#sv-save').addEventListener('click', doSave);
+      nameEl.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); doSave(); } });
+      memoEl.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); doSave(); } });
+      nameEl.addEventListener('input', function(){ errEl.hidden = true; });
+      setTimeout(function(){ try { nameEl.focus(); } catch(e){} }, 40);
+    }
+  );
+}
+
+/* ---- 내 기록 목록 ---- */
+function updateRecordsTabLabel(){
+  const b = document.querySelector('#tabs button[data-tab="records"]');
+  if (b) b.textContent = '⑦ 내 기록' + (RECORDS.length ? ' (' + RECORDS.length + ')' : '');
+}
+function renderRecords(){
+  const root = $('#records-root'); if (!root) return;
+  const n = RECORDS.length;
+  $('#records-count').textContent = n + '건';
+  $('#btn-rec-export').disabled = !n;
+  $('#btn-rec-clear').disabled = !n;
+  updateRecordsTabLabel();
+  if (!n){
+    root.innerHTML = '<div class="card" style="text-align:center">' +
+      '<p class="lead" style="margin:0 0 6px">아직 저장한 기록이 없습니다.</p>' +
+      '<p class="lead" style="margin:0">① 손 사진 → 21점이 준비되면 <b>②·③·④·⑤</b> 화면의 <b>「기록 저장」</b> 버튼을 눌러 보세요. 「기록 저장」을 누른 항목만 이 기기 브라우저에 남습니다.</p></div>';
+    return;
+  }
+  const sorted = RECORDS.slice().sort(function(a,b){ return new Date(b.savedAt || 0) - new Date(a.savedAt || 0); });
+  let html = '<div class="rec-list">';
+  sorted.forEach(function(rec){
+    const tags = LINE_KEYS.map(function(k){ return lineBadgeHtml(k, rec.lines ? rec.lines[k] : null); }).join('');
+    const extras = [];
+    if (rec.compare) extras.push('<span class="badge blue">양손 대칭 ' + Math.round(rec.compare.symmetry) + '점</span>');
+    if (rec.myReading && rec.myReading.trim()) extras.push('<span class="badge hot">내 해석 메모</span>');
+    if (rec.source === 'sample') extras.push('<span class="badge warn">샘플 손</span>');
+    html += '<div class="rec-card" data-rec-id="' + esc(rec.id) + '" tabindex="0" role="button" aria-label="' + esc(rec.name) + ' 기록 상세 보기">' +
+      (rec.thumb ? '<img class="rec-thumb" src="' + rec.thumb + '" alt="' + esc(rec.name) + ' 손 썸네일">' : '<div class="rec-thumb"></div>') +
+      '<div class="rec-body">' +
+        '<div class="row between" style="gap:6px;align-items:flex-start">' +
+          '<div class="rec-name">' + esc(rec.name) + ' <span class="badge line">' + (SIDE_KO[rec.side] || '') + ' 기준</span></div>' +
+          '<button class="btn small ghost rec-del" data-rec-del="' + esc(rec.id) + '" aria-label="' + esc(rec.name) + ' 기록 삭제">삭제</button>' +
+        '</div>' +
+        '<div class="rec-meta">' + esc(fmtDateTime(rec.savedAt)) + ' 저장</div>' +
+        '<div class="rec-sum">' + esc(recordSummaryText(rec)) + '</div>' +
+        '<div class="rec-tags">' + tags + extras.join('') + '</div>' +
+        (rec.memo ? '<div class="rec-memo">메모: ' + esc(rec.memo) + '</div>' : '') +
+      '</div>' +
+    '</div>';
+  });
+  html += '</div>';
+  root.innerHTML = html;
+}
+function deleteRecord(id){
+  const idx = RECORDS.findIndex(function(r){ return r.id === id; });
+  if (idx < 0) return false;
+  const next = RECORDS.slice(0, idx).concat(RECORDS.slice(idx + 1));
+  if (!next.length){
+    try { localStorage.removeItem(REC_KEY); } catch(e){}
+    RECORDS = []; renderRecords(); return true;
+  }
+  const res = persistRecords(next);
+  if (!res.ok){ toast('삭제를 저장하지 못했어요'); return false; }
+  RECORDS = next; renderRecords(); return true;
+}
+function askDeleteRecord(id){
+  const rec = RECORDS.find(function(r){ return r.id === id; });
+  if (!rec) return;
+  openConfirm({
+    title: '기록 삭제',
+    bodyHtml: '「<b>' + esc(rec.name) + '</b>」 기록을 이 기기에서 지웁니다. 되돌릴 수 없어요.',
+    confirmText: '삭제',
+    onConfirm: function(){ if (deleteRecord(id)) toast('기록을 삭제했습니다'); }
+  });
+}
+function askClearRecords(){
+  if (!RECORDS.length){ toast('지울 기록이 없습니다'); return; }
+  openConfirm({
+    title: '기록 전체 지우기',
+    bodyHtml: '이 기기에 저장된 기록 <b>' + RECORDS.length + '건</b>을 모두 지웁니다. 되돌릴 수 없어요.',
+    confirmText: '모두 지우기',
+    onConfirm: function(){
+      try { localStorage.removeItem(REC_KEY); } catch(e){}
+      RECORDS = [];
+      renderRecords();
+      toast('내 기록을 모두 지웠습니다');
+    }
+  });
+}
+function exportRecords(){
+  if (!RECORDS.length){ toast('내보낼 기록이 없습니다'); return; }
+  try {
+    const payload = { app:'algowalk-hand', schema:REC_SCHEMA, site:'https://algowalk.net/fun/hand/', exportedAt:new Date().toISOString(), count:RECORDS.length, records:RECORDS };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type:'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const d = new Date();
+    a.href = url;
+    a.download = '손금기록-' + d.getFullYear() + pad2(d.getMonth()+1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    toast('기록 ' + RECORDS.length + '건을 JSON 파일로 내보냈습니다');
+  } catch(e){ toast('내보내지 못했어요: ' + (e && e.message ? e.message : e)); }
+}
+
+/* ---- 기록 상세 ---- */
+function renderSiteInterpretationHtml(rec){
+  const readings = rec.readings || {};
+  const sides = ['left','right'].filter(function(s){ return Array.isArray(readings[s]) && readings[s].length; });
+  let inner = '';
+  sides.forEach(function(s){
+    const cards = readings[s];
+    inner += '<div class="row" style="gap:6px;margin:2px 0 6px"><span class="flowpill">' + SIDE_KO[s] + ' 기준 풀이</span>' +
+      ((rec.readingSide === s || rec.side === s) ? '<span class="badge line">기준 손</span>' : '') +
+      '<span class="rec-meta">' + cards.length + '장</span></div>';
+    cards.forEach(function(c, i){
+      inner += '<div class="lcard">' +
+        '<div class="top"><div class="ttl">' + (i+1) + '. ' + esc(c.title) + '</div></div>' +
+        '<div class="step minus"><div class="lab">① 단점</div><div>' + esc(c.minus) + '</div></div>' +
+        '<div class="step plus"><div class="lab">② 장점</div><div>' + esc(c.plus) + '</div></div>' +
+        '<div class="step act"><div class="lab">③ 실천</div><div>' + esc(c.action) + '</div></div>' +
+        '<div class="basis"><b>근거</b> · ' + esc(c.basis) + (c.note ? '<br>' + esc(c.note) : '') + '</div>' +
+      '</div>';
+    });
+  });
+  if (rec.compare && rec.compare.diffCopy){
+    inner += '<div class="row" style="gap:6px;margin:8px 0 4px"><span class="flowpill">양손 비교 해석</span><span class="badge blue">좌우 대칭 ' + Math.round(rec.compare.symmetry) + '점</span></div>' +
+      '<div class="rcard"><p style="margin:0">' + esc(rec.compare.diffCopy) + '</p></div>';
+  }
+  if (!inner) inner = '<p class="lead" style="margin:0">이 기록에는 저장된 풀이 문구가 없습니다.</p>';
+  return '<div class="interp site">' +
+    '<div class="interp-head"><span class="badge" style="background:var(--sage-soft);color:#2f5c45">사이트가 만든 풀이 — 저장 당시 문구 그대로</span></div>' +
+    '<div class="rec-meta" style="margin:-2px 0 8px">나중에 사이트 문구가 바뀌어도 이 기록에는 저장한 그날의 문구가 그대로 남습니다.</div>' +
+    inner + '</div>';
+}
+function renderRecordNumbersHtml(rec){
+  const m = rec.metrics || {};
+  let html = '<details class="faq" open><summary>저장 당시 숫자 전체 — 비율 · 4대 선 · 양손 비교</summary>';
+  html += '<table class="metrics" style="margin-top:6px"><tr><th>손 비율 지표 (' + esc(SIDE_KO[rec.side] || '') + ' 기준)</th><th style="text-align:right">값</th></tr>';
+  METRIC_DEFS.forEach(function(d){
+    if (!(d[0] in m)) return;
+    html += '<tr><td>' + d[1] + '</td><td class="num"><b>' + esc(fmtMetricVal(m[d[0]], d[2])) + '</b></td></tr>';
+  });
+  html += '</table>';
+  html += '<h3 style="margin:12px 0 2px">4대 선 후보 결과</h3>';
+  const lines = rec.lines || {};
+  LINE_KEYS.forEach(function(k){
+    const L = lines[k] || {};
+    const srcTxt = L.src === 'auto' ? '자동 후보' : (L.src === 'manual' ? '직접 그린 선' : (L.src === 'sample' ? '샘플 도안 선' : '없음'));
+    if (L.present){
+      html += '<div class="rec-line"><b style="color:' + LINE_COLOR[k] + '">' + LINE_KO[k] + '</b> <span class="badge ok">' + srcTxt + '</span>' +
+        '<br>강도 ' + (L.score != null ? Number(L.score).toFixed(2) : '—') + ' · 가로 길이 ' + (L.uSpan != null ? Number(L.uSpan).toFixed(2) : '—') + ' · 세로 길이 ' + (L.tSpan != null ? Number(L.tSpan).toFixed(2) : '—') + ' · 기울기 ' + (L.slope != null ? Number(L.slope).toFixed(2) : '—') + '</div>';
+    } else {
+      html += '<div class="rec-line"><b>' + LINE_KO[k] + '</b> <span class="badge line">후보 없음</span></div>';
+    }
+  });
+  if (rec.compare){
+    const c = rec.compare;
+    html += '<h3 style="margin:12px 0 2px">양손 비교 (좌우 대칭 ' + Math.round(c.symmetry) + '점 · 평균 차이 ' + Number(c.meanDiff).toFixed(1) + '%)</h3>';
+    html += '<table class="metrics"><tr><th>비율</th><th style="text-align:right">왼손</th><th style="text-align:right">오른손</th><th style="text-align:right">차이</th></tr>';
+    (c.rows || []).forEach(function(r){
+      html += '<tr><td>' + esc(r.label) + '</td><td class="num">' + esc(fmtCompareVal(r.left, r.fmt)) + '</td><td class="num">' + esc(fmtCompareVal(r.right, r.fmt)) + '</td><td class="num">' + Number(r.diffPct).toFixed(1) + '% <span style="color:var(--muted)">' + esc(r.arrow) + '</span></td></tr>';
+    });
+    html += '</table>';
+    if (c.left && c.left.fingerOrder) html += '<div class="rec-line">손가락 길이 순서 · 왼손 ' + esc(c.left.fingerOrder) + ' · 오른손 ' + esc(c.right ? c.right.fingerOrder : '—') + '</div>';
+  }
+  html += '</details>';
+  return html;
+}
+function openRecordDetail(id){
+  const rec = RECORDS.find(function(r){ return r.id === id; });
+  if (!rec){ toast('기록을 찾을 수 없습니다'); return; }
+  const siteHtml = renderSiteInterpretationHtml(rec);
+  const numbersHtml = renderRecordNumbersHtml(rec);
+  openModal(
+    '<div class="row between" style="align-items:flex-start;gap:8px">' +
+      '<div style="min-width:0"><h3>' + esc(rec.name) + '</h3>' +
+      '<div class="rec-meta">' + esc(fmtDateTime(rec.savedAt)) + ' 저장 · ' + (SIDE_KO[rec.side] || '') + ' 기준' + (rec.source === 'sample' ? ' · 샘플 손' : '') + (rec.updatedAt && rec.updatedAt !== rec.savedAt ? ' · 수정 ' + esc(fmtDateTime(rec.updatedAt)) : '') + '</div></div>' +
+      '<button class="btn small ghost" id="dt-close" aria-label="닫기">✕</button>' +
+    '</div>' +
+    '<div class="save-preview">' +
+      (rec.thumb ? '<img class="rec-thumb" src="' + rec.thumb + '" alt="손 썸네일" style="width:72px;height:72px">' : '<div class="rec-thumb" style="width:72px;height:72px"></div>') +
+      '<div class="rec-body">' +
+        '<div class="rec-sum">' + esc(recordSummaryText(rec)) + '</div>' +
+        '<div class="rec-meta">4대 선 후보 ' + lineFoundCount(rec.lines) + '/4' + (rec.compare ? ' · 양손 대칭 ' + Math.round(rec.compare.symmetry) + '점' : '') + '</div>' +
+      '</div>' +
+    '</div>' +
+    (rec.memo ? '<div class="rec-line" style="border-top:0;padding-top:6px"><b>한 줄 메모</b> · ' + esc(rec.memo) + '</div>' : '') +
+    siteHtml +
+    '<div class="interp mine">' +
+      '<div class="interp-head"><span class="badge hot">내 해석 메모 — 내가 쓴 풀이</span><span class="rec-meta">자유롭게 쓰고 저장·수정할 수 있어요</span></div>' +
+      '<textarea id="dt-myreading" placeholder="이 사람 손을 보고 내가 느낀 점, 기억할 점을 적어 두세요.">' + esc(rec.myReading || '') + '</textarea>' +
+      '<div class="row" style="margin-top:8px">' +
+        '<button class="btn small primary" id="dt-memo-save">내 해석 메모 저장</button>' +
+        '<span class="rec-meta" id="dt-memo-status">' + (rec.myReading && rec.myReading.trim() ? '저장된 메모 있음' : '아직 메모 없음') + '</span>' +
+      '</div>' +
+    '</div>' +
+    numbersHtml +
+    '<div class="row between" style="margin-top:14px">' +
+      '<button class="btn small ghost" id="dt-del" style="color:#a33f26;border-color:#e0b4a6">이 기록 삭제</button>' +
+      '<button class="btn small dark" id="dt-close2">닫기</button>' +
+    '</div>',
+    function(root){
+      root.querySelector('#dt-close').addEventListener('click', closeModal);
+      root.querySelector('#dt-close2').addEventListener('click', closeModal);
+      root.querySelector('#dt-del').addEventListener('click', function(){
+        openConfirm({
+          title: '기록 삭제',
+          bodyHtml: '「<b>' + esc(rec.name) + '</b>」 기록을 이 기기에서 지웁니다. 되돌릴 수 없어요.',
+          confirmText: '삭제',
+          onConfirm: function(){ if (deleteRecord(rec.id)) toast('기록을 삭제했습니다'); },
+          onCancel: function(){ openRecordDetail(rec.id); }
+        });
+      });
+      const ta = root.querySelector('#dt-myreading'), statusEl = root.querySelector('#dt-memo-status');
+      root.querySelector('#dt-memo-save').addEventListener('click', function(){
+        const prevText = rec.myReading || '', prevUpdated = rec.updatedAt;
+        rec.myReading = ta.value;
+        rec.updatedAt = new Date().toISOString();
+        const res = persistRecords(RECORDS);
+        if (res.ok){
+          statusEl.textContent = '저장됨 · ' + fmtDateTime(rec.updatedAt);
+          renderRecords();
+          toast('내 해석 메모를 저장했습니다');
+        } else {
+          rec.myReading = prevText; rec.updatedAt = prevUpdated;
+          toast(res.quota ? '저장 공간이 부족해 메모를 저장하지 못했어요' : '메모를 저장하지 못했어요');
+        }
+      });
+    }
+  );
+}
+$('#records-root').addEventListener('click', function(e){
+  const del = e.target.closest('[data-rec-del]');
+  if (del){ e.stopPropagation(); askDeleteRecord(del.getAttribute('data-rec-del')); return; }
+  const cardEl = e.target.closest('.rec-card');
+  if (cardEl) openRecordDetail(cardEl.getAttribute('data-rec-id'));
+});
+$('#records-root').addEventListener('keydown', function(e){
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const cardEl = e.target.closest ? e.target.closest('.rec-card') : null;
+  if (cardEl && e.target === cardEl){ e.preventDefault(); openRecordDetail(cardEl.getAttribute('data-rec-id')); }
+});
+$('#btn-rec-export').addEventListener('click', exportRecords);
+$('#btn-rec-clear').addEventListener('click', askClearRecords);
+$$('.js-save').forEach(function(b){ b.addEventListener('click', openSaveModal); });
+
+/* ====================== 작업 상태 저장 (IndexedDB) ====================== */
+const WORK_KEY = 'work.v1';
+const HAND_DB = 'algowalk-hand-db';
+let _idbP = null, _workTimer = null;
+function openHandDB(){
+  if (_idbP) return _idbP;
+  _idbP = new Promise(function(resolve, reject){
+    if (!('indexedDB' in window)){ reject(new Error('IndexedDB 없음')); return; }
+    const req = indexedDB.open(HAND_DB, 1);
+    req.onupgradeneeded = function(){ const db = req.result; if (!db.objectStoreNames.contains('state')) db.createObjectStore('state'); };
+    req.onsuccess = function(){ resolve(req.result); };
+    req.onerror = function(){ reject(req.error || new Error('IndexedDB 열기 실패')); };
+  });
+  _idbP.catch(function(){ _idbP = null; });
+  return _idbP;
+}
+function idbTx(mode, fn, key){
+  return openHandDB().then(function(db){
+    return new Promise(function(resolve, reject){
+      let out;
+      const tx = db.transaction('state', mode);
+      const store = tx.objectStore('state');
+      const req = fn(store, key);
+      if (req) req.onsuccess = function(){ out = req.result; };
+      tx.oncomplete = function(){ resolve(out); };
+      tx.onerror = function(){ reject(tx.error || new Error('IndexedDB 오류')); };
+      tx.onabort = function(){ reject(tx.error || new Error('IndexedDB 중단')); };
+    });
+  });
+}
+function canvasToJpegBlob(canvas, q){
+  return new Promise(function(resolve){
+    try { canvas.toBlob(function(b){ resolve(b || null); }, 'image/jpeg', q); }
+    catch(e){ resolve(null); }
+  });
+}
+function blobToCanvas(blob){
+  return new Promise(function(resolve, reject){
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = function(){
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      URL.revokeObjectURL(url); resolve(c);
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('복원 이미지를 열 수 없어요')); };
+    img.src = url;
+  });
+}
+function scheduleSaveWork(){
+  clearTimeout(_workTimer);
+  _workTimer = setTimeout(function(){ _workTimer = null; saveWorkState(); }, 250);
+}
+function saveWorkState(){
+  try {
+    const hands = {};
+    ['left','right'].forEach(function(side){
+      const h = S.hands[side];
+      if (!h){ hands[side] = null; return; }
+      const lines = {};
+      LINE_KEYS.forEach(function(k){
+        const L = h.lines[k];
+        lines[k] = (L && L.pts && L.pts.length) ? {
+          pts: L.pts.map(function(p){ return { x: roundN(p.x, 5), y: roundN(p.y, 5) }; }),
+          src: L.src || null, score: (typeof L.score === 'number' ? L.score : null)
+        } : { pts: [], src: null, score: null };
+      });
+      hands[side] = {
+        src: h.src, label: h.label || '',
+        lm: h.lm ? h.lm.map(function(p){ return { x: roundN(p.x, 5), y: roundN(p.y, 5) }; }) : null,
+        lmSrc: h.lmSrc || null, lmConf: (typeof h.lmConf === 'number' ? h.lmConf : null),
+        lines: lines,
+        autoFound: (h.autoFound != null ? h.autoFound : null),
+        autoTried: !!h.autoTried,
+        blob: (h.src === 'file' && h._blob) ? h._blob : null
+      };
+    });
+    const payload = { key: WORK_KEY, savedAt: new Date().toISOString(), side: S.side, hands: hands };
+    return idbTx('readwrite', function(store){ return store.put(payload, WORK_KEY); }).then(function(){ return true; }).catch(function(){ return false; });
+  } catch(e){ return Promise.resolve(false); }
+}
+function clearWorkState(){
+  clearTimeout(_workTimer); _workTimer = null;
+  return idbTx('readwrite', function(store){ return store.delete(WORK_KEY); }).then(function(){ return true; }).catch(function(){ return false; });
+}
+function restoreWorkState(){
+  return idbTx('readonly', function(store){ return store.get(WORK_KEY); }).then(async function(st){
+    if (S.hands.left || S.hands.right){ refreshAll(); renderRecords(); return; } // 복원 전에 새 사진을 올렸으면 덮어쓰지 않는다
+    let restored = 0;
+    if (st && st.hands){
+      for (const side of ['left','right']){
+        const h = st.hands[side]; if (!h) continue;
+        try {
+          let canvas = null;
+          if (h.src === 'sample'){
+            canvas = makeSampleHand(side === 'right').canvas;
+          } else if (h.blob){
+            canvas = await blobToCanvas(h.blob);
+          }
+          if (!canvas) continue;
+          const hand = newHand(canvas, h.src || 'file', h.label || '');
+          hand._blob = h.blob || null;
+          if (Array.isArray(h.lm) && h.lm.length === 21) hand.lm = h.lm.map(function(p){ return { x:+p.x, y:+p.y }; });
+          hand.lmSrc = h.lmSrc || null;
+          hand.lmConf = (typeof h.lmConf === 'number') ? h.lmConf : null;
+          if (h.lines){
+            LINE_KEYS.forEach(function(k){
+              const L = h.lines[k];
+              if (L && Array.isArray(L.pts)){
+                hand.lines[k] = { pts: L.pts.map(function(p){ return { x:+p.x, y:+p.y }; }), src: L.src || null, score: (typeof L.score === 'number' ? L.score : null) };
+              }
+            });
+          }
+          hand.autoFound = (h.autoFound != null ? h.autoFound : null);
+          hand.autoTried = !!h.autoTried;
+          S.hands[side] = hand;
+          restored++;
+        } catch(e){ console.warn('손 작업 상태 복원 실패', side, e); }
+      }
+    }
+    if (st && (st.side === 'left' || st.side === 'right')){
+      S.side = st.side;
+      $$('#side-seg button').forEach(function(b){ b.classList.toggle('on', b.getAttribute('data-side') === S.side); });
+    }
+    refreshAll();
+    renderRecords();
+    if (restored){
+      const names = ['left','right'].filter(function(s){ return !!S.hands[s]; }).map(function(s){ return SIDE_KO[s]; }).join('·');
+      toast('이 기기에 남아 있던 사진(' + names + ')을 불러왔습니다');
+    }
+  }).catch(function(){
+    refreshAll();
+    renderRecords();
+  });
+}
+function askClearWork(){
+  openConfirm({
+    title: '화면 지우기',
+    bodyHtml: '화면의 손 사진·21점·4대 선과 <b>이 기기 브라우저에 남아 있던 작업 사진</b>을 함께 지웁니다.<br>「내 기록」에 저장해 둔 기록은 지워지지 않습니다.',
+    confirmText: '화면 지우기',
+    onConfirm: function(){
+      S.hands.left = null; S.hands.right = null;
+      S.ui.drag = null;
+      drawing = null;
+      clearWorkState().then(function(){ toast('화면과 저장된 작업 사진을 지웠습니다'); });
+      refreshAll();
+    }
+  });
+}
+$('#btn-clear-work').addEventListener('click', askClearWork);
+window.addEventListener('pagehide', function(){ if (_workTimer){ clearTimeout(_workTimer); _workTimer = null; saveWorkState(); } });
+document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden' && _workTimer){ clearTimeout(_workTimer); _workTimer = null; saveWorkState(); } });
+
 /* ====================== 전체 갱신 ====================== */
 function refreshAll(){
   // ① 사진
@@ -1489,22 +2353,25 @@ function refreshAll(){
     st.textContent = SIDE_KO[S.side] + ' 사진 없음'; st.className = 'badge line';
   }
   $('#upload-side-label').textContent = '(' + SIDE_KO[S.side] + ')';
+  const chg = $('#btn-change-photo'); if (chg) chg.hidden = !hand;
   updatePointsBadge();
   drawPointsCanvas();
   renderMetrics();
   drawLinesCanvas();
   updateLinesBadge();
   renderCompare();
-  renderBirth();
   renderReading();
 }
 
 /* ====================== 버튼 ====================== */
 $('#btn-next-points').addEventListener('click', function(){ goTab('points'); });
 $('#btn-auto').addEventListener('click', async function(){
-  const hand = S.hands[S.side]; if (!hand){ toast('먼저 사진을 올리거나 샘플 손을 불러와 주세요'); return; }
-  const ok = await tryAutoLandmarks(S.side);
-  if (!ok){
+  const hand = S.hands[S.side]; if (!hand){ toast('먼저 손 사진을 올려 주세요'); return; }
+  const r = await tryAutoLandmarks(S.side);
+  if (r === 'mismatch'){
+    placePreset(S.side);
+    toast('자동 인식이 손과 맞지 않아 수동 프리셋으로 놓았습니다. 점을 끌어 맞춰 보세요.');
+  } else if (!r){
     if (hand.lmSrc === 'sample'){
       toast('자동 추출 실패 — 샘플 도안 좌표 21점을 그대로 둡니다. (' + (S.ui.modelError || '') + ')');
     } else if (!hand.lm || hand.lmSrc === 'preset'){
@@ -1515,9 +2382,10 @@ $('#btn-auto').addEventListener('click', async function(){
     }
   }
   refreshAll();
+  scheduleSaveWork();
 });
 $('#btn-preset').addEventListener('click', function(){
-  const hand = S.hands[S.side]; if (!hand){ toast('먼저 사진을 올리거나 샘플 손을 불러와 주세요'); return; }
+  const hand = S.hands[S.side]; if (!hand){ toast('먼저 손 사진을 올려 주세요'); return; }
   placePreset(S.side); refreshAll(); toast('수동 프리셋 21점을 놓았습니다. 점을 끌어 맞춰 보세요.');
 });
 $('#btn-names').addEventListener('click', function(){
@@ -1527,21 +2395,40 @@ $('#btn-names').addEventListener('click', function(){
 });
 $('#btn-lines-auto').addEventListener('click', function(){
   const hand = S.hands[S.side]; if (!hand || !hand.lm){ toast('먼저 21점을 준비해 주세요'); return; }
+  const chk = landmarkConsistency(hand);
   runAutoLines(S.side, hand.src === 'sample'); refreshAll();
-  toast('자동 후보를 다시 찾았습니다: ' + (hand.autoFound != null ? hand.autoFound : 0) + '/4');
+  if (!chk.ok && hand.src !== 'sample'){
+    toast('21점이 손 위치와 맞지 않아 자동 선 후보를 그리지 않았어요. ②에서 점을 먼저 맞춰 주세요.');
+  } else {
+    toast('자동 후보를 다시 찾았습니다: ' + (hand.autoFound != null ? hand.autoFound : 0) + '/4');
+  }
 });
 $('#btn-cmp-left').addEventListener('click', function(){ setSide('left'); goTab('photo'); toast('왼손 사진을 올려 주세요'); });
 $('#btn-cmp-right').addEventListener('click', function(){ setSide('right'); goTab('photo'); toast('오른손 사진을 올려 주세요'); });
+$('#btn-pick-file').addEventListener('click', function(){ $('#file-input').click(); });
+$('#btn-change-photo').addEventListener('click', function(){ $('#file-camera').click(); });
+$('#photo-empty').addEventListener('click', function(){ $('#file-camera').click(); });
 
 /* ====================== 초기화 ====================== */
 refreshAll();
+renderRecords();
+restoreWorkState();
 
 /* 테스트용 읽기 전용 핸들 (디버그·검증 스크립트용, 상태 변경 아님) */
 window.__손이야기 = {
   S: S,
   computeMetrics: computeMetrics,
   detectLineCandidates: detectLineCandidates,
-  buildCards: function(side){ const h = S.hands[side]; return h && h.lm ? buildCards(h) : []; }
+  buildCards: function(side){ const h = S.hands[side]; return h && h.lm ? buildCards(h) : []; },
+  getRecords: function(){ return RECORDS.slice(); },
+  openSaveModal: openSaveModal,
+  openRecordDetail: openRecordDetail,
+  saveWorkState: saveWorkState,
+  clearWorkState: clearWorkState,
+  landmarkConsistency: function(side){ const h = S.hands[side]; return h ? landmarkConsistency(h) : null; },
+  loadSample: loadSampleInto,
+  REC_KEY: REC_KEY,
+  WORK_KEY: WORK_KEY
 };
 })();
 </script>
