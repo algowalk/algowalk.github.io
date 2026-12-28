@@ -261,47 +261,8 @@
   }
   $$('#tabs button').forEach(function (b) { b.addEventListener('click', function () { switchTab(b.dataset.tab); }); });
 
-  /* ================= ② 수동 체크 ================= */
-  function buildManualForm() {
-    var root = $('#manual-form'); root.innerHTML = '';
-    var view = $('#manual-view').value;
-    var allow = {}; if (view !== 'all') (SC.views[view] || []).forEach(function (c) { allow[c] = true; });
-    SC.domains.forEach(function (d) {
-      var h = document.createElement('h3'); h.textContent = d.name + ' (' + d.max + '점)'; root.appendChild(h);
-      d.items.forEach(function (it) {
-        var row = document.createElement('div'); row.className = 'manual-row';
-        var inView = view === 'all' || allow[it.code];
-        row.innerHTML = '<div class="name">' + esc(it.code + ' · ' + it.name) + (inView ? '' : ' <span class="chip draft">이 방향 판단 불가</span>') + '<small>' + esc(it.criterion) + '</small></div>';
-        var seg = document.createElement('div'); seg.className = 'seg';
-        [0, 1, 2, 3, 4, 5].forEach(function (v) {
-          var b = document.createElement('button'); b.type = 'button'; b.textContent = v; b.dataset.code = it.code; b.dataset.val = v;
-          if (v === 0) b.className = 'zero';
-          b.title = v === 0 ? '판단 불가' : SC.scale[String(v)].label;
-          b.addEventListener('click', function () {
-            state.items[it.code] = v;
-            $$('button', seg).forEach(function (x) { x.classList.toggle('on', Number(x.dataset.val) === v); });
-          });
-          seg.appendChild(b);
-        });
-        row.appendChild(seg); root.appendChild(row);
-      });
-    });
-    state.items = state.items || emptyItems();
-    if (view !== 'all') ENG.itemList(SC).forEach(function (it) { if (!allow[it.code]) state.items[it.code] = 0; });
-    syncManualForm();
-  }
-  function syncManualForm() {
-    $$('#manual-form .seg button').forEach(function (b) {
-      b.classList.toggle('on', Number(state.items[b.dataset.code] || 0) === Number(b.dataset.val));
-    });
-  }
-  $('#manual-view').addEventListener('change', buildManualForm);
-  $('#btn-manual-reset').addEventListener('click', function () { state.items = emptyItems(); syncManualForm(); });
-  $('#btn-manual-run').addEventListener('click', function () {
-    runBoundary(state.items, state.view, 'manual');
-  });
-
-  /* 4개 시나리오(검증용) — 노션 AG-001 사례 포함 */
+  /* ================= 20항목 직접 표시 — 결과 안 「자동 판정이 틀렸으면 고치기」 · 영상 실패 시 「영상 없이 직접 표시하기」 =================
+     영상에서 웹이 자동으로 판정하는 것이 기본이다. 수동 20항목 화면은 상단 탭이 아니라 결과 안 접힌 칸으로만 열린다. */
   var SCENARIOS = [
     { key: 'ag001', name: 'AG-001 사례(뒤모습·65.3점)',
       view: 'rear',
@@ -316,48 +277,75 @@
       view: 'rear',
       items: { F2: 4, K2: 4, K3: 4, K4: 4, H4: 4, P1: 4, P4: 2, A1: 4, A2: 4, A3: 1, A4: 2, H1: 4, P2: 4, P3: 2, H2: 4 } }
   ];
-  function buildScenarioButtons() {
-    var root = $('#scenario-buttons'); root.innerHTML = '';
-    SCENARIOS.forEach(function (s) {
-      var b = document.createElement('button'); b.className = 'btn small'; b.textContent = s.name;
-      b.addEventListener('click', function () {
-        state.items = emptyItems();
-        var allowS = {}; (SC.views[s.view] || []).forEach(function (c) { allowS[c] = true; });
-        Object.keys(s.items).forEach(function (k) { state.items[k] = allowS[k] ? s.items[k] : 0; });
-        state.view = s.view;
-        $('#manual-view').value = s.view;
-        buildManualFormKeep(s.items);
-        switchTab('manual');
-        runBoundary(state.items, s.view, 'scenario:' + s.key);
-      });
-      root.appendChild(b);
+  function manualViewOptions(sel) {
+    return [['side', '옆모습'], ['rear', '뒷모습'], ['front', '정면'], ['all', '방향 제한 없음(20항목 모두)']].map(function (o) {
+      return '<option value="' + o[0] + '"' + (o[0] === sel ? ' selected' : '') + '>' + o[1] + '</option>';
+    }).join('');
+  }
+  function manualRowHtml(it, view, items, allow) {
+    var inView = view === 'all' || allow[it.code];
+    var v0 = Number((items && items[it.code]) || 0);
+    var seg = [0, 1, 2, 3, 4, 5].map(function (v) {
+      var on = v === v0;
+      var label = v === 0 ? '판단 불가' : (SC.scale[String(v)] ? SC.scale[String(v)].label : String(v));
+      return '<button type="button" class="' + (on ? 'on' : (v === 0 ? 'zero' : '')) + '" data-code="' + it.code + '" data-val="' + v + '" title="' + esc(label) + '">' + v + '</button>';
+    }).join('');
+    return '<div class="manual-row" data-code="' + it.code + '"><div class="name">' + esc(it.code + ' · ' + it.name) + (inView ? '' : ' <span class="chip draft">이 방향 판단 불가</span>') + '<small>' + esc(it.criterion) + '</small></div><div class="seg mseg">' + seg + '</div></div>';
+  }
+  function manualFormHtml(view, items) {
+    var allow = {}; if (view !== 'all') (SC.views[view] || []).forEach(function (c) { allow[c] = true; });
+    return SC.domains.map(function (d) {
+      return '<h3>' + esc(d.name) + ' (' + d.max + '점)</h3>' + d.items.map(function (it) { return manualRowHtml(it, view, items, allow); }).join('');
+    }).join('');
+  }
+  function manualFixCurView() { var sel = $('#manual-view'); return sel ? sel.value : 'side'; }
+  function redrawManualFix() {
+    var el = $('#manual-form'); if (el) el.innerHTML = manualFormHtml(manualFixCurView(), state.items || emptyItems());
+  }
+  function runManualFix() {
+    runBoundary(Object.assign({}, state.items || emptyItems()), manualFixCurView(), 'manual');
+  }
+  function bindManualFix(root) {
+    if (!root || root._manualFixBound) return; root._manualFixBound = true;
+    root.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.id === 'btn-manual-run') { runManualFix(); return; }
+      if (t && t.id === 'btn-manual-reset') { state.items = emptyItems(); redrawManualFix(); return; }
+      if (t && t.id === 'btn-manual-only') { openManualOnly(); return; }
+      var b = t && t.closest ? t.closest('.mseg button[data-code]') : null;
+      if (b && root.contains(b)) {
+        state.items = state.items || emptyItems();
+        var v = Number(b.dataset.val);
+        state.items[b.dataset.code] = v;
+        $$('button', b.parentNode).forEach(function (x) { x.classList.toggle('on', Number(x.dataset.val) === v); });
+      }
+    });
+    root.addEventListener('change', function (e) {
+      if (!e.target || e.target.id !== 'manual-view') return;
+      var view = e.target.value;
+      state.items = state.items || emptyItems();
+      if (view !== 'all') { var allow = {}; (SC.views[view] || []).forEach(function (c) { allow[c] = true; }); ENG.itemList(SC).forEach(function (it) { if (!allow[it.code]) state.items[it.code] = 0; }); }
+      redrawManualFix();
     });
   }
-  function buildManualFormKeep(items) {
-    var root = $('#manual-form'); root.innerHTML = '';
-    var view = $('#manual-view').value;
-    var allow = {}; if (view !== 'all') (SC.views[view] || []).forEach(function (c) { allow[c] = true; });
-    SC.domains.forEach(function (d) {
-      var h = document.createElement('h3'); h.textContent = d.name + ' (' + d.max + '점)'; root.appendChild(h);
-      d.items.forEach(function (it) {
-        var row = document.createElement('div'); row.className = 'manual-row';
-        var inView = view === 'all' || allow[it.code];
-        row.innerHTML = '<div class="name">' + esc(it.code + ' · ' + it.name) + (inView ? '' : ' <span class="chip draft">이 방향 판단 불가</span>') + '<small>' + esc(it.criterion) + '</small></div>';
-        var seg = document.createElement('div'); seg.className = 'seg';
-        [0, 1, 2, 3, 4, 5].forEach(function (v) {
-          var b = document.createElement('button'); b.type = 'button'; b.textContent = v; b.dataset.code = it.code; b.dataset.val = v;
-          if (v === 0) b.className = 'zero';
-          b.title = v === 0 ? '판단 불가' : SC.scale[String(v)].label;
-          b.classList.toggle('on', Number(state.items[it.code] || 0) === v);
-          b.addEventListener('click', function () {
-            state.items[it.code] = v;
-            $$('button', seg).forEach(function (x) { x.classList.toggle('on', Number(x.dataset.val) === v); });
-          });
-          seg.appendChild(b);
-        });
-        row.appendChild(seg); root.appendChild(row);
-      });
-    });
+  function manualFixBoxHtml(fixView) {
+    return '<details class="card fix-box" id="manual-fix"><summary>자동 판정이 틀렸으면 고치기 — 20항목 직접 표시</summary>' +
+      '<p class="tiny">위 결과는 영상에서 자동으로 계산한 값입니다. 다르게 느끼는 항목이 있으면 여기에서 고쳐 다시 볼 수 있습니다. 바꾸지 않으면 지금 결과 그대로입니다.</p>' +
+      '<div class="row"><label>촬영 방향 <select id="manual-view">' + manualViewOptions(fixView) + '</select></label><button type="button" class="btn small" id="btn-manual-reset">초기화(모두 0)</button></div>' +
+      '<div id="manual-form">' + manualFormHtml(fixView, state.items) + '</div>' +
+      '<div class="row"><button type="button" id="btn-manual-run" class="btn primary">이 체크로 다시 보기</button></div></details>';
+  }
+  function openManualOnly() {
+    state.items = state.items || emptyItems();
+    var root = $('#result-root');
+    root.innerHTML = '<div class="card manual-only-card" id="manual-only-card"><h2>영상 없이 직접 표시하기 — 20항목</h2>' +
+      '<p class="tiny">영상 분석 없이, 직접 본 대로 20항목을 표시해 같은 점수·판정을 계산합니다.</p>' +
+      '<div class="row"><label>촬영 방향 <select id="manual-view">' + manualViewOptions('side') + '</select></label><button type="button" class="btn small" id="btn-manual-reset">초기화(모두 0)</button></div>' +
+      '<div id="manual-form">' + manualFormHtml('side', state.items) + '</div>' +
+      '<div class="row"><button type="button" id="btn-manual-run" class="btn primary">이 체크로 점수·유형 보기</button></div></div>';
+    bindManualFix(root);
+    switchTab('result');
+    window.scrollTo({ top: 0 });
   }
 
   /* ================= ① 영상 분석 ================= */
@@ -465,8 +453,9 @@
     } catch (err) {
       console.error(err);
       prog.hidden = true;
-      $('#model-status').innerHTML = '<b>영상 분석을 실행할 수 없습니다:</b> ' + esc(err.message || err) + ' — <b>② 수동 체크</b>로 같은 점수·판정을 계산할 수 있습니다. (로컬 서버 필요: <code>python3 serve.py</code> 또는 <code>실행-로컬서버.bat</code>)';
-      toast('영상 분석 실패 — 수동 체크를 이용해 주세요');
+      $('#model-status').innerHTML = '<div class="video-fail" id="video-fail"><b>영상 분석을 실행할 수 없습니다:</b> ' + esc(err.message || err) + '<div class="row"><button type="button" class="btn primary small" id="btn-manual-only">영상 없이 직접 표시하기</button><span class="tiny">(영상 분석은 로컬 서버나 HTTPS에서 실행됩니다)</span></div></div>';
+      bindManualFix($('#result-root'));
+      toast('영상 분석 실패 — 영상 없이 직접 표시할 수 있어요');
     }
   });
 
@@ -939,8 +928,9 @@
     var tc = '<div class="card"><h2>알고걷 타입(AGT) 판정 — 최종 시나리오 100선</h2>' + typeCard(res) +
       '<details><summary>근거 특징 일치·불일치 표 보기</summary>' + evidenceHtml(res) + '</details>' +
       (res.representative ? '<p class="tiny">대표 유형 조건: 판단가능 ≥ 12/20 · 일치 가중 ≥ 4 · 1·2위 차이 ≥ 2. 연구용 분류입니다. 통증의 원인·질환을 영상으로 단정하지 않습니다.</p>' : '') + '</div>';
-    root.innerHTML = camSideNoticeHtml(res) + conclusionHtml(res, {}) + scenarioCardHtml(res, {}) + head + tc + (t ? typeDetail(t, res) : '');
-    bindGsContainer(root); bindGpContainer(root); updateGsSafety(root);
+    var fixView = (res.view === 'side' || res.view === 'rear' || res.view === 'front' || res.view === 'all') ? res.view : 'side';
+    root.innerHTML = camSideNoticeHtml(res) + conclusionHtml(res, {}) + scenarioCardHtml(res, {}) + head + manualFixBoxHtml(fixView) + tc + (t ? typeDetail(t, res) : '');
+    bindGsContainer(root); bindGpContainer(root); bindManualFix(root); updateGsSafety(root);
     if (!root._svBound) {
       root._svBound = true;
       root.addEventListener('change', function (e) {
@@ -1103,7 +1093,7 @@
     var root = $('#gs-history-root'); if (!root) return;
     var list = loadRecords(); var rec = list.filter(function (x) { return x.id === recId; })[0];
     if (!rec) {
-      root.innerHTML = '<p class="tiny">저장된 기록이 없습니다 — ③ 결과에서 기록에 저장하세요.</p>';
+      root.innerHTML = '<p class="tiny">저장된 기록이 없습니다 — ② 결과에서 기록에 저장하세요.</p>';
       updateGsSafety($('#gs-card')); renderGsSavedList(); return;
     }
     var saved = loadGsRecord(rec.id);
@@ -1128,7 +1118,7 @@
   $('#gs-record').addEventListener('change', function () { renderGsHistory(this.value); });
   $('#btn-gs-save').addEventListener('click', function () {
     var id = $('#gs-record').value;
-    if (!id) { toast('먼저 ③ 결과에서 기록을 저장해 주세요'); return; }
+    if (!id) { toast('먼저 ② 결과에서 기록을 저장해 주세요'); return; }
     var gs = collectGs($('#gs-history-root'));
     if (!saveGsRecord(id, gs)) { toast('감각 기록 저장 실패 — 기기 저장공간을 확인해 주세요'); return; }
     renderGsHistory(id);
@@ -1162,7 +1152,7 @@
       var prevSel = fbsel.value;
       fbsel.innerHTML = list.length ? list.map(function (r) {
         return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + (fbMap[r.id] ? ' · 소감 있음' : '') + '</option>';
-      }).join('') : '<option value="">저장된 기록이 없습니다 — ③ 결과에서 기록에 저장하세요</option>';
+      }).join('') : '<option value="">저장된 기록이 없습니다 — ② 결과에서 기록에 저장하세요</option>';
       if (list.length && prevSel && list.some(function (r) { return r.id === prevSel; }) && list.length === state.fbListLen) fbsel.value = prevSel;
       else if (list.length) fbsel.value = list[0].id;
       state.fbListLen = list.length;
@@ -1175,7 +1165,7 @@
       var gprev = gsel.value;
       gsel.innerHTML = list.length ? list.map(function (r) {
         return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt ? agtLabelId(r.agt) : '보류') + '</option>';
-      }).join('') : '<option value="">저장된 기록이 없습니다 — ③ 결과에서 기록에 저장하세요</option>';
+      }).join('') : '<option value="">저장된 기록이 없습니다 — ② 결과에서 기록에 저장하세요</option>';
       if (list.length && gprev && list.some(function (r) { return r.id === gprev; })) gsel.value = gprev;
       else if (list.length) gsel.value = list[0].id;
       renderGsHistory(list.length ? gsel.value : null);
@@ -1207,7 +1197,7 @@
   $('#fb-memo').addEventListener('input', function () { state.fb.memo = this.value; });
   $('#btn-fb-save').addEventListener('click', function () {
     var id = $('#fb-record').value;
-    if (!id) { toast('먼저 ③ 결과에서 기록을 저장해 주세요'); return; }
+    if (!id) { toast('먼저 ② 결과에서 기록을 저장해 주세요'); return; }
     if (!state.fb.change) { toast('운동 후 변화를 먼저 선택해 주세요'); return; }
     var map = loadFeedback();
     map[id] = { change: state.fb.change, tags: state.fb.tags.slice(), memo: (state.fb.memo || '').trim(), savedAt: new Date().toISOString() };
@@ -1386,8 +1376,7 @@
   if ($('#view-select')) { $('#view-select').addEventListener('change', function () { updateViewHint(); updateCamSideUI(); }); updateViewHint(); }
   updateCamSideUI();
   state.items = emptyItems();
-  buildManualForm();
-  buildScenarioButtons();
+  bindManualFix($('#result-root'));
   bindGsContainer($('#result-root'));
   bindGsContainer($('#gs-card'));
   bindGpContainer($('#result-root'));
