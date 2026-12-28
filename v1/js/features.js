@@ -9,7 +9,7 @@
     L_HEEL: 29, R_HEEL: 30, L_FOOT_INDEX: 31, R_FOOT_INDEX: 32
   };
   var CORE_LM = [11, 12, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 7, 8, 15, 16];
-  var VIEW_NAME = { side: '옆모습', rear: '뒷모습', front: '정면' };
+  var VIEW_NAME = { side: '옆모습', rear: '뒷모습', front: '정면', combined: '통합 모드' };
   // 시상면(옆모습) 각도 기하(hipFlex·footPitch·kneeFlex)로 계산하는 항목.
   // 뒷모습·정면에서는 무릎의 좌우 위치·발끝의 원근 때문에 각도가 착시가 되므로 판단불가(0)로 둔다.
   var SAGITTAL_ONLY = { F1: 1, F3: 1, F4: 1, K1: 1, H1: 1, H2: 1, H3: 1, K4: 1 };
@@ -426,6 +426,51 @@
     if (v >= cuts[0]) return 5; if (v >= cuts[1]) return 4; if (v >= cuts[2]) return 3; if (v >= cuts[3]) return 2; return 1;
   }
 
+  /* ---------- 촬영 좌우(카메라가 걷는 사람의 어느 쪽에 있었나) 판정 · 좌우 다리 고정 (2026-12-28) ----------
+   * 거울 아님 영상 기준: 걷는 분이 화면 왼쪽으로 걸어가면 카메라가 그분의 왼쪽을 보고, 오른쪽으로 걸어가면 오른쪽을 봅니다.
+   * 사용자가 고른 값(cameraSide: 'left'|'right' — 걷는 분 기준)이 있으면 그 값을 우선하고,
+   * 없으면 영상의 이동 방향으로 추정한다. 가까운 쪽 다리는 랜드마크 깊이(z, 작을수록 가까움)로 찾고,
+   * 가까운 다리의 좌우 표지(L/R)가 봐야 할 쪽과 다르면 label 을 바꿔 계산한다(swapped).
+   * 지금 맥락이 '옆모습'일 때만 의미가 있다. 뒷모습·정면·통합은 해당 없음/구간별 처리. */
+  function resolveSideAssignment(series, view, cameraSide) {
+    var out = { method: 'not_applicable', cameraSide: null, imageDir: null, cameraSees: null, nearLabel: null, swapped: false, mismatch: false, note: '' };
+    if (view !== 'side') { out.note = (VIEW_NAME[view] || view) + '은 한 면을 보는 촬영이라 카메라 좌우 선택이 해당 없음'; return out; }
+    var n = series.length;
+    out.cameraSide = (cameraSide === 'left' || cameraSide === 'right') ? cameraSide : null;
+    var k = Math.max(2, Math.round(n * 0.3));
+    var x1 = median(series.slice(0, k).map(function (f) { return f.hip.x; }));
+    var x2 = median(series.slice(n - k).map(function (f) { return f.hip.x; }));
+    var scMed = median(series.map(function (f) { return f.scale || 0.3; }));
+    var dx = x2 - x1;
+    out.imageDir = Math.abs(dx) >= Math.max(0.05, 0.6 * scMed) ? (dx > 0 ? 'right' : 'left') : null;
+    var zL = [], zR = [];
+    series.forEach(function (f) {
+      ['L', 'R'].forEach(function (s) {
+        var g = f.legs[s];
+        if (g.vis >= 0.5) (s === 'L' ? zL : zR).push((g.hip.z || 0) + (g.knee.z || 0) + (g.ankle.z || 0));
+      });
+    });
+    var mL = zL.length ? mean(zL) : null, mR = zR.length ? mean(zR) : null;
+    if (mL !== null && mR !== null && Math.abs(mL - mR) >= 0.06) out.nearLabel = mL < mR ? 'L' : 'R';
+    if (out.cameraSide) { out.method = 'user'; out.cameraSees = out.cameraSide; out.mismatch = !!(out.imageDir && out.imageDir !== out.cameraSide); }
+    else if (out.imageDir) { out.method = 'image'; out.cameraSees = out.imageDir; }
+    else { out.method = 'none'; out.cameraSide = null; }
+    if (out.cameraSees && out.nearLabel) {
+      var want = out.cameraSees === 'left' ? 'L' : 'R';
+      out.swapped = out.nearLabel !== want;
+    }
+    if (out.method === 'user') {
+      out.note = (out.cameraSide === 'left' ? '왼쪽에서 촬영(걷는 분 기준)' : '오른쪽에서 촬영(걷는 분 기준)');
+      if (out.mismatch) out.note += ' — 영상 속 이동 방향이 반대라 선택하신 촬영 방향과 영상이 맞지 않을 수 있습니다. 선택하신 쪽을 기준으로 좌우를 고정했습니다.';
+      else if (out.imageDir) out.note += ' — 영상 속 이동 방향과 일치';
+    } else if (out.method === 'image') {
+      out.note = '좌우는 영상에서 추정했습니다 — 이동 방향으로 볼 때 카메라가 걷는 분의 ' + (out.imageDir === 'left' ? '왼쪽' : '오른쪽') + ' 쪽을 봅니다.';
+    } else {
+      out.note = '좌우는 영상에서 추정하지 못했습니다 — 이동 방향·깊이 단서가 부족해 랜드마크 좌우 표지를 그대로 씁니다(좌우 차이는 참고용).';
+    }
+    return out;
+  }
+
   /** 랜드마크 시퀀스에서 20항목 점수(0=판단불가)와 근거를 계산 */
   function analyzeFrames(frames, opts) {
     opts = opts || {};
@@ -439,6 +484,10 @@
       ok: true, view: view, fps: fps, frames: frames.length, visibility: visRate,
       metrics: {}, items: {}, evidence: {}, events: {}
     };
+    // 촬영 좌우 판정 → 지정값 우선. 어긋나면(swapped) 좌우 다리 label 을 바꿔 계산한다.
+    var sideInfo = resolveSideAssignment(series, view, opts.cameraSide);
+    if (sideInfo.swapped) series.forEach(function (f) { var t = f.legs.L; f.legs.L = f.legs.R; f.legs.R = t; });
+    res.sideInfo = sideInfo; res.cameraSide = sideInfo.cameraSide; res.cameraSideNote = sideInfo.note;
     var itCodes = [];
     scoring.domains.forEach(function (d) { d.items.forEach(function (it) { itCodes.push(it.code); }); });
     itCodes.forEach(function (c) { res.items[c] = 0; res.evidence[c] = { score: 0, reason: '아직 계산하지 않음' }; });
@@ -898,7 +947,7 @@
   }
 
   global.AGFeatures = {
-    LM: LM, smoothFrames: smoothFrames, visibilityRate: visibilityRate,
+    LM: LM, smoothFrames: smoothFrames, visibilityRate: visibilityRate, resolveSideAssignment: resolveSideAssignment,
     buildSeries: buildSeries, detectContacts: detectContacts, detectRearContacts: detectRearContacts, mergeRearContacts: mergeRearContacts, analyzeFrames: analyzeFrames,
     bandPass: bandPass, median: median, computeRearMetrics: computeRearMetrics,
     makeSyntheticGait: makeSyntheticGait, makeSyntheticRearGait: makeSyntheticRearGait, levelScore: levelScore,
