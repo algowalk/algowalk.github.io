@@ -471,12 +471,56 @@
     return out;
   }
 
+  /* ---------- 거울(셀피) 모드 처리 (2026-12-28) ----------
+   * 거울로 찍힌 영상은 좌우가 반대로 보인다. 거울 모드로 판정되면 좌표 x 를 1−x 로 뒤집고
+   * 랜드마크의 좌우 표지(L/R)도 서로 바꿔 사람의 실제 왼쪽·오른쪽으로 되돌린다. */
+  var MIRROR_PAIRS = [[1, 4], [2, 5], [3, 6], [7, 8], [9, 10], [11, 12], [13, 14], [15, 16], [17, 18], [19, 20], [21, 22], [23, 24], [25, 26], [27, 28], [29, 30], [31, 32]];
+  function unmirrorFrames(frames) {
+    return frames.map(function (fr) {
+      var lm = fr.landmarks.map(function (p) { return p ? { x: 1 - p.x, y: p.y, z: p.z || 0, visibility: p.visibility } : p; });
+      MIRROR_PAIRS.forEach(function (pr) { var t = lm[pr[0]]; lm[pr[0]] = lm[pr[1]]; lm[pr[1]] = t; });
+      return { t: fr.t, landmarks: lm };
+    });
+  }
+  /** 얼굴(코·귀) 좌우 배치로 거울 모드 여부를 추정한다 — 확신 없으면 unknown.
+   *  비거울 영상: 정면이면 사람의 왼쪽 귀(x_L)가 화면 오른쪽(x 큼), 뒷모습이면 화면 왼쪽(x 작음). */
+  function estimateMirror(frames) {
+    var n = frames ? frames.length : 0;
+    if (n < 6) return { value: 'unknown', basis: '프레임이 적어 거울 여부를 판단하지 않았습니다.' };
+    var cnt = 0, normalVotes = 0;
+    frames.slice(0, Math.min(n, Math.round(n * 0.5) + 2)).forEach(function (fr) {
+      var p = fr.landmarks; var le = p[7], re = p[8], ls = p[11], rs = p[12], nose = p[0];
+      if (!le || !re || !ls || !rs) return;
+      if (Math.min(vis(le), vis(re), vis(ls), vis(rs)) < 0.4) return;
+      if (Math.abs(ls.x - rs.x) < 0.08) return;
+      var earDiff = le.x - re.x;
+      if (Math.abs(earDiff) < 0.015) return;
+      var faceVis = (nose && nose.visibility !== undefined) ? nose.visibility : 0;
+      cnt++;
+      if (faceVis >= 0.5) { if (earDiff > 0) normalVotes++; }
+      else { if (earDiff < 0) normalVotes++; }
+    });
+    if (cnt < Math.max(6, Math.round(n * 0.25))) return { value: 'unknown', basis: '얼굴·어깨가 충분히 보이지 않아 거울 여부를 판단하지 않았습니다.' };
+    var frac = normalVotes / cnt;
+    if (frac >= 0.8) return { value: 'normal', basis: '코·귀의 좌우 배치로 볼 때 거울 모드가 아닌 것으로 보입니다(' + cnt + '프레임 중 ' + normalVotes + ').' };
+    if (frac <= 0.2) return { value: 'mirror', basis: '코·귀의 좌우 배치가 거울(셀피) 모드와 같아 보입니다(' + cnt + '프레임 중 ' + (cnt - normalVotes) + ').' };
+    return { value: 'unknown', basis: '코·귀 배치가 섞여 있어 거울 여부를 판단하지 않았습니다.' };
+  }
+  function mirrorNote(value, source, basis) {
+    if (value === 'mirror') return (source === 'estimate' ? '영상에서 거울(셀피) 모드로 찍힌 것으로 보여 ' : '') + '거울 모드로 찍어 좌우를 뒤집어 계산했습니다.';
+    if (value === 'unknown') return '좌우는 거울 여부에 따라 반대가 될 수 있습니다.';
+    return null;
+  }
+
   /** 랜드마크 시퀀스에서 20항목 점수(0=판단불가)와 근거를 계산 */
   function analyzeFrames(frames, opts) {
     opts = opts || {};
     var view = opts.view || 'side';
     var fps = opts.fps || 30;
     var scoring = global.AG_SCORING;
+    // 거울(셀피) 모드 판정 → 좌표를 뒤집고 좌우 표지를 바꿔 되돌린 뒤 계산한다.
+    var mirrorVal = opts.mirror || 'normal';
+    if (mirrorVal === 'mirror') frames = unmirrorFrames(frames);
     var sm = smoothFrames(frames, opts.alpha || 0.5);
     var series = buildSeries(sm);
     var visRate = visibilityRate(sm);
@@ -484,9 +528,17 @@
       ok: true, view: view, fps: fps, frames: frames.length, visibility: visRate,
       metrics: {}, items: {}, evidence: {}, events: {}
     };
+    res.mirror = mirrorVal; res.mirrorSource = opts.mirrorSource || (mirrorVal === 'normal' ? 'default' : 'user');
+    res.mirrorBasis = opts.mirrorBasis || null;
+    res.mirrorInfo = { value: mirrorVal, source: res.mirrorSource, basis: res.mirrorBasis, note: mirrorNote(mirrorVal, res.mirrorSource, res.mirrorBasis) };
     // 촬영 좌우 판정 → 지정값 우선. 어긋나면(swapped) 좌우 다리 label 을 바꿔 계산한다.
+    // 주먹 쥔 손 확인(handConfirm yes/no)이 있으면 그것을 우선한다.
     var sideInfo = resolveSideAssignment(series, view, opts.cameraSide);
-    if (sideInfo.swapped) series.forEach(function (f) { var t = f.legs.L; f.legs.L = f.legs.R; f.legs.R = t; });
+    var handAns = (opts.handConfirm === 'yes' || opts.handConfirm === 'no') ? opts.handConfirm : null;
+    var handApplied = false, finalSwap = sideInfo.swapped;
+    if (handAns && sideInfo.nearLabel) { handApplied = true; finalSwap = sideInfo.nearLabel !== (handAns === 'yes' ? 'R' : 'L'); }
+    res.handConfirm = { answer: handAns, applied: handApplied, by: opts.handBy || null, note: handAns ? ((handAns === 'yes' ? '영상에서 주먹 쥔 손 = 오른손' : '영상에서 주먹 쥔 손 = 왼손 → 좌우 뒤집어 계산') + (handApplied ? '' : ' (가까운 쪽 다리를 판별하지 못해 적용 보류)')) : '좌우는 아직 확인되지 않았습니다' };
+    if (finalSwap) series.forEach(function (f) { var t = f.legs.L; f.legs.L = f.legs.R; f.legs.R = t; });
     res.sideInfo = sideInfo; res.cameraSide = sideInfo.cameraSide; res.cameraSideNote = sideInfo.note;
     var itCodes = [];
     scoring.domains.forEach(function (d) { d.items.forEach(function (it) { itCodes.push(it.code); }); });
@@ -1002,12 +1054,17 @@
     opts = opts || {};
     var fps = opts.fps || 30;
     var scoring = global.AG_SCORING;
+    var mirrorVal = opts.mirror || 'normal';
+    if (mirrorVal === 'mirror') frames = unmirrorFrames(frames);
     var sm = smoothFrames(frames, opts.alpha || 0.5);
     var n = sm.length;
     var res = {
       ok: true, view: 'combined', fps: fps, frames: n, visibility: visibilityRate(sm), metrics: {}, items: {}, evidence: {}, events: {},
       sideCompare: null, sideAiDisabled: true, sideAiNote: '통합 영상은 구간별 좌우 비교를 하나로 합치지 않아 패턴 좌우 자동 추정을 비워 두었습니다. 좌우가 중요하면 옆모습 영상으로 따로 분석해 주세요.'
     };
+    res.mirror = mirrorVal; res.mirrorSource = opts.mirrorSource || (mirrorVal === 'normal' ? 'default' : 'user'); res.mirrorBasis = opts.mirrorBasis || null;
+    res.mirrorInfo = { value: mirrorVal, source: res.mirrorSource, basis: res.mirrorBasis, note: mirrorNote(mirrorVal, res.mirrorSource, res.mirrorBasis) };
+    res.handConfirm = { answer: (opts.handConfirm === 'yes' || opts.handConfirm === 'no') ? opts.handConfirm : null, applied: false, by: opts.handBy || null, note: (opts.handConfirm === 'yes' || opts.handConfirm === 'no') ? '옆 구간에 적용' : '좌우는 아직 확인되지 않았습니다' };
     var itCodes = []; scoring.domains.forEach(function (d) { d.items.forEach(function (it) { itCodes.push(it.code); }); });
     itCodes.forEach(function (c) { res.items[c] = 0; res.evidence[c] = { score: 0, reason: '통합 영상에서 이 항목을 판단할 수 있는 구간이 없었습니다' }; });
     var sig = frameViewSignals(sm);
@@ -1061,7 +1118,7 @@
         if (userCam) { camSource = 'user'; camSees = (dir && dir !== userCam) ? (userCam === 'left' ? 'right' : 'left') : userCam; }
         else if (dir) { camSource = 'image'; camSees = dir; }
       }
-      var an = analyzeFrames(sub, { view: r.label, fps: fps, cameraSide: camSees });
+      var an = analyzeFrames(sub, { view: r.label, fps: fps, cameraSide: camSees, handConfirm: opts.handConfirm, handBy: opts.handBy });
       var judged = 0; if (an.ok) itCodes.forEach(function (c) { if (an.items[c] > 0) judged++; });
       if (an.ok) stepsTotal += (an.events && an.events.steps) || 0;
       var directionText = r.label !== 'side' ? null : (dir === 'left' ? '옆→왼쪽 이동' : dir === 'right' ? '옆→오른쪽 이동' : '옆·이동 방향 불명');
@@ -1126,6 +1183,7 @@
     LM: LM, smoothFrames: smoothFrames, visibilityRate: visibilityRate, resolveSideAssignment: resolveSideAssignment,
     buildSeries: buildSeries, detectContacts: detectContacts, detectRearContacts: detectRearContacts, mergeRearContacts: mergeRearContacts, analyzeFrames: analyzeFrames,
     analyzeCombined: analyzeCombined, frameViewSignals: frameViewSignals, segDirection: segDirection,
+    unmirrorFrames: unmirrorFrames, estimateMirror: estimateMirror, mirrorNote: mirrorNote,
     bandPass: bandPass, median: median, computeRearMetrics: computeRearMetrics,
     makeSyntheticGait: makeSyntheticGait, makeSyntheticRearGait: makeSyntheticRearGait, makeSyntheticCombined: makeSyntheticCombined, levelScore: levelScore,
     VIEW_NAME: VIEW_NAME, SAGITTAL_ONLY: SAGITTAL_ONLY, NO_METRIC_REASON: NO_METRIC_REASON,

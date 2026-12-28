@@ -49,9 +49,18 @@
       </div>
       <p class="tiny">카메라 기준이 아니라 <b>걷는 분 기준</b>입니다 — 그분의 왼쪽 옆에서 찍었으면 '왼쪽'입니다. <b>옆모습일 때만</b> 고릅니다(뒷모습·정면은 해당 없음).</p>
     </div>
+    <div class="cam-side-wrap" id="mirror-wrap">
+      <div class="cam-side-title"><label for="mirror-select">이 영상은 거울(셀피) 모드로 찍었나요?</label></div>
+      <select id="mirror-select">
+        <option value="normal" selected>그냥 찍음(기본)</option>
+        <option value="mirror">거울로 찍음(셀피)</option>
+        <option value="unknown">모르겠음</option>
+      </select>
+      <p class="tiny">거울로 찍었으면 좌우를 뒤집어 계산합니다. 그대로 두면 영상의 얼굴·귀 배치로 거울 여부를 추정하고, 확신이 없으면 ‘모르겠음’으로 두어 경고를 남깁니다.</p>
+    </div>
     <p class="view-guide" id="view-guide">⚠ <b>촬영 방향을 영상과 꼭 맞춰 주세요.</b> 기본값은 <b>옆모습</b>입니다. <b>뒷모습 영상</b>을 옆모습 그대로 분석하면 옆모습 전용 각도(발 각도·고관절 굽힘 등)가 잘못 계산되어 걸음(접지)을 찾지 못하거나 점수가 틀어집니다. <b>뒷모습 영상이면 반드시 [뒷모습]</b>을 고르세요.</p>
     <p class="tiny" id="view-hint"></p>
-    <p class="tiny">촬영 팁: 카메라 높이 80~100cm · 2~3m · 전신(머리끝~발끝) · 5~10걸음 · 카메라 고정 · 수평. <b>옆모습은 대상자의 왼쪽·오른쪽 중 한쪽에서 고정해 찍으면 좌우 비교가 정확해집니다.</b> 영상은 <b>기기 안에서만</b> 분석됩니다.</p>
+    <p class="tiny"><b>촬영 팁:</b> 오른손은 주먹을 쥐고, 왼손은 펴고 걸어 주세요. 찍기 전에 오른손은 주먹을 쥐고 왼손은 펴 보여 주세요. 영상 맨 앞에서 한 번 보여 주면 화면이 그 손을 보고 오른쪽·왼쪽을 잡습니다. 카메라 높이 80~100cm · 2~3m · 전신(머리끝~발끝) · 5~10걸음 · 카메라 고정 · 수평. <b>옆모습은 대상자의 왼쪽·오른쪽 중 한쪽에서 고정해 찍으면 좌우 비교가 정확해집니다.</b> 영상은 <b>기기 안에서만</b> 분석됩니다.</p>
     <div class="row">
       <input type="file" id="video-file" accept="video/*">
     </div>
