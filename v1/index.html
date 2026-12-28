@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>알고걷자 통합 보행분석 v1 — 보행점수 100 · 최종 시나리오 100선</title>
+<title>알고걷자 통합 보행분석 v1 — 보행점수 100 · 걸음 판단 100선(AGT)</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -11,24 +11,24 @@
 <header class="top">
   <div class="brand">알고걷자 윤남훈의 보행 연구소</div>
   <h1>통합 보행분석 <span class="badge">v1 시험판</span></h1>
-  <p class="sub">옆모습 10초 영상 → <b>알고 걷자 보행점수 100</b> → 3축 짝짓기(<b>정상보행 100선</b> · <b>잘못된 보행패턴 100선</b> · <b>감각 100선(임시)</b>) → <b>최종 시나리오 100선</b> 중 몇 번인지 + 이유 + 해결 운동·드릴·핵심 큐 → 운동 후 재영상 → 소감·변화 → 다음 단계 해결책</p>
+  <p class="sub">옆모습 10초 영상 → <b>알고 걷자 보행점수 100</b> → 3축 짝짓기(<b>정상 보행 패턴 100선</b> · <b>잘못된 보행 패턴 100선</b> · <b>신체감각 100선(임시)</b>) → <b>걸음 판단 100선(AGT)</b> 중 몇 번인지 + 이유 + <b>보행 교정 운동 100선</b>·드릴·핵심 큐 → 운동 후 재영상 → 소감·변화 → 다음 단계 해결책</p>
   <p class="notice">비의료기기 · 참고용 분석 · 진단이 아닙니다. 영상은 이 브라우저 안에서만 처리되며 서버로 보내지 않습니다.</p>
 </header>
 
 <nav class="tabs" id="tabs">
-  <button data-tab="analyze" class="on">① 영상 분석</button>
-  <button data-tab="result">② 결과</button>
-  <button data-tab="feel">③ 내 보행 느낌</button>
-  <button data-tab="history">④ 기록·비교</button>
-  <button data-tab="data">⑤ 자료(100선)</button>
+  <button data-tab="analyze" class="on">① 영상 올리기</button>
+  <button data-tab="result">② 지금 영상 결과 보기</button>
+  <button data-tab="feel">③ 내가 느낀 걸음</button>
+  <button data-tab="history">④ 기록 비교</button>
+  <button data-tab="data">⑤ 보행 분석 기준 100선</button>
 </nav>
 
 <main>
 <!-- 세 언어 연결 핵심 문장 -->
-<p class="three-langs" id="three-langs">정상보행 100선은 움직임의 원리이고, 잘못된 보행패턴 100선은 관찰의 언어이며, 감각 100선(임시)은 느낌의 언어이다.</p>
-<!-- ============ ① 영상 분석 ============ -->
+<p class="three-langs" id="three-langs">정상 보행 패턴 100선은 움직임의 원리이고, 잘못된 보행 패턴 100선은 관찰의 언어이며, 신체감각 100선은 느낌의 언어이다.</p>
+<!-- ============ ① 영상 올리기 ============ -->
 <section id="tab-analyze" class="tab on">
-  <p class="feel-entry-line" id="feel-entry-line">영상 없이 <b>내 보행 느낌 검사(20개)</b>를 먼저 하려면 → <button type="button" class="link-btn" data-goto-feel>③ 내 보행 느낌</button></p>
+  <p class="feel-entry-line" id="feel-entry-line">영상 없이 <b>내가 느낀 걸음 검사(20개)</b>를 먼저 하려면 → <button type="button" class="link-btn" data-goto-feel>③ 내가 느낀 걸음</button></p>
   <div class="card">
     <h2>1. 영상으로 분석하기</h2>
     <div class="fist-guide" id="fist-guide" role="note">
@@ -137,17 +137,17 @@
   </div>
 </section>
 
-<!-- ============ ② 결과 ============ -->
+<!-- ============ ② 지금 영상 결과 보기 ============ -->
 <section id="tab-result" class="tab">
   <div class="rtabs-wrap">
     <div class="tiny rtabs-title">촬영 방향별 결과 — 방향마다 따로 보관됩니다(한 방향을 다시 분석해도 다른 방향 결과는 그대로 남습니다). 방향을 누르면 그 방향 결과로 내려갑니다 · 바로 아래 「통합 결론 A」는 네 방향을 항목별로 합친 결론, 「A ↔ B 짜맞춤」은 통합 영상 B와 견주는 카드입니다.</div>
     <div class="rtabs" id="result-view-tabs" role="tablist" aria-label="촬영 방향별 결과"></div>
   </div>
   <div id="integrated-root"></div>
-  <div id="result-root"><div class="card"><p class="tiny">아직 분석 결과가 없습니다. ① 영상 분석에서 영상을 올려 분석을 시작해 주세요.</p></div></div>
+  <div id="result-root"><div class="card"><p class="tiny">아직 분석 결과가 없습니다. ① 영상 올리기에서 영상을 올려 분석을 시작해 주세요.</p></div></div>
 </section>
 
-<!-- ============ ③ 내 보행 느낌 ============ -->
+<!-- ============ ③ 내가 느낀 걸음 ============ -->
 <section id="tab-feel" class="tab">
   <div id="feel-home"></div>
   <div id="feel-quiz" hidden></div>
@@ -155,8 +155,8 @@
   <div id="feel-compare" hidden></div>
   <div class="card" id="gs-card">
     <h2>이전 신체감각 기록 — 영상 기록에 붙여 저장한 GS (호환용)</h2>
-    <p class="tiny">영상 결과 시절에 기록에 붙여 저장한 <b>신체감각(GS-100 · 임시)</b> 체크 기록입니다. 새 검사는 위 「내 보행 느낌 검사」 20·50·70·100에서 하세요 — 이 카드는 예전 기록을 그대로 보여 주기 위해서만 남겨 두었어요.</p>
-    <p class="tiny"><span class="gp-owner-badge">영상에서 본 것(관찰 기록)</span> GP 패턴의 관찰 위치(왼쪽·오른쪽·양쪽)는 자가입력 설문이 아니라 관찰자가 영상에서 본 기록입니다 — <b>② 결과</b>의 「영상에서 본 걷기 패턴」 카드에서 고르고, 저장하면 아래 저장된 기록·비교에 함께 표시됩니다.</p>
+    <p class="tiny">영상 결과 시절에 기록에 붙여 저장한 <b>신체감각(GS-100 · 임시)</b> 체크 기록입니다. 새 검사는 위 「내가 느낀 걸음 검사」 20·50·70·100에서 하세요 — 이 카드는 예전 기록을 그대로 보여 주기 위해서만 남겨 두었어요.</p>
+    <p class="tiny"><span class="gp-owner-badge">영상에서 본 것(관찰 기록)</span> GP 패턴의 관찰 위치(왼쪽·오른쪽·양쪽)는 자가입력 설문이 아니라 관찰자가 영상에서 본 기록입니다 — <b>② 지금 영상 결과 보기</b>의 「영상에서 본 걷기 패턴」 카드에서 고르고, 저장하면 ④ 기록 비교의 저장된 기록에 함께 표시됩니다.</p>
     <div class="row">
       <label>감각을 기록할 기록 <select id="gs-record"></select></label>
     </div>
@@ -169,11 +169,11 @@
   </div>
 </section>
 
-<!-- ============ ④ 기록·비교 ============ -->
+<!-- ============ ④ 기록 비교 ============ -->
 <section id="tab-history" class="tab">
   <div class="card">
-    <h2>④ 기록·비교 (이 기기에만 저장)</h2>
-    <p class="tiny">운동 후 다시 찍어 두 기록을 고르면 <b>점수 변화 · 바뀐 유형 · 좋아진 항목 / 그대로인 항목</b>을 보여 줍니다.</p>
+    <h2>④ 기록 비교 (이 기기에만 저장)</h2>
+    <p class="tiny" id="history-desc"><b>지금 기록과 지난 기록을 비교해요</b> — 운동 후 다시 찍어 두 기록을 고르면 <b>점수 변화 · 바뀐 유형 · 좋아진 항목 / 그대로인 항목</b>을 보여 줍니다.</p>
     <div class="row">
       <label>이전 기록 A <select id="cmp-a"></select></label>
       <label>나중 기록 B <select id="cmp-b"></select></label>
@@ -211,27 +211,27 @@
   </div>
 </section>
 
-<!-- ============ ⑤ 자료 ============ -->
+<!-- ============ ⑤ 보행 분석 기준 100선 ============ -->
 <section id="tab-data" class="tab">
   <div class="card">
-    <h2>⑤ 자료 100선 (원문·초안 구분)</h2>
+    <h2>⑤ 보행 분석 기준 100선 (원문·초안 구분)</h2>
     <div class="abbr-legend" id="abbr-legend" aria-label="줄임말 풀이">
       <div class="abbr-title">줄임말 풀이 — 화면에 쓰는 약어를 여기에서 한 번만 풀어 씁니다</div>
       <ul>
-        <li><b>NORMAL — Normal Gait Pattern (정상보행 패턴 100선)</b>: 노션 「보행 100선」 원문 1~100번선(보행1선~보행100선) (N-001~100)</li>
+        <li><b>NORMAL — Normal Gait Pattern (정상 보행 패턴 100선)</b>: 노션 「보행 100선」 원문 1~100번선(보행1선~보행100선) (N-001~100)</li>
+        <li><b>GP — Gait Pattern (잘못된 보행 패턴 100선)</b>: 영상에서 관찰자(치료사·분석)가 본 잘못된 보행 패턴 100선 (GP-001~100 · 관찰의 언어)</li>
         <li><b>GS — Gait Sensory (게이트 센서리 · 신체감각 100선)</b>: 보행에서 본인이 느끼는 감각(느낌의 언어)을 100선으로 정리한 것 (GS-001~100) — <b>정식 완성본 전까지 (임시)</b></li>
-        <li><b>GP — Gait Pattern (잘못된 보행패턴 100선)</b>: 영상에서 관찰자(치료사·분석)가 본 잘못된 보행패턴 100선 (GP-001~100 · 관찰의 언어)</li>
-        <li><b>EX — Exercise (운동 100선)</b>: 보행 문제를 고치는 해결 운동 100개 (EX-001~100) — 카테고리 7종 · <b>(임시)</b></li>
-        <li><b>AGT — AlgoWalk Gait Type (알고걷자 최종 시나리오 / 복합 보행 유형 100선)</b>: 정상보행 100선 · 잘못된 보행패턴 100선 · 감각 100선(임시) · 보행점수 20항목을 3축 짝짓기로 묶은 최종 시나리오 100개 (AGT-001~100)</li>
+        <li><b>AGT — 알고걷자 윤남훈의 걸음 판단 100선</b>: 정상 보행 패턴 100선 · 잘못된 보행 패턴 100선 · 신체감각 100선(임시) · 보행점수 20항목을 3축 짝짓기로 묶은 걸음 판단 100개 (AGT-001~100)</li>
+        <li><b>EX — Exercise (보행 교정 운동 100선)</b>: 보행 문제를 고치는 해결 운동 100개 (EX-001~100) — 카테고리 7종 · <b>(임시)</b></li>
         <li><b>COP — Center of Pressure (압력중심)</b>: 발바닥에 실리는 압력의 중심점 — 이 프로그램은 측정하지 않고 참고 안내만 합니다</li>
       </ul>
     </div>
     <div class="row" id="data-buttons">
-      <button class="btn" data-list="gp">잘못된 보행패턴 100 (GP)</button>
+      <button class="btn" data-list="w100">정상 보행 패턴 100선 (NORMAL-100)</button>
+      <button class="btn" data-list="gp">잘못된 보행 패턴 100선 (GP)</button>
       <button class="btn" data-list="gs">신체감각 100선 (GS · 임시)</button>
-      <button class="btn" data-list="ex">운동 100선 (EX · 임시)</button>
-      <button class="btn" data-list="agt">최종 시나리오 100선 (AGT)</button>
-      <button class="btn" data-list="w100">정상보행 100선 (NORMAL-100)</button>
+      <button class="btn" data-list="agt">걸음 판단 100선(AGT)</button>
+      <button class="btn" data-list="ex">보행 교정 운동 100선 (EX · 임시)</button>
     </div>
     <div id="data-list"></div>
   </div>

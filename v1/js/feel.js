@@ -1,4 +1,4 @@
-/* 알고 걷자 보행 연구소 — ③ 내 보행 느낌 (20·50·70·100 누적 사다리 · GS-100 원문 기반)
+/* 알고 걷자 보행 연구소 — ③ 내가 느낀 걸음 (20·50·70·100 누적 사다리 · GS-100 원문 기반)
  *  · 데이터: data/ag_feel.js (AG_FEEL) · 원문: data/ag_gs.js (AG_GS)
  *  · 저장: localStorage agfeel.progress.v1 · agfeel.sessions.v1 (이 기기에만)
  *  · 점수: 단계 점수 = round( Σ값 ÷ (5 × 응답 수) × 100 ), 응답(보기·정도)만 분자·분모 · 잘 모르겠음/내 말로 적기 제외
@@ -288,7 +288,7 @@
     return sess;
   }
   function summaryInfo() {
-    // ② 결과 · 홈에서 쓰는 최근 상태 요약
+    // ② 지금 영상 결과 보기 · 홈에서 쓰는 최근 상태 요약
     var p = progress || loadProgress();
     var out = { has: false, complete20: false, inProgress: null, latest: null, nextStage: null, nextAnsweredNew: 0, nextRemainingNew: 0 };
     var any = false, ans20 = 0, new20 = 0;
@@ -433,7 +433,7 @@
         });
         if (subs.length) subTxt = '<span class="tiny"> · ' + esc(subs.join(' · ')) + '</span>';
       }
-      body = '<div class="fs-lead">' + stage + ' / ' + stage + ' 완료 · ' + esc('내 보행 느낌 점수 ' + scoreText(sc)) + subTxt + '</div>' +
+      body = '<div class="fs-lead">' + stage + ' / ' + stage + ' 완료 · ' + esc('내가 느낀 걸음 점수 ' + scoreText(sc)) + subTxt + '</div>' +
         (sess ? '<div class="tiny">' + esc(fmtDateShort(sess.date)) + (sess.score && sess.score.answered < sess.score.total ? ' · 응답 ' + sess.score.answered + '/' + sess.score.total : '') + '</div>' : '');
       btns = '<button type="button" class="btn small primary" data-feel="stage-review" data-stage="' + stage + '">다시 보기</button>' +
         '<button type="button" class="btn small" data-feel="stage-redo" data-stage="' + stage + '">다시 하기</button>';
@@ -481,11 +481,11 @@
   function renderHome() {
     var root = $('#feel-home'); if (!root) return;
     var h = '<div class="card feel-intro">' +
-      '<h2>🖐 내 보행 느낌 검사</h2>' +
+      '<h2>🖐 내가 느낀 걸음 검사</h2>' +
       '<p class="feel-lead">걸어 보고, 걸음이 어떻게 느껴지는지 표시해 주세요.</p>' +
       '<p class="tiny">질문이 한 화면에 하나씩 나오고, 위쪽 막대에 몇 개째인지와 남은 개수가 나와요.</p>' +
       '<p class="tiny">영상 없이도 할 수 있어요. 영상 분석을 해 두면 영상에서 본 것과 짝지어 물어봐요. 답과 기록은 이 기기에만 저장돼요.</p>' +
-      '<p class="tiny">내 보행 느낌 점수는 <b>높을수록 걸을 때 몸이 수월하게 느껴진다</b>는 뜻이에요 · 보행의 좋고 나쁨을 매기는 점수가 아니고, <b>영상 보행 점수와 합산하지 않아요</b>.</p>' +
+      '<p class="tiny">내가 느낀 걸음 점수는 <b>높을수록 걸을 때 몸이 수월하게 느껴진다</b>는 뜻이에요 · 보행의 좋고 나쁨을 매기는 점수가 아니고, <b>영상 보행 점수와 합산하지 않아요</b>.</p>' +
       '</div>';
     if (ui.notice && ui.stage && ui.noticeStage) { /* 잠긴 칸 안내는 카드 안에 표시 */ }
     h += '<div id="feel-ladder">' + STAGES.map(stageCardHtml).join('') + '</div>';
@@ -855,7 +855,7 @@
     var h = '<div class="card feel-next" id="feel-next">';
     if (stage === 20) {
       h += '<div class="feel-next-title">20개를 다 하셨어요.</div>' +
-        '<p>내 보행 느낌 점수 <b>' + esc(scoreText(sc)) + '</b>' + (sc.status === 'ok' ? ' (' + sc.total + '문항 중 ' + sc.answered + '개 응답)' : ' — ' + esc(holdText(sc))) + ' — 높을수록 걸을 때 몸이 수월하게 느껴진다는 뜻이에요.</p>' +
+        '<p>내가 느낀 걸음 점수 <b>' + esc(scoreText(sc)) + '</b>' + (sc.status === 'ok' ? ' (' + sc.total + '문항 중 ' + sc.answered + '개 응답)' : ' — ' + esc(holdText(sc))) + ' — 높을수록 걸을 때 몸이 수월하게 느껴진다는 뜻이에요.</p>' +
         '<p class="tiny">더 구체적으로 알고 싶으면 <b>50개로 이어서</b> 해 보세요. 이미 하신 20개는 다시 묻지 않아요 — 남은 30개만 하면 돼요(약 7~9분).</p>';
     } else if (stage === 50) {
       var sub20 = sc.subs ? sc.subs['20'] : null;
@@ -897,7 +897,7 @@
       (sc.status === 'ok'
         ? '<div class="score-big" id="feel-score-big">' + sc.value + '점</div>'
         : '<div class="score-big hold" id="feel-score-big">점수 보류</div><div class="hold-line" id="feel-hold-line">' + esc(holdText(sc)) + '</div>') +
-      '<div class="score-sub"><b>내 보행 느낌 점수</b> · ' + stage + '개 기준 (' + sc.total + '문항 중 ' + sc.answered + '개 응답' +
+      '<div class="score-sub"><b>내가 느낀 걸음 점수</b> · ' + stage + '개 기준 (' + sc.total + '문항 중 ' + sc.answered + '개 응답' +
       (sc.unsure ? ' · 잘 모르겠어요 ' + sc.unsure + '개' : '') + (sc.memoOnly ? ' · 내 말로 적기만 ' + sc.memoOnly + '개' : '') + ')</div>' +
       '<p class="tiny feel-dir-note">높을수록 걸을 때 몸이 수월하게 느껴진다는 뜻이에요 · 보행의 좋고 나쁨을 매기는 점수가 아니에요 · <b>영상 보행 점수와 합산하지 않아요</b>.</p>';
     // 이전 단계 점수
@@ -925,7 +925,7 @@
     h += '<div class="card feel-gap" id="feel-gap"><h3>영상과 느낌의 간격</h3>' + gapHtml(stage, s.answers) + '</div>';
     // 문항별 내 답 + 짝 보행 원리
     h += '<div class="card feel-answers" id="feel-answers"><h3>문항별 내 답 · 짝 보행 원리</h3>' +
-      '<p class="tiny">검사를 마친 뒤에만 보여 주는 풀이예요. 보행 원리는 정상보행 100선(N)의 이름과 한 줄 뜻입니다.</p>' +
+      '<p class="tiny">검사를 마친 뒤에만 보여 주는 풀이예요. 보행 원리는 정상 보행 패턴 100선(N)의 이름과 한 줄 뜻입니다.</p>' +
       answerRowsHtml(s) + '</div>';
     // 원인 가설
     h += hypothesesHtml(s);
@@ -943,7 +943,7 @@
     var list = sessions || [];
     if (!list.length) {
       root.innerHTML = '<div class="card"><h3>지난 검사 비교</h3><p class="tiny">아직 검사 기록이 없어요. 검사를 마치면 이 기기에 남아 비교할 수 있어요.</p>' +
-        '<button type="button" class="btn small" data-feel="home">← 내 보행 느낌 첫 화면</button></div>';
+        '<button type="button" class="btn small" data-feel="home">← 내가 느낀 걸음 첫 화면</button></div>';
       return;
     }
     var ids = list.map(function (s) { return s.id; });
@@ -957,7 +957,7 @@
       '<p class="tiny">같은 기기의 기록끼리만 비교해요. 문항 집합이 다른 부분은 공통 문항만 비교합니다.</p>';
     if (list.length < 2) {
       h += '<p class="tiny">기록 ' + list.length + '개 — 비교할 기록이 2개 이상 있어야 점수 변화를 보여 드릴 수 있어요. 같은 단계를 한 번 더 하거나 다음 단계로 이어 하면 비교할 수 있어요.</p>' +
-        '<div class="row"><button type="button" class="btn small" data-feel="home">← 내 보행 느낌 첫 화면</button></div></div>';
+        '<div class="row"><button type="button" class="btn small" data-feel="home">← 내가 느낀 걸음 첫 화면</button></div></div>';
       root.innerHTML = h;
       return;
     }
@@ -993,7 +993,7 @@
     if (extra.length) h += '<p class="tiny">' + esc(extra.join(' · ')) + '</p>';
     h += '<p class="tiny feel-cmp-note">검사 당일 컨디션·수면·신발에 따라 달라질 수 있어요. 점수 변화는 진단이 아님.</p>' +
       '</div>' +
-      '<div class="row"><button type="button" class="btn small" data-feel="home">← 내 보행 느낌 첫 화면</button>' +
+      '<div class="row"><button type="button" class="btn small" data-feel="home">← 내가 느낀 걸음 첫 화면</button>' +
       '<button type="button" class="btn small danger" data-feel="clear-all">기록 모두 지우기</button></div></div>';
     root.innerHTML = h;
   }
@@ -1033,7 +1033,7 @@
       if (a === 'compare') { showCompare(); return; }
       if (a === 'do-compare') { doCompare(); return; }
       if (a === 'clear-all') {
-        if (app.confirm('내 보행 느낌 검사 기록을 모두 지울까요? (진행 중인 답과 지난 검사 기록이 지워집니다)')) clearAll();
+        if (app.confirm('내가 느낀 걸음 검사 기록을 모두 지울까요? (진행 중인 답과 지난 검사 기록이 지워집니다)')) clearAll();
         return;
       }
       if (a === 'locked-info') {

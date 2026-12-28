@@ -399,7 +399,7 @@
     };
   }
 
-  /* ===== 잘못된 보행패턴(GP) 위치 속성(side: 왼쪽/오른쪽/양쪽) — 관찰·분석(치료사) 기록 ===== */
+  /* ===== 잘못된 보행 패턴(GP) 위치 속성(side: 왼쪽/오른쪽/양쪽) — 관찰·분석(치료사) 기록 ===== */
   var SIDE_OPTIONS = ['왼쪽', '오른쪽', '양쪽'];
   // 채점 항목 코드 → 영상 좌우 비교 지표(analysis.sideCompare) 대응표
   var SIDE_METRIC = {
@@ -484,7 +484,7 @@
     return ks.map(function (id) { return id + ' ' + (o[id].side || '위치 미선택'); }).join(' · ');
   }
 
-  /* ===== 3축 짝짓기 점수 (2026-12-28 추가) — 정상보행 100선 · GP-100 · GS-100(임시) + 보행점수 20항목 =====
+  /* ===== 3축 짝짓기 점수 (2026-12-28 추가) — 정상 보행 패턴 100선 · GP-100 · GS-100(임시) + 보행점수 20항목 =====
    *  pairing_score = 0.40*pattern_fit + 0.25*normal_fit + 0.15*sensation_fit(임시) + 0.20*score_fit
    *  - 대표 판정은 기존 judge 규칙을 그대로 따르고, pairing_score는 후보 정렬·설명용 보조 지표다(과장 금지).
    *  - normal_fit: AGT.normal_refs의 related_items(연결 GP score_items 합집합)와 겹치는 AGT 특징 항목 중
@@ -572,7 +572,7 @@
     };
   }
 
-  /* ===== 최종 시나리오 100선 순위·상태 =====
+  /* ===== 걸음 판단 100선(AGT) 순위·상태 =====
    *  '판정'(decided) — 기존 규칙 충족 (대표 유형)
    *  '1순위 유력 후보'(likely) — 판단 항목 ≥12/20이지만 대표 조건(일치 가중·1·2위 차) 미충족
    *  '보류'(hold) — 판단 항목 <12/20 (자료 부족) — 가장 가까운 1순위 후보만 제시 */
@@ -591,10 +591,10 @@
       featureCount: pick.featureCount !== undefined ? pick.featureCount : null,
       simLabel: simLabel(pick),
       headline: state === 'decided'
-        ? ('최종 시나리오 100선 중 제' + no + '번 · ' + pick.id + ' 「' + pick.name + '」 — 판정')
+        ? ('걸음 판단 100선(AGT) 중 제' + no + '번 · ' + pick.id + ' 「' + pick.name + '」 — 판정')
         : (state === 'likely'
-          ? ('최종 시나리오 100선 중 1순위 유력 후보 — 제' + no + '번 · ' + pick.id + ' 「' + pick.name + '」')
-          : ('최종 시나리오 100선 — 보류(판단 항목 ' + judgeable + '/20). 1순위 후보는 제' + no + '번 · ' + pick.id + ' 「' + pick.name + '」'))
+          ? ('걸음 판단 100선(AGT) 중 1순위 유력 후보 — 제' + no + '번 · ' + pick.id + ' 「' + pick.name + '」')
+          : ('걸음 판단 100선(AGT) — 보류(판단 항목 ' + judgeable + '/20). 1순위 후보는 제' + no + '번 · ' + pick.id + ' 「' + pick.name + '」'))
     };
   }
 
@@ -642,7 +642,7 @@
     });
     var weakAll = [];
     domains.forEach(function (d) { d.weak.forEach(function (x) { weakAll.push({ code: x.code, name: x.name, value: x.value, domain: d.name }); }); });
-    // ① 정상보행 100선(NORMAL-100) refs — 후보 유형의 normal_refs만 (원문 근거 / gp_link / inferred 임시 후보 표시)
+    // ① 정상 보행 패턴 100선(NORMAL-100) refs — 후보 유형의 normal_refs만 (원문 근거 / gp_link / inferred 임시 후보 표시)
     var refs = (t.normal_refs || []).map(function (nid) {
       var n = normalById[nid] || null;
       return {
@@ -687,7 +687,7 @@
     var basis = [
       '판단 항목 ' + j + '/' + sc.total.totalItems + (sc.total.status === '보류' ? ' (종합 보류)' : ' · ' + (sc.total.converted !== null ? sc.total.converted + '점' : '')) + ' · 신뢰도 ' + sc.total.reliability,
       '패턴 후보 ' + pick.id + ' — ' + simLabel(pick) + (judgeRes.representative ? ' · 대표 판정' : ' · 판정 보류(대표 아님)'),
-      '감각 ' + (checkedCount ? (checkedCount + '/' + senses.length + ' 확인됨') : ('미확인(0/' + senses.length + ') — ③ 내 보행 느낌 검사에서 답'))
+      '감각 ' + (checkedCount ? (checkedCount + '/' + senses.length + ' 확인됨') : ('미확인(0/' + senses.length + ') — ③ 내가 느낀 걸음 검사에서 답'))
     ];
     var weakTxt = weakAll.length ? weakAll.map(function (x) { return x.name + ' ' + x.value + '점'; }).join(', ') : '두드러진 약점 항목 없음';
     var headline = '정상 보행 기준에서 ' + weakTxt + '이(가) 어긋나 있고, 패턴 후보는 ' + pick.id + ' 「' + pick.name + '」 (' + simLabel(pick) + '), 감각은 ' + (checkedCount ? (checkedCount + '개 확인됨') : '아직 확인 전') + ' — 확정도 ' + conf + '.';
