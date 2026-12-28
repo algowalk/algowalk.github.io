@@ -653,7 +653,7 @@
       '<div class="card feel-qcard" id="feel-qcard" data-item="' + esc(id) + '" data-stage="' + ui.stage + '" data-index="' + ui.index + '">' +
       '<div class="fq-meta">' + chip(q.category_name) + chip(q.area) + '</div>' +
       videoBlockHtml(q, a, vinfo) +
-      '<div class="fq-question"><div class="tiny fq-step">질문 ' + (ui.index + 1) + ' / ' + ids.length + '</div><p>' + esc(q.question) + '</p></div>' +
+      '<div class="fq-question"><div class="tiny fq-step">' + (ui.index + 1) + '번째 질문 (전체 ' + ids.length + '개)</div><p>' + esc(q.question) + '</p></div>' +
       '<div class="fq-options" role="group" aria-label="보기">' + optionsHtml(q, a) + '</div>' +
       '<div class="fq-memo-wrap"><label class="tiny" for="feel-memo">내 말로 적기 (한 줄 · 최대 60자)</label>' +
       '<input type="text" id="feel-memo" class="fq-memo" maxlength="60" placeholder="예: 오른쪽 앞꿈치에 힘 주니 가벼워졌어요" value="' + esc((a && a.memo) || '') + '"></div>' +
