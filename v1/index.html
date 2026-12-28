@@ -17,10 +17,9 @@
 
 <nav class="tabs" id="tabs">
   <button data-tab="analyze" class="on">① 영상 분석</button>
-  <button data-tab="manual">② 수동 체크</button>
-  <button data-tab="result">③ 결과</button>
-  <button data-tab="history">④ 기록·비교</button>
-  <button data-tab="data">⑤ 자료(100선)</button>
+  <button data-tab="result">② 결과</button>
+  <button data-tab="history">③ 기록·비교</button>
+  <button data-tab="data">④ 자료(100선)</button>
 </nav>
 
 <main>
@@ -30,6 +29,7 @@
 <section id="tab-analyze" class="tab on">
   <div class="card">
     <h2>1. 영상으로 분석하기</h2>
+    <p class="lead-line" id="upload-lead"><b>영상만 올리면 결과가 나옵니다.</b> 걷는 모습 10초를 올려 주세요 — 점수·걷기 패턴·오늘 할 운동까지 바로 보여 드립니다. <span class="tiny">(20항목 직접 체크는 결과 화면 안에 접혀 있습니다. 옆에서 봐 주는 사람이 있으면 거기서 고칠 수 있습니다.)</span></p>
     <div class="row">
       <label>촬영 방향
         <select id="view-select">
@@ -62,51 +62,26 @@
     <div id="video-progress" class="progress" hidden><div class="bar" id="video-bar"></div><span id="video-msg"></span></div>
     <video id="video-preview" class="preview" playsinline muted hidden></video>
     <canvas id="pose-canvas" class="preview" hidden></canvas>
-    <p class="tiny" id="model-status">자세 추정 모델(MediaPipe Pose Landmarker, 자체 호스팅)은 로컬 서버(http)나 HTTPS에서 실행됩니다. 파일을 바로 열었거나 모델 로드가 실패하면 <b>② 수동 체크</b>로 같은 점수·판정을 계산할 수 있습니다.</p>
+    <p class="tiny" id="model-status">자세 추정 모델(MediaPipe Pose Landmarker, 자체 호스팅)은 로컬 서버(http)나 HTTPS에서 실행됩니다. 모델 로드가 실패해도 <b>영상 없이 직접 표시하기</b>로 같은 점수·판정을 계산할 수 있습니다.</p>
   </div>
   <div class="card">
-    <h2>사진 1장 (정적 자세, 보조)</h2>
-    <p class="tiny">사진은 정적인 자세만 참고로 봅니다. <b>보행점수 100은 영상이 필요합니다.</b></p>
+    <h2>사진 1장 (정적 자세, 보조 — 꼭 필요하지 않습니다)</h2>
+    <p class="tiny"><b>영상만 올리면 결과가 나옵니다.</b> 사진은 정적인 자세만 참고로 봅니다. 보행점수 100은 영상으로 계산합니다.</p>
     <input type="file" id="photo-file" accept="image/*">
     <div id="photo-note" class="tiny"></div>
   </div>
 </section>
 
-<!-- ============ ② 수동 체크 ============ -->
-<section id="tab-manual" class="tab">
-  <div class="card">
-    <h2>2. 눈으로 본 대로 체크 (20항목 · 「알고 걷자 보행점수 100」 원문 기준)</h2>
-    <p class="tiny">각 항목 5점(매우 양호)~1점(심한 문제), <b>0 = 판단 불가</b>(감점 아님 · 환산에서 제외). 한 촬영 방향에서는 15항목이 판단 가능합니다.</p>
-    <div class="row">
-      <label>촬영 방향
-        <select id="manual-view">
-          <option value="side">옆모습</option>
-          <option value="rear">뒷모습</option>
-          <option value="front">정면</option>
-          <option value="all">방향 제한 없음(20항목 모두)</option>
-        </select>
-      </label>
-      <button class="btn" id="btn-manual-reset">초기화(모두 0)</button>
-    </div>
-    <div id="manual-form"></div>
-    <div class="row">
-      <button id="btn-manual-run" class="btn primary">이 체크로 점수·유형 보기</button>
-    </div>
-    <h3>시나리오 프리셋(검증용)</h3>
-    <div class="row" id="scenario-buttons"></div>
-  </div>
-</section>
-
-<!-- ============ ③ 결과 ============ -->
+<!-- ============ ② 결과 ============ -->
 <section id="tab-result" class="tab">
   <div class="rtabs-wrap">
     <div class="tiny rtabs-title">촬영 방향별 결과 — 방향마다 따로 보관됩니다(한 방향을 다시 분석해도 다른 방향 결과는 그대로 남습니다)</div>
     <div class="rtabs" id="result-view-tabs" role="tablist" aria-label="촬영 방향별 결과"></div>
   </div>
-  <div id="result-root"><div class="card"><p class="tiny">아직 분석 결과가 없습니다. ① 영상 분석 또는 ② 수동 체크를 먼저 실행해 주세요.</p></div></div>
+  <div id="result-root"><div class="card"><p class="tiny">아직 분석 결과가 없습니다. ① 영상 분석에서 영상을 올려 분석을 시작해 주세요.</p></div></div>
 </section>
 
-<!-- ============ ④ 기록·비교 ============ -->
+<!-- ============ ③ 기록·비교 ============ -->
 <section id="tab-history" class="tab">
   <div class="card">
     <h2>4. 기록·비교 (이 기기에만 저장)</h2>
@@ -162,7 +137,7 @@
   </div>
 </section>
 
-<!-- ============ ⑤ 자료 ============ -->
+<!-- ============ ④ 자료 ============ -->
 <section id="tab-data" class="tab">
   <div class="card">
     <h2>5. 자료 100선 (원문·초안 구분)</h2>

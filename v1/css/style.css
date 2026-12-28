@@ -313,3 +313,9 @@ summary { cursor: pointer; font-size: 13px; color: var(--brand); }
 #result-root.today-only #conclusion-card > *:not(#today-box) { display: none !important; }
 #result-root.today-only #today-box { border-width: 3px; padding: 14px; font-size: 16.5px; }
 #result-root.today-only #today-box .today-list li b { font-size: 18px; }
+/* ---- 2026-12-28 20항목 직접 표시를 결과 안 접힘 칸으로 ---- */
+.lead-line { font-size: 14px; background: #eef8f2; border: 1px solid #cfe3d8; border-radius: 8px; padding: 8px 10px; margin: 4px 0 8px; }
+.lead-line .tiny { display: block; margin-top: 3px; }
+.fix-box > summary { font-size: 14px; font-weight: 700; color: #1e3a66; cursor: pointer; }
+.fix-box .manual-row { margin: 6px 0; }
+.video-fail { background: #fff3dc; border: 1px solid #efd09a; color: #5a3d00; border-radius: 8px; padding: 8px; }
