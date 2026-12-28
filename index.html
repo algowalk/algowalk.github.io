@@ -45,6 +45,12 @@ svg.glyph{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stro
 .topline{display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:0 2px 8px}
 .topline h1{margin:0; font-size:20px; font-weight:700; letter-spacing:-.01em; line-height:1.3}
 .count{font-size:13px; font-weight:500; color:var(--quiet); white-space:nowrap}
+.topright{display:flex; align-items:center; gap:8px; flex:none}
+.ndb{
+  display:inline-flex; align-items:center; min-height:44px; padding:0 13px; border-radius:999px;
+  background:var(--key); color:var(--on-key); font-size:13px; font-weight:600;
+  white-space:nowrap; text-decoration:none; transition:transform .12s ease-out;
+}
 .searchrow{display:flex; gap:8px}
 .search{
   flex:1; min-width:0; display:flex; align-items:center; gap:8px;
@@ -148,6 +154,15 @@ svg.glyph{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stro
   font-size:24px; line-height:1.52; letter-spacing:-.005em; text-wrap:balance;
 }
 .hero-empty{margin:12px 0 0; font-size:14.5px; color:var(--quiet)}
+.hero-k{margin:14px 0 0; font-size:12.5px; font-weight:600; color:var(--quiet); letter-spacing:.01em}
+.hero-k + .hero-one{margin-top:4px}
+.nbtn{
+  display:inline-flex; align-items:center; gap:6px; margin-top:16px; min-height:44px;
+  padding:0 16px; border-radius:999px; background:var(--key); color:var(--on-key);
+  font-size:14px; font-weight:600; text-decoration:none; white-space:nowrap;
+  transition:transform .12s ease-out;
+}
+.nbtn-arrow{font-size:15px; line-height:1}
 
 .sec{background:var(--card); border-radius:20px; padding:16px 18px 18px}
 .sec-title{margin:0 0 10px; font-size:13.5px; font-weight:700; color:var(--quiet); letter-spacing:.01em}
@@ -263,6 +278,7 @@ svg.glyph{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stro
 
 .item:active, .chip:active, .iconbtn:active, .backbtn:active, .tchip:active,
 .morebtn:active, .relrow:active, .pbtn:active, .keybtn:active, .opt:active, .sheet-close:active, .sec-toggle:active,
+.nbtn:active, .ndb:active,
 .segbtn:active, .askbtn:active, .an-clear:active{
   transform:scale(.97);
 }
@@ -641,7 +657,10 @@ textarea.up-input{min-height:66px; resize:vertical}
     <div class="top-in">
       <div class="topline">
         <h1 id="setName">보행 100선</h1>
-        <span class="count" id="count"></span>
+        <div class="topright">
+          <span class="count" id="count"></span>
+          <a class="ndb" id="notionDbLink" href="https://app.notion.com/p/100-DB-5175ae0a04ea49b98baccb73a2ade4a9?source=copy_link" target="_blank" rel="noopener">노션 DB 열기 ↗</a>
+        </div>
       </div>
       <div class="seg" role="tablist" aria-label="화면 고르기">
         <button class="segbtn on" id="segLab" type="button" role="tab" aria-selected="true">보행 연구소</button>
@@ -1278,11 +1297,14 @@ textarea.up-input{min-height:66px; resize:vertical}
   var SECTION_ORDER = [
     ['insight', '통찰 풀이'],
     ['body', '본문'],
+    ['qna', '질문과 답'],
     ['cues', '핵심큐'],
     ['checkpoints', '판별포인트'],
     ['cautions', '주의사항'],
     ['drill', '보행드릴'],
-    ['drillHelp', '드릴돕는운동']
+    ['drillHelp', '드릴돕는운동'],
+    ['lastKey', '마지막 핵심'],
+    ['research', '추가 연구 기록']
   ];
   var STATUS_CLASS = { '원고 확정':'s-confirm', '확장 중':'s-expand', '메모':'s-note' };
 
@@ -1298,9 +1320,10 @@ textarea.up-input{min-height:66px; resize:vertical}
   /* 검색용 문자열과 분류/태그 개수 */
   var CAT_N = {}, TAG_N = {}, CAT_ORDER = [], TAG_ORDER = [];
   ITEMS.forEach(function(it){
-    var parts = [it.no + SUFFIX, it.title, it.oneLine, it.insight, it.body, it.cues, it.checkpoints,
-      it.cautions, it.drill, it.drillHelp,
+    var parts = [it.no + SUFFIX, it.title, it.oneLine, it.insight, it.body, it.qna, it.cues, it.checkpoints,
+      it.cautions, it.drill, it.drillHelp, it.lastKey, it.research, it.applicability,
       (it.categories || []).join(' '), (it.tags || []).join(' '), (it.patterns || []).join(' '),
+      (it.patternCodes || []).join(' '),
       (it.related || []).map(function(r){ return r.label; }).join(' '), it.status || ''];
     it._hay = norm(parts.filter(Boolean).join(' '));
     (it.categories || []).forEach(function(c){
@@ -1612,11 +1635,15 @@ textarea.up-input{min-height:66px; resize:vertical}
 
     var h = '';
     var one = it.oneLine ? flat(it.oneLine) : '';
+    var nbtn = it.notionUrl
+      ? '<a class="nbtn" href="' + esc(it.notionUrl) + '" target="_blank" rel="noopener">노션에서 보기 <span class="nbtn-arrow" aria-hidden="true">↗</span></a>'
+      : '';
     h += '<section class="hero">' +
       '<div class="hero-top"><span class="hero-no">' + pad2(no) + '</span>' + statusHTML(it.status) + '</div>' +
       '<h1 class="hero-title">' + esc(it.title) + '</h1>' +
-      (one ? '<p class="hero-one" style="font-size:' + heroSize(one) + 'px">' + inline(one, no) + '</p>'
+      (one ? '<p class="hero-k">한줄 통찰</p><p class="hero-one" style="font-size:' + heroSize(one) + 'px">' + inline(one, no) + '</p>'
            : '<p class="hero-empty">' + (it.status === '메모' ? '아직 쓰인 내용이 없는 메모 항목이에요.' : '아직 적힌 내용이 없어요.') + '</p>') +
+      nbtn +
     '</section>';
 
     SECTION_ORDER.forEach(function(pair){
@@ -1841,6 +1868,7 @@ textarea.up-input{min-height:66px; resize:vertical}
     listView.hidden = false;
     var isAn = (mode === 'analysis'), isLab = (mode === 'lab');
     listControls.hidden = isAn || isLab;
+    var ndbLink = $('notionDbLink'); if(ndbLink) ndbLink.hidden = isAn || isLab;
     segList.classList.toggle('on', mode === 'list');
     segAn.classList.toggle('on', isAn);
     segLab.classList.toggle('on', isLab);
