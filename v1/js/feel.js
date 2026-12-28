@@ -483,6 +483,7 @@
     var h = '<div class="card feel-intro">' +
       '<h2>🖐 내 보행 느낌 검사</h2>' +
       '<p class="feel-lead">걸어 보고, 걸음이 어떻게 느껴지는지 표시해 주세요.</p>' +
+      '<p class="tiny">질문이 한 화면에 하나씩 나오고, 위쪽 막대에 몇 개째인지와 남은 개수가 나와요.</p>' +
       '<p class="tiny">영상 없이도 할 수 있어요. 영상 분석을 해 두면 영상에서 본 것과 짝지어 물어봐요. 답과 기록은 이 기기에만 저장돼요.</p>' +
       '<p class="tiny">내 보행 느낌 점수는 <b>높을수록 걸을 때 몸이 수월하게 느껴진다</b>는 뜻이에요 · 보행의 좋고 나쁨을 매기는 점수가 아니고, <b>영상 보행 점수와 합산하지 않아요</b>.</p>' +
       '</div>';
@@ -653,7 +654,7 @@
       '<div class="card feel-qcard" id="feel-qcard" data-item="' + esc(id) + '" data-stage="' + ui.stage + '" data-index="' + ui.index + '">' +
       '<div class="fq-meta">' + chip(q.category_name) + chip(q.area) + '</div>' +
       videoBlockHtml(q, a, vinfo) +
-      '<div class="fq-question"><div class="tiny fq-step">' + (ui.index + 1) + '번째 질문 (전체 ' + ids.length + '개)</div><p>' + esc(q.question) + '</p></div>' +
+      '<div class="fq-question"><div class="tiny fq-step">질문 ' + (ui.index + 1) + '</div><p>' + esc(q.question) + '</p></div>' +
       '<div class="fq-options" role="group" aria-label="보기">' + optionsHtml(q, a) + '</div>' +
       '<div class="fq-memo-wrap"><label class="tiny" for="feel-memo">내 말로 적기 (한 줄 · 최대 60자)</label>' +
       '<input type="text" id="feel-memo" class="fq-memo" maxlength="60" placeholder="예: 오른쪽 앞꿈치에 힘 주니 가벼워졌어요" value="' + esc((a && a.memo) || '') + '"></div>' +
