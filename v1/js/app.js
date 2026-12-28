@@ -1,7 +1,10 @@
 /* 알고 걷자 통합 보행분석 v1 — 화면 · localStorage · MediaPipe 연동 */
 (function () {
   'use strict';
-  var SC = window.AG_SCORING, AGT = window.AG_AGT, GP = window.AG_GP, GS = window.AG_GS, EX = window.AG_EX;
+  function boot() {
+  var SC = window.AG_SCORING, AGT = window.AG_AGT || null, GP = window.AG_GP, GS = window.AG_GS, EX = window.AG_EX;
+  /* 배포본에서 걸음 판단 100선(AGT) 잠금이 안 풀린 상태 = 암호문만 있고 window.AG_AGT 가 없음 */
+  var LOCKED = !AGT;
   var ENG = window.AGEngine, FEAT = window.AGFeatures;
   var FEEL = window.AGFeel;
   var WALK = window.WALKING100 ? window.WALKING100.sets[0].items : [];
@@ -20,7 +23,7 @@
     return EX_CATEGORY_ORDER.filter(function (c) { return counts[c]; }).map(function (c) { return { name: c, count: counts[c] }; })
       .concat(Object.keys(counts).filter(function (c) { return EX_CATEGORY_ORDER.indexOf(c) < 0; }).map(function (c) { return { name: c, count: counts[c] }; }));
   }
-  var AGTBYID = {}; AGT.types.forEach(function (t) { AGTBYID[t.id] = t; });
+  var AGTBYID = {}; if (AGT && AGT.types) AGT.types.forEach(function (t) { AGTBYID[t.id] = t; });
   var GSBYID = {}; GS.questions.forEach(function (q) { GSBYID[q.id] = q; });
   var SIDE_OPTS = GS.side_options || ['왼쪽', '오른쪽', '양쪽'];
   var GS_SAFETY_NOTICE = GS.safety_notice || '통증·저림·감각 저하가 계속되거나 심해지면 진료·전문의 상담을 권해 드립니다.';
@@ -73,6 +76,63 @@
 
   var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown', gpObserverMode: false, mirrorChoice: 'normal', mirrorTouched: false, handConfirm: null, handBy: 'self', lastRun: null, slots: {} };
   try { state.gpObserverMode = localStorage.getItem('agv1.gpObserverMode') === '1'; } catch (e) {}
+
+  /* ================= 걸음 판단 100선(AGT) 비밀번호 잠금 (2026-12-29) =================
+   *  배포본에는 AGT 자료가 암호문으로만 실린다(data/ag_agt.js · js/agt-lock.js).
+   *  비밀번호를 넣어 열면 이 기기에 열쇠를 기억하고 화면을 다시 불러온다 — 그때부터 AGT 가 정상 로드된다. */
+  function agtLockBoxHtml() {
+    return '<div class="agt-lock" data-agt-lock>' +
+      '<div class="agt-lock-head"><span aria-hidden="true">🔒</span> <b>알고걷자 윤남훈의 걸음 판단 100선(AGT)</b></div>' +
+      '<p class="agt-lock-lead">이 자료는 소장이 허락한 사람만 보는 <b>핵심 자료</b>라 잠가 두었어요. 비밀번호를 넣으면 열려요.</p>' +
+      '<div class="agt-lock-row"><label class="agt-lock-label">비밀번호 <input type="password" class="agt-lock-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>' +
+      '<button type="button" class="btn primary agt-lock-open" data-agt-lock-open>열기</button></div>' +
+      '<p class="tiny agt-lock-msg" role="status" aria-live="polite"></p>' +
+      '<p class="tiny agt-lock-hint">한 번 열면 이 기기에서는 다음에도 열려 있어요. 공용 기기에서는 연 뒤 「이 기기에서 다시 잠그기」를 눌러 주세요.</p>' +
+      '</div>';
+  }
+  function agtUnlockClick(btn) {
+    var box = btn && btn.closest ? btn.closest('[data-agt-lock]') : null; if (!box) return;
+    var input = box.querySelector('.agt-lock-input'), msgEl = box.querySelector('.agt-lock-msg');
+    var pw = input ? input.value : '';
+    if (!pw) { if (msgEl) msgEl.textContent = '비밀번호를 넣어 주세요.'; if (input) input.focus(); return; }
+    var L = window.AGLock;
+    if (!L || !L.tryUnlock) { if (msgEl) msgEl.textContent = '이 화면에서는 잠금을 풀 수 없어요 (HTTPS 주소로 열어 주세요).'; return; }
+    btn.disabled = true; if (msgEl) msgEl.textContent = '확인 중…';
+    L.tryUnlock(pw).then(function (r) {
+      if (r && r.ok) { if (msgEl) msgEl.textContent = '열렸어요 — 화면을 다시 불러옵니다…'; try { window.location.reload(); } catch (e) {} return; }
+      btn.disabled = false;
+      if (input) { try { input.select(); } catch (e) {} input.focus(); }
+      var reason = r && r.reason;
+      if (msgEl) msgEl.textContent = (reason === 'config' || reason === 'no-crypto')
+        ? '잠금 설정을 불러오지 못했어요. 잠시 뒤 다시 시도하거나 HTTPS 주소로 열어 주세요.'
+        : '비밀번호가 맞지 않아요. 다시 넣어 주세요.';
+    }).catch(function () { btn.disabled = false; if (msgEl) msgEl.textContent = '확인하지 못했어요. 잠시 뒤 다시 해 주세요.'; });
+  }
+  function agtRelockClick() {
+    try { if (window.AGLock && window.AGLock.relock) window.AGLock.relock(); } catch (e) {}
+    try { window.location.reload(); } catch (e) {}
+  }
+  /* 잠긴 상태에서 영상을 분석하려 할 때 — ① 탭 버튼 아래에 비밀번호 칸을 펼쳐 준다 */
+  function agtLockPrompt() {
+    var slot = $('#analyze-lock');
+    if (!slot) { toast('걸음 판단 100선(AGT)이 잠겨 있어요 — 비밀번호를 넣으면 열려요'); switchTab('result'); return; }
+    if (!slot.innerHTML) slot.innerHTML = agtLockBoxHtml();
+    slot.hidden = false;
+    try { slot.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+    var i = slot.querySelector('.agt-lock-input'); if (i) i.focus();
+    toast('걸음 판단 100선(AGT)이 잠겨 있어요 — 비밀번호를 넣어 주세요');
+  }
+  function enterLockedMode() {
+    var rr = $('#result-root');
+    if (rr) rr.innerHTML = '<div class="card" id="result-lock-card"><h2>② 지금 영상 결과 보기 — 🔒 잠김</h2>' + agtLockBoxHtml() +
+      '<p class="tiny">잠금을 풀면 ① 영상 올리기에서 영상을 분석해 결과를 볼 수 있어요. 다른 100선(정상 보행 패턴 · 잘못된 보행 패턴 · 신체감각 · 보행 교정 운동)은 ⑤ 보행 분석 기준 100선에서 그대로 볼 수 있어요.</p></div>';
+    var ir = $('#integrated-root'); if (ir) ir.innerHTML = '';
+    var hl = $('#history-list');
+    if (hl) hl.innerHTML = loadRecords().length
+      ? '<p class="tiny">🔒 걸음 판단 100선(AGT)이 잠긴 상태예요. 이 기기에 저장된 기록이 있지만 잠금을 풀고 화면을 다시 열면 이어서 볼 수 있어요.</p>'
+      : '<p class="tiny">저장된 기록이 없습니다.</p>';
+    var nh = $('#analyze-lock'); if (nh) { nh.innerHTML = ''; nh.hidden = true; }
+  }
 
   /* ================= 촬영 방향 선택(다섯 칸: 왼쪽 옆모습 · 오른쪽 옆모습 · 뒷모습 · 앞모습(정면) · 통합) =================
    *  · 왼쪽 옆모습 = 옛 「옆모습」 + 카메라가 걷는 분의 왼쪽 → view 'side', cameraSide 'left'
@@ -146,6 +206,7 @@
       '<div class="tiny hc-state" id="hand-confirm-state">' + stateTxt + (hc.applied === false && ans ? ' — 가까운 쪽 다리를 판별하지 못해 계산에는 적용하지 못했습니다' : '') + '</div></div>';
   }
   function rerunLast() {
+    if (LOCKED) { agtLockPrompt(); return; }
     var lr = state.lastRun; if (!lr) return;
     var opts = { fps: lr.fps, cameraSide: lr.cameraSide, mirror: lr.mirror.value, mirrorSource: lr.mirror.source, mirrorBasis: lr.mirror.basis, handConfirm: state.handConfirm, handBy: handByLabel() };
     var an;
@@ -531,6 +592,7 @@
 
   /* ================= ① 영상 올리기 ================= */
   $('#btn-demo-synth').addEventListener('click', function () {
+    if (LOCKED) { agtLockPrompt(); return; }
     // 합성 랜드마크 시퀀스(걸음 사건 검출→각도→점수→판정 전체 경로 시험)
     var view = currentViewSel(), an;
     var mirrorR = { value: state.mirrorTouched ? state.mirrorChoice : 'normal', source: state.mirrorTouched ? 'user' : 'default', basis: null };
@@ -747,6 +809,7 @@
 
   /** 담긴 영상들(네 방향 + 통합)을 차례로 자동 분석 — 진행 상황에 지금 분석 중인 방향을 표시 */
   async function analyzeSlots(opts) {
+    if (LOCKED) { agtLockPrompt(); return { ok: false, error: 'locked', done: [], failed: [] }; }
     opts = opts || {};
     var exec = opts.exec || analyzeSlotFile;
     var keys = SLOT_KEYS.filter(function (k) { return state.slots[k] && state.slots[k].file; });
@@ -793,7 +856,7 @@
     }
     return { ok: done.length > 0, done: done, failed: failed };
   }
-  $('#btn-analyze-video').addEventListener('click', function () { analyzeSlots(); });
+  $('#btn-analyze-video').addEventListener('click', function () { if (LOCKED) { agtLockPrompt(); return; } analyzeSlots(); });
 
   $('#photo-file').addEventListener('change', function () {
     var f = this.files[0];
@@ -809,6 +872,7 @@
 
   /* ================= 공통: 점수·판정 → 결과 렌더 ================= */
   function runBoundary(items, view, mode, analysis, meta) {
+    if (LOCKED) { agtLockPrompt(); return null; }
     meta = meta || {};
     state.items = items; state.view = view; state.mode = mode; state.analysis = analysis || null;
     var res = ENG.judge(items, AGT.types, SC);
@@ -1953,7 +2017,9 @@
           }).join('') + '</div>';
       }).join('');
     } else if (kind === 'agt') {
-      h = '<p class="tiny">알고걷자 윤남훈의 걸음 판단 100선(AGT) — 3축 짝짓기: ① 정상 보행 패턴 100선 ② 영상에서 본 걷기 패턴 ③ 신체감각 100선(임시) + ④ 보행점수 20항목.</p>' +
+      if (LOCKED) { root.innerHTML = agtLockBoxHtml(); return; }
+      h = '<p class="tiny">🔓 잠금 풀림 — 이 기기에 기억되어 다음에도 열려요. <button type="button" class="btn small" id="btn-agt-relock">이 기기에서 다시 잠그기</button></p>' +
+        '<p class="tiny">알고걷자 윤남훈의 걸음 판단 100선(AGT) — 3축 짝짓기: ① 정상 보행 패턴 100선 ② 영상에서 본 걷기 패턴 ③ 신체감각 100선(임시) + ④ 보행점수 20항목.</p>' +
         AGT.types.map(function (t) {
         return '<details class="item-card"><summary><b>' + esc(agtLabel(agtNo(t))) + ' · ' + esc(t.name) + '</b> <span class="concl-plain-inline">' + esc(t.plain || '') + '</span> <span class="tiny">' + esc(t.problem_area) + '</span></summary>' +
           '<div><b>' + esc(t.plain || '') + '</b></div>' +
@@ -2080,10 +2146,32 @@
       FEEL.onShow();
     }
   });
-  renderHistory();
-  initResultViews();
-  renderDataList('gp');
+  document.addEventListener('click', function (e) {
+    var el = e.target;
+    var ob = el && el.closest ? el.closest('[data-agt-lock-open]') : null;
+    if (ob) { e.preventDefault(); agtUnlockClick(ob); return; }
+    var rb = el && el.closest ? el.closest('#btn-agt-relock') : null;
+    if (rb) { e.preventDefault(); agtRelockClick(); return; }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target || !e.target.classList || !e.target.classList.contains('agt-lock-input')) return;
+    var box = e.target.closest ? e.target.closest('[data-agt-lock]') : null;
+    var b = box && box.querySelector('[data-agt-lock-open]');
+    if (b) { e.preventDefault(); agtUnlockClick(b); }
+  });
+  if (LOCKED) {
+    enterLockedMode();
+    renderDataList('gp');
+  } else {
+    renderHistory();
+    initResultViews();
+    renderDataList('gp');
+  }
   window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, gsCatName: gsCatName, isSafetyQ: isSafetyQ, collectGp: collectGp, typeDetail: typeDetail, gpItemHtml: gpItemHtml, showResultView: showResultView, storeResultForView: storeResultForView, resultViewTabHtml: resultViewTabHtml, loadResultsByView: loadResultsByView, viewLabel: viewLabel, samplingConfig: { targetFps: SAMPLE_FPS, maxFrames: MAX_SAMPLE_FRAMES }, FEEL: FEEL, feelGsMap: feelGsMap, feelSummaryBodyHtml: feelSummaryBodyHtml,
     VIEW_KEYS: VIEW_KEYS, INT_KEYS: INT_KEYS, SLOT_KEYS: SLOT_KEYS, normalizeResultKey: normalizeResultKey, resultKeyFor: resultKeyFor, setSlotFile: setSlotFile, updateAllSlotUI: updateAllSlotUI, analyzeSlots: analyzeSlots, analyzeSlotFile: analyzeSlotFile, detectClock: DETECT_CLOCK, integratedData: integratedData, renderIntegrated: renderIntegrated, recordViewKey: recordViewKey, recordDirChip: recordDirChip };
   updateAllSlotUI();
+  }
+  /* 잠긴 배포본에서는 설정을 읽고(이 기기에 기억된 열쇠가 있으면 조용히 풀고) 준비가 끝난 뒤에 앱을 시작한다. 평문(개발본)은 바로 시작. */
+  if (window.AGLock && window.AGLock.ready) window.AGLock.ready.then(function () { boot(); });
+  else boot();
 })();

@@ -19,7 +19,8 @@
 - ① 영상 분석(MediaPipe Pose Landmarker 자체 호스팅, `v1/vendor/`) · ② 수동 체크(20항목) → ③ 결과: 점수 100 → 결론 100선(AGT) + 보행적 이유 + 해결 운동·드릴·큐
 - ④ 기록·비교(localStorage) · 신체감각 기록(GS-100, 좌/우/양쪽 위치 버튼) · 운동 후 소감 → 다음 단계 해결책
 - ⑤ 자료 100선: 잘못된 보행패턴 100선(GP) · 신체감각 100선(GS, 10분류) · 운동 100선(EX) · 복합 유형 100(AGT) · 보행 100선(원본)
-- 파일: `v1/index.html`, `v1/css/style.css`, `v1/js/{engine,features,app}.js`, `v1/data/ag_*.js`·`walk100.js`, `v1/media/`(EX-001 시범 영상), `v1/vendor/`(MediaPipe, Apache-2.0)
+- **잠금**: 「걸음 판단 100선(AGT)」 내용은 `v1/data/ag_agt.js` 에 암호문(AES-256-GCM)만 싣고 `v1/js/agt-lock.js` 가 비밀번호로만 푼다(설정 `v1/data/agt-lock.json` — SHA-256 해시·솔트·IV, 원래 비밀번호는 저장 안 함). 잠겨 있으면 ⑤ AGT 목록·② 결과는 잠금 칸만 보이고 영상 분석은 안 된다. 맞는 비밀번호를 넣으면 이 기기에 열쇠를 기억(localStorage)하고 화면을 다시 불러와 열린다 · 목록 위 「이 기기에서 다시 잠그기」.
+- 파일: `v1/index.html`, `v1/css/style.css`, `v1/js/{engine,features,app,agt-lock}.js`, `v1/data/ag_*.js`·`walk100.js`·`agt-lock.json`, `v1/media/`(EX-001 시범 영상), `v1/vendor/`(MediaPipe, Apache-2.0)
 - 영상은 브라우저 안에서만 처리되며 서버로 보내지 않습니다. 기록은 이 기기의 `localStorage`에만 남습니다.
 
 ## 재미로 보는 (`fun/`)
