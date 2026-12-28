@@ -30,8 +30,14 @@
   var KEY = 'agv1.records';
   var FBKEY = 'agv1.feedback';
   var GSKEY_PREFIX = 'agv1.gs.';
+  /* 2026-12-28: 방향별 결과 보관 — 한 방향을 다시 분석해도 다른 방향 결과는 덮어쓰지 않는다 */
+  var RVKEY = 'agv1.resultsByView';
+  var RACTIVE = 'agv1.activeResultView';
+  var VIEW_KEYS = ['side', 'rear', 'front', 'combined'];
+  var VIEW_LABEL = { side: '옆모습', rear: '뒷모습', front: '정면', combined: '통합', all: '방향 제한 없음' };
+  function viewLabel(v) { return VIEW_LABEL[v] || v || '방향 미지정'; }
 
-  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '' };
+  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null };
 
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
@@ -303,8 +309,9 @@
     // 합성 랜드마크 시퀀스(걸음 사건 검출→각도→점수→판정 전체 경로 시험)
     var view = $('#view-select').value;
     var prof = { heelFirstDeg: 3, toeOffDeg: 5, kneeLoadDeg: 5, hyperExtDeg: 4, hipContactDeg: 12, hipAcceptDeg: 5, hipExtDeg: 4, shoulderHipCoupling: 0.5, headForward: 0.09, armSwingAmp: 0.05, armAsym: 0.45, trunkOscDeg: 5, stanceAsym: 0.12, kneeAsym: 0.25, stepCv: 0.11 };
-    if (view === 'rear') prof = { heelFirstDeg: 8, toeOffDeg: 12, kneeLoadDeg: 14, hyperExtDeg: 1, hipContactDeg: 16, hipAcceptDeg: 7, hipExtDeg: 8, shoulderHipCoupling: 0.4, headForward: 0.05, armSwingAmp: 0.05, armAsym: 0.35, trunkOscDeg: 4, stanceAsym: 0.08, kneeAsym: 0.15, stepCv: 0.06 };
-    var frames = FEAT.makeSyntheticGait(prof);
+    if (view === 'rear' || view === 'front') prof = { heelFirstDeg: 8, toeOffDeg: 12, kneeLoadDeg: 14, hyperExtDeg: 1, hipContactDeg: 16, hipAcceptDeg: 7, hipExtDeg: 8, shoulderHipCoupling: 0.4, headForward: 0.05, armSwingAmp: 0.05, armAsym: 0.35, trunkOscDeg: 4, stanceAsym: 0.08, kneeAsym: 0.15, stepCv: 0.06 };
+    // 뒷모습·정면은 같은 2D 투영(좌우 부호만 다름)이라 뒷모습 합성 시퀀스(reach 접지)를 쓴다.
+    var frames = (view === 'rear' || view === 'front') ? FEAT.makeSyntheticRearGait(prof) : FEAT.makeSyntheticGait(prof);
     var an = FEAT.analyzeFrames(frames, { view: view, fps: 30 });
     if (!an.ok) { toast(an.error || '합성 분석 실패'); return; }
     finishAnalysis(an, 'synthetic');
@@ -418,8 +425,74 @@
     var res = ENG.judge(items, AGT.types, SC);
     res.analysis = analysis || null; res.mode = mode; res.view = view;
     state.result = res;
+    storeResultForView(view);
+    renderResultTabs();
     renderResult();
     switchTab('result');
+  }
+
+  /* ================= 방향별 결과 보관(덮어쓰기 금지) · localStorage 보존 ================= */
+  function loadResultsByView() { try { var o = JSON.parse(localStorage.getItem(RVKEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+  function saveResultsByView(map) { try { localStorage.setItem(RVKEY, JSON.stringify(map)); return true; } catch (e) { return false; } }
+  function cloneResultForStore(res) {
+    // ranked·candidates는 화면에 쓰지 않으므로 저장에서 뺀다(용량 절약). 나머지는 그대로 보존해 다시 그린다.
+    try { return JSON.parse(JSON.stringify(res, function (k, v) { if (k === 'ranked' || k === 'candidates') return undefined; return v; })); } catch (e) { return null; }
+  }
+  function storeResultForView(viewKey) {
+    if (!state.result) return null;
+    var key = viewKey || state.view || 'side';
+    var clean = cloneResultForStore(state.result);
+    if (!clean) return null;
+    var map = state.resultsByView || (state.resultsByView = loadResultsByView());
+    map[key] = { view: key, mode: state.mode, items: Object.assign({}, state.items), result: clean, savedAt: new Date().toISOString() };
+    state.resultsByView = map;
+    var ok = saveResultsByView(map);
+    state.activeResultView = key;
+    try { localStorage.setItem(RACTIVE, key); } catch (e) {}
+    return ok;
+  }
+  function resultViewTabHtml() {
+    return VIEW_KEYS.map(function (k) {
+      var snap = state.resultsByView && state.resultsByView[k];
+      var on = state.activeResultView === k;
+      var st = snap ? (snap.result && snap.result.score ? (snap.result.score.total.status === '보류' ? '보류' : fmtScore(snap.result.score.total.converted) + '점') : '결과 있음') : '아직 없음';
+      return '<button type="button" class="rtab' + (on ? ' on' : '') + (snap ? ' has' : ' none') + '" data-rview="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + esc(VIEW_LABEL[k]) + '</b><small>' + esc(st) + '</small></button>';
+    }).join('');
+  }
+  function renderResultTabs() {
+    var root = $('#result-view-tabs'); if (!root) return;
+    root.innerHTML = resultViewTabHtml();
+    $$('.rtab', root).forEach(function (b) { b.addEventListener('click', function () { showResultView(b.dataset.rview); }); });
+  }
+  function showResultView(k) {
+    if (VIEW_KEYS.indexOf(k) < 0) return;
+    state.activeResultView = k;
+    var snap = state.resultsByView && state.resultsByView[k];
+    try { localStorage.setItem(RACTIVE, k); } catch (e) {}
+    if (snap && snap.result) {
+      state.result = snap.result; state.analysis = snap.result.analysis || null;
+      state.items = Object.assign({}, snap.items); state.view = snap.view || k; state.mode = snap.mode || snap.result.mode;
+      renderResultTabs(); renderResult();
+    } else {
+      renderResultTabs();
+      $('#result-root').innerHTML = '<div class="card empty-view" id="empty-view-card"><h2>' + esc(VIEW_LABEL[k]) + ' 결과 — 아직 없음</h2>' +
+        '<p class="tiny">① 영상 분석에서 촬영 방향을 「' + esc(VIEW_LABEL[k]) + '」로 골라 분석하면 이 탭에 따로 남습니다. 한 방향을 다시 분석해도 다른 방향의 결과는 그대로 남아 있습니다.</p></div>';
+    }
+  }
+  function initResultViews() {
+    state.resultsByView = loadResultsByView();
+    var active = null; try { active = localStorage.getItem(RACTIVE); } catch (e) {}
+    if (!active || !state.resultsByView[active]) {
+      for (var i = VIEW_KEYS.length - 1; i >= 0; i--) { if (state.resultsByView[VIEW_KEYS[i]]) { active = VIEW_KEYS[i]; break; } }
+    }
+    state.activeResultView = active || null;
+    renderResultTabs();
+    if (active && state.resultsByView[active]) {
+      var snap = state.resultsByView[active];
+      state.result = snap.result; state.analysis = (snap.result && snap.result.analysis) || null;
+      state.items = Object.assign({}, snap.items); state.view = snap.view || active; state.mode = snap.mode || snap.result.mode;
+      renderResult();
+    }
   }
 
   function evidenceHtml(res) {
@@ -881,10 +954,15 @@
     toast('감각 기록을 저장했습니다 (느낌 ' + Object.keys(gs).length + '개)');
   });
 
+  function recordDirChip(r) {
+    var v = (r && r.view) || 'all';
+    return '<span class="chip dir-chip dir-' + esc(v) + '" data-dir="' + esc(v) + '">' + esc(viewLabel(v)) + '</span>';
+  }
+  function recordDateKey(r) { var d = new Date(r.date); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function renderHistory() {
     var list = loadRecords();
     var selA = $('#cmp-a'), selB = $('#cmp-b');
-    var opts = list.map(function (r) { return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + '</option>'; }).join('');
+    var opts = list.map(function (r) { return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + '</option>'; }).join('');
     selA.innerHTML = opts; selB.innerHTML = opts;
     if (list.length > 1) { selA.value = list[1].id; selB.value = list[0].id; }
     // 소감 기록 선택상자
@@ -893,7 +971,7 @@
       var fbMap = loadFeedback();
       var prevSel = fbsel.value;
       fbsel.innerHTML = list.length ? list.map(function (r) {
-        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + (fbMap[r.id] ? ' · 소감 있음' : '') + '</option>';
+        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + (fbMap[r.id] ? ' · 소감 있음' : '') + '</option>';
       }).join('') : '<option value="">저장된 기록이 없습니다 — ③ 결과에서 기록에 저장하세요</option>';
       if (list.length && prevSel && list.some(function (r) { return r.id === prevSel; }) && list.length === state.fbListLen) fbsel.value = prevSel;
       else if (list.length) fbsel.value = list[0].id;
@@ -906,7 +984,7 @@
     if (gsel) {
       var gprev = gsel.value;
       gsel.innerHTML = list.length ? list.map(function (r) {
-        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + '</option>';
+        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(viewLabel(r.view)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt || '보류') + '</option>';
       }).join('') : '<option value="">저장된 기록이 없습니다 — ③ 결과에서 기록에 저장하세요</option>';
       if (list.length && gprev && list.some(function (r) { return r.id === gprev; })) gsel.value = gprev;
       else if (list.length) gsel.value = list[0].id;
@@ -914,9 +992,17 @@
     }
     var root = $('#history-list');
     if (!list.length) { root.innerHTML = '<p class="tiny">저장된 기록이 없습니다.</p>'; return; }
-    root.innerHTML = list.map(function (r) {
-      return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt || '판정 보류') + ' ' + esc(r.agtName || '') + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(r.view) + ' · 판단 ' + r.judgeable + '/20</span>' + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
-        '<button class="btn small danger" data-del="' + r.id + '">삭제</button></div>';
+    // 같은 날짜(같은 묶음) 기록은 한 묶음으로 보여 주고, 각 기록에는 촬영 방향 배지를 붙인다.
+    var groups = [], gmap = {};
+    list.forEach(function (r) { var k = recordDateKey(r); if (!gmap[k]) { gmap[k] = { date: k, rows: [] }; groups.push(gmap[k]); } gmap[k].rows.push(r); });
+    root.innerHTML = groups.map(function (g) {
+      var dirs = {}; g.rows.forEach(function (r) { dirs[r.view || 'all'] = 1; });
+      var dirTxt = Object.keys(dirs).map(function (v) { return viewLabel(v); }).join(' · ');
+      return '<div class="record-group" data-group-date="' + esc(g.date) + '"><div class="record-group-head"><b>' + esc(g.date) + '</b> <span class="tiny">기록 ' + g.rows.length + '개 · ' + esc(dirTxt) + '</span></div>' +
+        g.rows.map(function (r) {
+          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt || '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(viewLabel(r.view)) + ' · 판단 ' + r.judgeable + '/20</span>' + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
+            '<button class="btn small danger" data-del="' + r.id + '">삭제</button></div>';
+        }).join('') + '</div>';
     }).join('');
     $$('#history-list [data-del]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -960,6 +1046,7 @@
     var worse = rows.filter(function (r) { return r.d !== null && r.d < 0; });
     var dTotal = (A.converted !== null && B.converted !== null) ? (B.converted - A.converted) : null;
     var html = '<div class="area-box"><div class="tiny">비교 A → B</div>' +
+      '<div class="tiny cmp-dirs">A ' + recordDirChip(A) + ' → B ' + recordDirChip(B) + (A.view !== B.view ? ' <span class="chip warn">서로 다른 촬영 방향 묶음</span>' : '') + '</div>' +
       '<div class="pa">' + (A.converted === null ? '보류' : fmtScore(A.converted) + '점') + ' → ' + (B.converted === null ? '보류' : fmtScore(B.converted) + '점') +
       (dTotal === null ? '' : ' <span class="' + (dTotal > 0 ? 'delta-up' : (dTotal < 0 ? 'delta-down' : 'delta-same')) + '">(' + (dTotal > 0 ? '+' : '') + fmtScore(dTotal) + ')</span>') + '</div>' +
       '<div class="tiny">유형 A: ' + esc(A.agt || '보류') + ' ' + esc(A.agtName || '') + ' → B: ' + esc(B.agt || '보류') + ' ' + esc(B.agtName || '') + '</div>' +
@@ -1112,6 +1199,7 @@
   bindGpContainer($('#result-root'));
   var tl = $('#three-langs'); if (tl) tl.dataset.sentence = THREE_LANGS_SENTENCE;
   renderHistory();
+  initResultViews();
   renderDataList('gp');
-  window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, gsCatName: gsCatName, isSafetyQ: isSafetyQ, collectGp: collectGp, typeDetail: typeDetail, gpItemHtml: gpItemHtml, samplingConfig: { targetFps: SAMPLE_FPS, maxFrames: MAX_SAMPLE_FRAMES } };
+  window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, gsCatName: gsCatName, isSafetyQ: isSafetyQ, collectGp: collectGp, typeDetail: typeDetail, gpItemHtml: gpItemHtml, showResultView: showResultView, storeResultForView: storeResultForView, resultViewTabHtml: resultViewTabHtml, loadResultsByView: loadResultsByView, viewLabel: viewLabel, samplingConfig: { targetFps: SAMPLE_FPS, maxFrames: MAX_SAMPLE_FRAMES } };
 })();
