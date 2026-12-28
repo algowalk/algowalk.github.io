@@ -892,8 +892,10 @@
       toeOutRatio: 0.08,    // (발끝−뒤꿈치 바깥 x) / 어깨폭 (+ toe-out / − toe-in)
       kneeValgusDeg: 3,     // 무릎 안쪽(외반) 벗어난 각(도)
       stanceAsym: 0,        // 좌우 지지 시간 비대칭
-      armSwing: 0.03        // 팔 좌우 흔들 진폭(정규화 좌표)
+      armSwing: 0.03,       // 팔 좌우 흔들 진폭(정규화 좌표)
+      faceVisibility: null  // 얼굴(코·눈·귀) 가시율 — 기본은 visibility 와 같다. 통합 모드 앞/뒤 구분 시험에서 낮춰 쓴다.
     }, profile || {});
+    var faceV = p.faceVisibility === null || p.faceVisibility === undefined ? p.visibility : p.faceVisibility;
     var frames = [], n = Math.round(p.fps * p.duration);
     var trunkLen = 0.30, shW = 0.26, hipW = 0.13, hipX0 = 0.5, hipY0 = 0.40;
     var sL = 0.60 * (1 + p.stanceAsym / 2), sR = 0.60 * (1 - p.stanceAsym / 2);
@@ -919,12 +921,13 @@
       var shMid = { x: hipX0 + 0.004 * sn, y: hipMid.y - trunkLen };
       var dY = p.shoulderHeightRatio * shW / 2;
       var sLp = { x: shMid.x - shW / 2, y: shMid.y - dY }, sRp = { x: shMid.x + shW / 2, y: shMid.y + dY };
-      function put(i, pt) { lm[i] = { x: pt.x, y: pt.y, z: 0, visibility: p.visibility }; }
+      function put(i, pt, vv) { lm[i] = { x: pt.x, y: pt.y, z: 0, visibility: vv === undefined ? p.visibility : vv }; }
       put(LM.L_SHOULDER, sLp); put(LM.R_SHOULDER, sRp);
       // 머리(귀는 어깨 중심 바로 위)
-      put(LM.NOSE, { x: shMid.x, y: shMid.y - 0.09 });
-      put(LM.L_EAR, { x: shMid.x - 0.01, y: shMid.y - 0.07 });
-      put(LM.R_EAR, { x: shMid.x + 0.01, y: shMid.y - 0.07 });
+      put(LM.NOSE, { x: shMid.x, y: shMid.y - 0.09 }, faceV);
+      put(LM.L_EAR, { x: shMid.x - 0.01, y: shMid.y - 0.07 }, faceV);
+      put(LM.R_EAR, { x: shMid.x + 0.01, y: shMid.y - 0.07 }, faceV);
+      lm[2] = { x: shMid.x - 0.02, y: shMid.y - 0.085, z: 0, visibility: faceV }; lm[5] = { x: shMid.x + 0.02, y: shMid.y - 0.085, z: 0, visibility: faceV };
       [['L', -1, 0, sL], ['R', 1, 0.5, sR]].forEach(function (cfg) {
         var side = cfg[0], sgn = cfg[1], q = (ph + cfg[2]) % 1, s = cfg[3];
         var hipP = { x: hipMid.x + sgn * hipW / 2, y: hipMid.y };
@@ -946,11 +949,186 @@
     return frames;
   }
 
+  /* ========== 통합 촬영 모드 (2026-12-28) — 앞·뒤·옆이 섞인 영상을 구간으로 자동 분류 ==========
+   *  프레임별 근거: 몸통 대비 어깨·골반의 좌우 폭(widthRatio), 어깨 좌우 깊이 차이(dz), 얼굴(코·눈) 가시율.
+   *   - 폭 비율 ≥ 0.42 → 정면 쪽(앞/뒤). 얼굴이 보이면 앞(걷어옴), 안 보이면 뒤(걷어감)
+   *   - 폭 비율 ≤ 0.28 → 옆
+   *   - 그 사이는 깊이 차이가 크면(≥0.45) 옆, 아니면 불명
+   *  구간 최소 길이 1.2초·12프레임 미만은 불명으로 버림. 각 구간에는 그 방향에서 판단 가능한 항목만 계산하고,
+   *  합칠 때는 판단한 구간 점수의 평균(반올림), 판단 못 한 항목은 0(분모 제외) — 기존 score() 규칙 그대로. */
+  var COMBINED_MIN_FRAMES = 12, COMBINED_MIN_SEC = 1.2, COMBINED_GAP_FRAMES = 6;
+  function frameViewSignals(sm) {
+    var out = [];
+    sm.forEach(function (fr) {
+      var p = fr.landmarks;
+      function V(i) { var q = p[i]; return q && q.visibility !== undefined ? q.visibility : 0; }
+      function present(i) { var q = p[i]; return !!q && (q.visibility === undefined ? true : q.visibility > 0) && ((q.x || 0) !== 0 || (q.y || 0) !== 0); }
+      var shL = p[11] || { x: 0, y: 0, z: 0 }, shR = p[12] || { x: 0, y: 0, z: 0 }, hpL = p[23] || { x: 0, y: 0, z: 0 }, hpR = p[24] || { x: 0, y: 0, z: 0 };
+      var shMid = { x: (shL.x + shR.x) / 2, y: (shL.y + shR.y) / 2 }, hpMid = { x: (hpL.x + hpR.x) / 2, y: (hpL.y + hpR.y) / 2 };
+      var scale = Math.hypot(shMid.x - hpMid.x, shMid.y - hpMid.y) || 0.3;
+      var shW = Math.abs(shL.x - shR.x), hipW = Math.abs(hpL.x - hpR.x);
+      var widthRatio = Math.max(shW, hipW) / scale;
+      var dz = Math.abs((shL.z || 0) - (shR.z || 0)) / scale;
+      var fv = [];
+      [0, 2, 5].forEach(function (i) { if (present(i)) fv.push(V(i)); });
+      var faceVis = fv.length ? mean(fv) : null;
+      var torsoVis = mean([V(11), V(12), V(23), V(24)]);
+      var view = 'unknown', conf = 0;
+      if (torsoVis >= 0.4) {
+        if (widthRatio >= 0.42) {
+          view = (faceVis !== null && faceVis < 0.5) ? 'rear' : 'front';
+          conf = clamp(0.25 + (widthRatio - 0.42) / 0.25 * 0.45 + (faceVis !== null ? Math.abs(faceVis - 0.5) / 0.5 * 0.30 : 0), 0, 1);
+        } else if (widthRatio <= 0.28) {
+          view = 'side';
+          conf = clamp(0.25 + (0.28 - widthRatio) / 0.15 * 0.45 + (dz >= 0.35 ? 0.30 : 0.10), 0, 1);
+        } else if (dz >= 0.45) { view = 'side'; conf = 0.35; }
+      }
+      out.push({ view: view, conf: Math.round(conf * 100) / 100, widthRatio: Math.round(widthRatio * 100) / 100, faceVis: faceVis === null ? null : Math.round(faceVis * 100) / 100, dz: Math.round(dz * 100) / 100 });
+    });
+    return out;
+  }
+  function segDirection(smSub) { // 화면 이동 방향 — 골반 중심 x의 앞 30%와 뒤 30% 중앙값 차이
+    var n = smSub.length; if (n < 4) return null;
+    function hipx(f) { var p = f.landmarks; var a = p[23] || { x: 0 }, b = p[24] || { x: 0 }; return (a.x + b.x) / 2; }
+    function trunkScale(f) { var p = f.landmarks; var a = p[11] || { x: 0, y: 0 }, b = p[12] || { x: 0, y: 0 }, c = p[23] || { x: 0, y: 0 }, d = p[24] || { x: 0, y: 0 }; return Math.hypot((a.x + b.x) / 2 - (c.x + d.x) / 2, (a.y + b.y) / 2 - (c.y + d.y) / 2) || 0.3; }
+    var k = Math.max(2, Math.round(n * 0.3));
+    var x1 = median(smSub.slice(0, k).map(hipx)), x2 = median(smSub.slice(n - k).map(hipx));
+    var sc = median(smSub.map(trunkScale));
+    var dx = x2 - x1;
+    if (Math.abs(dx) < Math.max(0.05, 0.6 * sc)) return null;
+    return dx > 0 ? 'right' : 'left';
+  }
+  function analyzeCombined(frames, opts) {
+    opts = opts || {};
+    var fps = opts.fps || 30;
+    var scoring = global.AG_SCORING;
+    var sm = smoothFrames(frames, opts.alpha || 0.5);
+    var n = sm.length;
+    var res = {
+      ok: true, view: 'combined', fps: fps, frames: n, visibility: visibilityRate(sm), metrics: {}, items: {}, evidence: {}, events: {},
+      sideCompare: null, sideAiDisabled: true, sideAiNote: '통합 영상은 구간별 좌우 비교를 하나로 합치지 않아 패턴 좌우 자동 추정을 비워 두었습니다. 좌우가 중요하면 옆모습 영상으로 따로 분석해 주세요.'
+    };
+    var itCodes = []; scoring.domains.forEach(function (d) { d.items.forEach(function (it) { itCodes.push(it.code); }); });
+    itCodes.forEach(function (c) { res.items[c] = 0; res.evidence[c] = { score: 0, reason: '통합 영상에서 이 항목을 판단할 수 있는 구간이 없었습니다' }; });
+    var sig = frameViewSignals(sm);
+    var runs = [];
+    sig.forEach(function (s, i) {
+      var last = runs[runs.length - 1];
+      if (last && last.label === s.view) { last.i1 = i; last.confs.push(s.conf); }
+      else runs.push({ label: s.view, i0: i, i1: i, confs: [s.conf] });
+    });
+    // 옆 구간은 이동 방향이 바뀌는 곳(사람이 돌아설 때)에서 다시 나눈다 — 왼쪽/오른쪽 시점이 뒤바뀌므로
+    var runs2 = [];
+    runs.forEach(function (r) {
+      if (r.label !== 'side' || (r.i1 - r.i0 + 1) < 8) { runs2.push(r); return; }
+      var xs = [];
+      for (var i = r.i0; i <= r.i1; i++) { var pp = sm[i].landmarks; xs.push((((pp[23] || {}).x || 0) + ((pp[24] || {}).x || 0)) / 2); }
+      var w = Math.max(2, Math.round(fps * 0.4));
+      var signs = xs.map(function (_, j) { var d = xs[Math.min(xs.length - 1, j + w)] - xs[Math.max(0, j - w)]; return Math.abs(d) < 0.03 ? 0 : (d > 0 ? 1 : -1); });
+      var cur = null, subs = [];
+      signs.forEach(function (s, j) {
+        if (s === 0 && cur) s = cur.sign;
+        if (!cur || (s !== 0 && s !== cur.sign)) { cur = { sign: s, a: r.i0 + j, b: r.i0 + j, confs: [r.confs[j]] }; subs.push(cur); }
+        else { cur.b = r.i0 + j; cur.confs.push(r.confs[j]); }
+      });
+      if (subs.length <= 1) { runs2.push(r); return; }
+      subs.forEach(function (sub) { runs2.push({ label: 'side', i0: sub.a, i1: sub.b, confs: sub.confs, splitByDir: true }); });
+    });
+    runs = runs2;
+    var minFrames = Math.max(COMBINED_MIN_FRAMES, Math.ceil(fps * COMBINED_MIN_SEC));
+    var kept = [], dropped = 0;
+    runs.forEach(function (r) {
+      var cnt = r.i1 - r.i0 + 1, dur = cnt / fps;
+      r.frames = cnt; r.durSec = Math.round(dur * 10) / 10; r.conf = mean(r.confs);
+      if (r.label !== 'unknown' && cnt >= minFrames && dur >= COMBINED_MIN_SEC - 1e-9) kept.push(r);
+      else if (r.label !== 'unknown') dropped++;
+    });
+    var merged = [];
+    kept.forEach(function (r) {
+      var last = merged[merged.length - 1];
+      // 방향으로 쪼갠 옆 구간은 다시 합치지 않는다(돌아선 것을 한 구간으로 뭉치면 방향이 사라진다)
+      if (last && last.label === r.label && !r.splitByDir && !last.splitByDir && (r.i0 - last.i1 - 1) <= COMBINED_GAP_FRAMES) {
+        last.i1 = r.i1; last.frames = last.i1 - last.i0 + 1; last.durSec = Math.round(last.frames / fps * 10) / 10; last.conf = (last.conf + r.conf) / 2; last.confs = last.confs.concat(r.confs);
+      } else merged.push(r);
+    });
+    var userCam = (opts.cameraSide === 'left' || opts.cameraSide === 'right') ? opts.cameraSide : null;
+    var segs = [], stepsTotal = 0;
+    merged.forEach(function (r, k) {
+      var sub = frames.slice(r.i0, r.i1 + 1);
+      var dir = r.label === 'side' ? segDirection(sm.slice(r.i0, r.i1 + 1)) : null;
+      var camSees = null, camSource = null;
+      if (r.label === 'side') {
+        if (userCam) { camSource = 'user'; camSees = (dir && dir !== userCam) ? (userCam === 'left' ? 'right' : 'left') : userCam; }
+        else if (dir) { camSource = 'image'; camSees = dir; }
+      }
+      var an = analyzeFrames(sub, { view: r.label, fps: fps, cameraSide: camSees });
+      var judged = 0; if (an.ok) itCodes.forEach(function (c) { if (an.items[c] > 0) judged++; });
+      if (an.ok) stepsTotal += (an.events && an.events.steps) || 0;
+      var directionText = r.label !== 'side' ? null : (dir === 'left' ? '옆→왼쪽 이동' : dir === 'right' ? '옆→오른쪽 이동' : '옆·이동 방향 불명');
+      segs.push({
+        no: k + 1, view: r.label, viewLabel: VIEW_NAME[r.label], startT: Math.round(sm[r.i0].t * 100) / 100, endT: Math.round(sm[r.i1].t * 100) / 100,
+        durSec: r.durSec, frames: r.frames, ok: !!an.ok, error: an.error || null, judgeable: judged,
+        confidence: an.ok ? (r.conf >= 0.55 ? '중간' : '낮음') : '낮음', directionText: directionText,
+        imageDir: dir, cameraSees: camSees, cameraSource: camSource, sideInfo: an.sideInfo || null,
+        items: an.ok ? an.items : null, evidence: an.ok ? an.evidence : null, metrics: an.ok ? an.metrics : null,
+        visibility: an.visibility, steps: an.ok ? (an.events.steps || 0) : 0, _an: an
+      });
+    });
+    itCodes.forEach(function (c) {
+      var parts = segs.filter(function (s) { return s.ok && s._an.items[c] > 0; }).map(function (s) { return { no: s.no, view: s.viewLabel, score: s._an.items[c], reason: s._an.evidence[c].reason, metric: s._an.evidence[c].metric }; });
+      if (!parts.length) return;
+      var sc2 = clamp(Math.round(mean(parts.map(function (p) { return p.score; }))), 1, 5);
+      res.items[c] = sc2;
+      res.evidence[c] = { score: sc2, reason: parts.map(function (p) { return '[구간' + p.no + ' ' + p.view + '] ' + p.reason; }).join(' / '), metric: parts.length === 1 ? parts[0].metric : null };
+    });
+    var secBy = { side: 0, front: 0, rear: 0 }, framesBy = { side: 0, front: 0, rear: 0 }, okCount = 0;
+    segs.forEach(function (s) {
+      secBy[s.view] += s.durSec; framesBy[s.view] += s.frames;
+      if (s.ok) okCount++;
+      delete s._an;
+    });
+    ['side', 'front', 'rear'].forEach(function (v) { secBy[v] = Math.round(secBy[v] * 10) / 10; });
+    var classifiedFrames = segs.reduce(function (a, s) { return a + s.frames; }, 0);
+    var ratio = n ? classifiedFrames / n : 0;
+    var okSegs = segs.filter(function (s) { return s.ok; });
+    var minConf = okSegs.length ? Math.min.apply(null, okSegs.map(function (s) { return s.confidence === '중간' ? 0.6 : 0.35; })) : 0;
+    var confLabel = (okCount >= 1 && ratio >= 0.7 && minConf >= 0.55) ? '중간' : '낮음';
+    var summaryText = ['side', 'front', 'rear'].filter(function (v) { return secBy[v] > 0; }).map(function (v) { return VIEW_NAME[v] + ' ' + secBy[v].toFixed(1) + '초'; }).join(' · ') || '판별된 구간 없음';
+    res.segments = segs;
+    res.segmentSummary = {
+      text: summaryText, totalSec: Math.round(n / fps * 10) / 10, classifiedSec: Math.round(classifiedFrames / fps * 10) / 10,
+      classifiedRatio: Math.round(ratio * 100) / 100, confidence: confLabel, seconds: secBy, frames: framesBy, count: segs.length, okCount: okCount, droppedShort: dropped
+    };
+    res.events = { contactsL: [], contactsR: [], steps: stepsTotal, detector: 'combined-segments' };
+    res.stepsTotal = stepsTotal;
+    res.combinedCameraSide = userCam; res.cameraSide = userCam;
+    if (!segs.length) { res.ok = false; res.error = '통합 모드: 앞·뒤·옆 구간을 찾지 못했습니다(1.2초·12프레임 이상 필요). 앞·뒤·옆이 다 보이게 10초 정도 걸어 주세요.'; }
+    else if (!okSegs.length) { res.ok = false; res.error = '통합 모드: 구간은 찾았지만 걸음을 충분히 검출하지 못했습니다 — 1.2초 이상의 옆·앞·뒤 구간이 필요합니다.'; }
+    return res;
+  }
+  /* 통합 모드 합성 클립: 앞(얼굴 보임) → 뒤(얼굴 안 보임) → 옆(옆모습·이동). profile 로 한 구간씩 끄거나 짧은 조각을 넣는다. */
+  function makeSyntheticCombined(profile) {
+    var p = Object.assign({ fps: 30, segSec: 3, front: true, rear: true, side: true, vxSide: 0.12, shortFrontSec: 0 }, profile || {});
+    var frames = [], t0 = 0, fs = p.fps;
+    function add(arr) { var dur = arr.length ? (arr[arr.length - 1].t + 1 / fs) : 0; arr.forEach(function (fr) { fr.t = fr.t + t0; frames.push(fr); }); t0 += dur; }
+    if (p.shortFrontSec > 0) add(makeSyntheticRearGait({ fps: fs, duration: p.shortFrontSec, faceVisibility: 0.95 }));
+    if (p.front) add(makeSyntheticRearGait({ fps: fs, duration: p.segSec, faceVisibility: 0.95 }));
+    if (p.rear) add(makeSyntheticRearGait({ fps: fs, duration: p.segSec, faceVisibility: 0.15 }));
+    if (p.side) {
+      var c = makeSyntheticGait({ fps: fs, duration: p.segSec });
+      c.forEach(function (fr) { fr.landmarks.forEach(function (q) { if (q) q.x += p.vxSide * fr.t; }); });
+      add(c);
+    }
+    return frames;
+  }
+
   global.AGFeatures = {
     LM: LM, smoothFrames: smoothFrames, visibilityRate: visibilityRate, resolveSideAssignment: resolveSideAssignment,
     buildSeries: buildSeries, detectContacts: detectContacts, detectRearContacts: detectRearContacts, mergeRearContacts: mergeRearContacts, analyzeFrames: analyzeFrames,
+    analyzeCombined: analyzeCombined, frameViewSignals: frameViewSignals, segDirection: segDirection,
     bandPass: bandPass, median: median, computeRearMetrics: computeRearMetrics,
-    makeSyntheticGait: makeSyntheticGait, makeSyntheticRearGait: makeSyntheticRearGait, levelScore: levelScore,
-    VIEW_NAME: VIEW_NAME, SAGITTAL_ONLY: SAGITTAL_ONLY, NO_METRIC_REASON: NO_METRIC_REASON
+    makeSyntheticGait: makeSyntheticGait, makeSyntheticRearGait: makeSyntheticRearGait, makeSyntheticCombined: makeSyntheticCombined, levelScore: levelScore,
+    VIEW_NAME: VIEW_NAME, SAGITTAL_ONLY: SAGITTAL_ONLY, NO_METRIC_REASON: NO_METRIC_REASON,
+    COMBINED_MIN_FRAMES: COMBINED_MIN_FRAMES, COMBINED_MIN_SEC: COMBINED_MIN_SEC
   };
 })(typeof window !== 'undefined' ? window : globalThis);
