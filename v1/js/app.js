@@ -54,7 +54,7 @@
   function exLabelById(id, abbr) { return exLabel({ id: id }, abbr); }
   function gpLabelById(id, abbr) { return gpLabel(idNo(id), abbr); }
 
-  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown', gpObserverMode: false };
+  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown', gpObserverMode: false, mirrorChoice: 'normal', mirrorTouched: false, handConfirm: null, handBy: 'self', lastRun: null };
   try { state.gpObserverMode = localStorage.getItem('agv1.gpObserverMode') === '1'; } catch (e) {}
 
   /* ================= 촬영 좌우(걷는 분 기준) 선택 — 옆모습(과 통합)에서만 보인다 ================= */
@@ -79,6 +79,47 @@
     });
   });
   try { var csc = localStorage.getItem('agv1.camSideChoice'); if (csc === 'left' || csc === 'right' || csc === 'unknown') state.camSideChoice = csc; } catch (e) {}
+  /* ================= 거울(셀피) 모드 · 주먹 쥔 손 확인 (2026-12-28) ================= */
+  if ($('#mirror-select')) {
+    $('#mirror-select').value = state.mirrorChoice;
+    $('#mirror-select').addEventListener('change', function () { state.mirrorChoice = this.value; state.mirrorTouched = true; });
+  }
+  function resolveMirror(frames, mode, view) {
+    if (state.mirrorTouched) return { value: state.mirrorChoice, source: 'user', basis: null };
+    if (mode !== 'video') return { value: 'normal', source: 'default', basis: null };
+    var est = FEAT.estimateMirror(frames);
+    if (est.value === 'mirror' || est.value === 'normal') return { value: est.value, source: 'estimate', basis: est.basis };
+    return { value: 'unknown', source: 'unknown', basis: est.basis };
+  }
+  function handByLabel() { return state.handBy === 'observer' ? '옆에서 본 사람' : '영상 올린 분'; }
+  function mirrorNoticeHtml(res) {
+    var mi = res && res.analysis && res.analysis.mirrorInfo; if (!mi || !mi.note) return '';
+    if (mi.value === 'mirror') return '<div class="card mirror-notice" id="mirror-notice">🪞 <b>' + esc(mi.note) + '</b> <span class="tiny">(' + (mi.source === 'estimate' ? '영상 추정 — ' : '') + '좌우 지표·접지 L/R·좌우 비교·패턴 좌우를 모두 뒤집어 계산)' + (mi.basis ? ' <details class="info-fold"><summary>ⓘ</summary>' + esc(mi.basis) + '</details>' : '') + '</span></div>';
+    if (mi.value === 'unknown') return '<div class="card mirror-notice mirror-warn" id="mirror-warn">⚠ <b>' + esc(mi.note) + '</b> <span class="tiny">' + esc(mi.basis || '') + '</span></div>';
+    return '';
+  }
+  function handConfirmHtml(res) {
+    if (!state.lastRun) return '';
+    if (res.view !== 'side' && res.view !== 'combined') return '';
+    var hc = (res.analysis && res.analysis.handConfirm) || {};
+    var ans = state.handConfirm;
+    var stateTxt = ans === 'yes' ? '✅ 좌우 확정 — 주먹 쥔 손 = 오른손 (' + esc(handByLabel()) + ' 확인)'
+      : ans === 'no' ? '✅ 좌우 확정 — 주먹 쥔 손 = 왼손 → 좌우를 뒤집어 계산했습니다 (' + esc(handByLabel()) + ' 확인)'
+        : '⚠ 좌우는 아직 확인되지 않았습니다';
+    return '<div class="card hand-confirm" id="hand-confirm"><div class="hc-q"><b>영상에서 주먹을 쥔 손이 오른손입니까?</b></div>' +
+      '<div class="row"><button type="button" class="btn small ' + (ans === 'yes' ? 'on primary' : '') + '" id="btn-hand-yes">예, 오른손입니다</button><button type="button" class="btn small ' + (ans === 'no' ? 'on primary' : '') + '" id="btn-hand-no">아니요, 왼손입니다</button></div>' +
+      '<div class="row"><label class="tiny">답한 사람 <select id="hand-by-select"><option value="self"' + (state.handBy === 'self' ? ' selected' : '') + '>영상 올린 분</option><option value="observer"' + (state.handBy === 'observer' ? ' selected' : '') + '>옆에서 본 사람</option></select></label></div>' +
+      '<div class="tiny hc-state" id="hand-confirm-state">' + stateTxt + (hc.applied === false && ans ? ' — 가까운 쪽 다리를 판별하지 못해 계산에는 적용하지 못했습니다' : '') + '</div></div>';
+  }
+  function rerunLast() {
+    var lr = state.lastRun; if (!lr) return;
+    var opts = { fps: lr.fps, cameraSide: lr.cameraSide, mirror: lr.mirror.value, mirrorSource: lr.mirror.source, mirrorBasis: lr.mirror.basis, handConfirm: state.handConfirm, handBy: handByLabel() };
+    var an;
+    if (lr.view === 'combined') an = FEAT.analyzeCombined(lr.frames, opts);
+    else { opts.view = lr.view; an = FEAT.analyzeFrames(lr.frames, opts); }
+    if (!an.ok) { toast(an.error || '다시 계산하지 못했습니다'); return; }
+    finishAnalysis(an, lr.mode);
+  }
   function cameraSideInfo(res) {
     var view = res && res.view, an = res && res.analysis;
     if (!view || !camSideShownFor(view)) return { label: '해당 없음', cls: 'na', code: 'na' };
@@ -319,6 +360,8 @@
       if (t && t.id === 'btn-manual-run') { runManualFix(); return; }
       if (t && t.id === 'btn-manual-reset') { state.items = emptyItems(); redrawManualFix(); return; }
       if (t && t.id === 'btn-manual-only') { openManualOnly(); return; }
+      if (t && t.id === 'btn-hand-yes') { state.handConfirm = 'yes'; rerunLast(); return; }
+      if (t && t.id === 'btn-hand-no') { state.handConfirm = 'no'; rerunLast(); return; }
       var b = t && t.closest ? t.closest('.mseg button[data-code]') : null;
       if (b && root.contains(b)) {
         state.items = state.items || emptyItems();
@@ -328,6 +371,7 @@
       }
     });
     root.addEventListener('change', function (e) {
+      if (e.target && e.target.id === 'hand-by-select') { state.handBy = e.target.value; rerunLast(); return; }
       if (!e.target || e.target.id !== 'manual-view') return;
       var view = e.target.value;
       state.items = state.items || emptyItems();
@@ -359,16 +403,20 @@
   $('#btn-demo-synth').addEventListener('click', function () {
     // 합성 랜드마크 시퀀스(걸음 사건 검출→각도→점수→판정 전체 경로 시험)
     var view = $('#view-select').value, an;
+    var mirrorR = { value: state.mirrorTouched ? state.mirrorChoice : 'normal', source: state.mirrorTouched ? 'user' : 'default', basis: null };
+    var hOpts = { handConfirm: state.handConfirm, handBy: handByLabel() };
+    var frames0;
     if (view === 'combined') {
-      an = FEAT.analyzeCombined(FEAT.makeSyntheticCombined({}), { fps: 30, cameraSide: currentCameraSide() });
+      frames0 = FEAT.makeSyntheticCombined({});
+      an = FEAT.analyzeCombined(frames0, Object.assign({ fps: 30, cameraSide: currentCameraSide(), mirror: mirrorR.value, mirrorSource: mirrorR.source }, hOpts));
     } else {
       var prof = { heelFirstDeg: 3, toeOffDeg: 5, kneeLoadDeg: 5, hyperExtDeg: 4, hipContactDeg: 12, hipAcceptDeg: 5, hipExtDeg: 4, shoulderHipCoupling: 0.5, headForward: 0.09, armSwingAmp: 0.05, armAsym: 0.45, trunkOscDeg: 5, stanceAsym: 0.12, kneeAsym: 0.25, stepCv: 0.11 };
       if (view === 'rear' || view === 'front') prof = { heelFirstDeg: 8, toeOffDeg: 12, kneeLoadDeg: 14, hyperExtDeg: 1, hipContactDeg: 16, hipAcceptDeg: 7, hipExtDeg: 8, shoulderHipCoupling: 0.4, headForward: 0.05, armSwingAmp: 0.05, armAsym: 0.35, trunkOscDeg: 4, stanceAsym: 0.08, kneeAsym: 0.15, stepCv: 0.06 };
-      // 뒷모습·정면은 같은 2D 투영(좌우 부호만 다름)이라 뒷모습 합성 시퀀스(reach 접지)를 쓴다.
-      var frames = (view === 'rear' || view === 'front') ? FEAT.makeSyntheticRearGait(prof) : FEAT.makeSyntheticGait(prof);
-      an = FEAT.analyzeFrames(frames, { view: view, fps: 30, cameraSide: currentCameraSide() });
+      frames0 = (view === 'rear' || view === 'front') ? FEAT.makeSyntheticRearGait(prof) : FEAT.makeSyntheticGait(prof);
+      an = FEAT.analyzeFrames(frames0, Object.assign({ view: view, fps: 30, cameraSide: currentCameraSide(), mirror: mirrorR.value, mirrorSource: mirrorR.source }, hOpts));
     }
     if (!an.ok) { toast(an.error || '합성 분석 실패'); return; }
+    state.lastRun = { mode: 'synthetic', view: view, frames: frames0, fps: 30, cameraSide: currentCameraSide(), mirror: mirrorR };
     finishAnalysis(an, 'synthetic');
   });
 
@@ -450,9 +498,12 @@
       var spanT = frames[frames.length - 1].t - frames[0].t;
       var fps = spanT > 0 ? (frames.length - 1) / spanT : SAMPLE_FPS; // 실제 샘플 타임스탐프 기준 fps(고정 5 클램프 없음)
       var view = $('#view-select').value;
-      var an = view === 'combined' ? FEAT.analyzeCombined(frames, { fps: fps, cameraSide: currentCameraSide() }) : FEAT.analyzeFrames(frames, { view: view, fps: fps, cameraSide: currentCameraSide() });
+      var mirrorR = resolveMirror(frames, 'video', view);
+      var vOpts = { fps: fps, cameraSide: currentCameraSide(), mirror: mirrorR.value, mirrorSource: mirrorR.source, mirrorBasis: mirrorR.basis, handConfirm: state.handConfirm, handBy: handByLabel() };
+      var an = view === 'combined' ? FEAT.analyzeCombined(frames, vOpts) : FEAT.analyzeFrames(frames, Object.assign({ view: view }, vOpts));
       if (!an.ok) throw new Error(an.error || '걸음 검출 실패');
       an.sampling = { targetFps: SAMPLE_FPS, requested: times.length, captured: frames.length, durationSec: Math.round(maxDur * 1000) / 1000, fps: Math.round(fps * 100) / 100 };
+      state.lastRun = { mode: 'video', view: view, frames: frames, fps: fps, cameraSide: currentCameraSide(), mirror: mirrorR };
       finishAnalysis(an, 'video');
       msg.textContent = view === 'combined'
         ? ('완료 — 통합 ' + an.segments.length + '구간 (' + an.segmentSummary.text + ') · ' + frames.length + '프레임 · ' + SAMPLE_FPS + 'fps 고정 샘플링')
@@ -1016,7 +1067,7 @@
       '<details><summary>근거 특징 일치·불일치 표 보기</summary>' + evidenceHtml(res) + '</details>' +
       (res.representative ? '<p class="tiny">대표 유형 조건: 판단가능 ≥ 12/20 · 일치 가중 ≥ 4 · 1·2위 차이 ≥ 2. 연구용 분류입니다. 통증의 원인·질환을 영상으로 단정하지 않습니다.</p>' : '') + '</div>';
     var fixView = (res.view === 'side' || res.view === 'rear' || res.view === 'front' || res.view === 'all') ? res.view : 'side';
-    root.innerHTML = camSideNoticeHtml(res) + conclusionHtml(res, {}) + scenarioCardHtml(res, {}) + head + manualFixBoxHtml(fixView) + tc + (t ? typeDetail(t, res) : '');
+    root.innerHTML = mirrorNoticeHtml(res) + handConfirmHtml(res) + camSideNoticeHtml(res) + conclusionHtml(res, {}) + scenarioCardHtml(res, {}) + head + manualFixBoxHtml(fixView) + tc + (t ? typeDetail(t, res) : '');
     bindGsContainer(root); bindGpContainer(root); bindManualFix(root); updateGsSafety(root);
     if (!root._svBound) {
       root._svBound = true;
@@ -1062,6 +1113,8 @@
       judgeable: res.score.total.judgeable, agt: t ? t.id : null, agtName: t ? t.name : null,
       top1: res.top[0] ? { id: res.top[0].id, name: res.top[0].name, similarity: res.top[0].similarity } : null,
       gp: gp, gpObserver: !!state.gpObserverMode, gpFilledBy: gpFilledBy,
+      mirror: (res.analysis && res.analysis.mirror) || 'normal', mirrorSource: (res.analysis && res.analysis.mirrorSource) || null,
+      handConfirm: state.handConfirm, handBy: state.handConfirm ? handByLabel() : null, handApplied: !!(res.analysis && res.analysis.handConfirm && res.analysis.handConfirm.applied),
       combined: res.view === 'combined',
       segments: (res.analysis && res.analysis.segmentSummary) ? { text: res.analysis.segmentSummary.text, confidence: res.analysis.segmentSummary.confidence, count: res.analysis.segmentSummary.count, seconds: res.analysis.segmentSummary.seconds } : null,
       segmentsDetail: (res.analysis && res.analysis.segments) ? res.analysis.segments.map(function (s) { return { no: s.no, view: s.view, viewLabel: s.viewLabel, startT: s.startT, endT: s.endT, durSec: s.durSec, frames: s.frames, ok: s.ok, judgeable: s.judgeable, directionText: s.directionText, cameraSees: s.cameraSees }; }) : null
@@ -1268,7 +1321,7 @@
       var dirTxt = Object.keys(dirs).map(function (v) { return viewLabel(v); }).join(' · ');
       return '<div class="record-group" data-group-date="' + esc(g.date) + '"><div class="record-group-head"><b>' + esc(g.date) + '</b> <span class="tiny">기록 ' + g.rows.length + '개 · ' + esc(dirTxt) + '</span></div>' +
         g.rows.map(function (r) {
-          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt ? agtLabelId(r.agt) : '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + ' ' + recordCamChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(viewLabel(r.view)) + ' · 판단 ' + r.judgeable + '/20</span>' + (r.segments ? '<br><span class="tiny cmb-seg-line"><b>통합 구간</b> ' + esc(r.segments.text) + ' · 확신 ' + esc(r.segments.confidence) + (r.segmentsDetail ? ' · ' + r.segmentsDetail.map(function (s) { return s.no + ' ' + esc(s.viewLabel) + (s.directionText ? ' (' + esc(s.directionText) + ')' : ''); }).join(', ') : '') + '</span>' : '') + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
+          return '<div class="record"><div><b>' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + '</b> · ' + esc(r.agt ? agtLabelId(r.agt) : '판정 보류') + ' ' + esc(r.agtName || '') + ' ' + recordDirChip(r) + ' ' + recordCamChip(r) + '<br><span class="tiny">' + new Date(r.date).toLocaleString('ko-KR') + ' · ' + esc(r.mode) + ' · ' + esc(viewLabel(r.view)) + ' · 판단 ' + r.judgeable + '/20' + (r.mirror === 'mirror' ? ' · 🪞 거울 반전' : (r.mirror === 'unknown' ? ' · 거울 여부 모름(좌우 반대 가능)' : '')) + (r.handConfirm === 'yes' ? ' · 주먹=오른손 확인(' + esc(r.handBy || '') + ')' : (r.handConfirm === 'no' ? ' · 주먹=왼손 → 반전(' + esc(r.handBy || '') + ')' : '')) + '</span>' + (r.segments ? '<br><span class="tiny cmb-seg-line"><b>통합 구간</b> ' + esc(r.segments.text) + ' · 확신 ' + esc(r.segments.confidence) + (r.segmentsDetail ? ' · ' + r.segmentsDetail.map(function (s) { return s.no + ' ' + esc(s.viewLabel) + (s.directionText ? ' (' + esc(s.directionText) + ')' : ''); }).join(', ') : '') + '</span>' : '') + fbSummaryHtml(r) + gpSummaryHtml(r) + '</div>' +
             '<button class="btn small danger" data-del="' + r.id + '">삭제</button></div>';
         }).join('') + '</div>';
     }).join('');

@@ -345,3 +345,10 @@ summary { cursor: pointer; font-size: 13px; color: var(--brand); }
 .gp-fix { display: none; }
 .owner-video.observer-on .gp-fix { display: block; }
 .gp-fix > summary { cursor: pointer; font-weight: 700; color: #1e3a66; padding: 6px 0; }
+/* ---- 2026-12-28 거울 모드 · 주먹 손 확인 ---- */
+.mirror-notice { border-color: #cfdcf3; background: #f5f8ff; padding: 8px 10px; }
+.mirror-warn { border-color: #efd09a; background: #fff7e6; }
+.hand-confirm { border-color: #cfe3d8; background: #f7fcf9; padding: 10px 12px; }
+.hc-q { font-size: 14.5px; }
+.hand-confirm .btn.on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 700; }
+.hc-state { margin-top: 4px; font-weight: 600; }
