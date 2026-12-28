@@ -527,6 +527,7 @@
     progress.lastItem = { stage: stage, index: ui.index };
     saveProgress();
     renderQuiz(); showView('quiz');
+    try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
     return true;
   }
   function openItem(stage, index) {
@@ -535,6 +536,7 @@
     ui.stage = stage; ui.index = Number(index) || 0; ui.view = 'quiz';
     progress.lastItem = { stage: stage, index: ui.index }; saveProgress();
     renderQuiz(); showView('quiz');
+    try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (e) {}
     return true;
   }
   function showHome() { ui.view = 'home'; ui.notice = ''; ui.noticeStage = null; renderHome(); showView('home'); }
@@ -543,6 +545,9 @@
       var el = document.getElementById('feel-' + v);
       if (el) el.hidden = v !== name;
     });
+    // 이전 신체감각 기록(호환) 카드는 첫 화면에서만 보인다 — 검사·결과 화면을 방해하지 않게
+    var gsCard = document.getElementById('gs-card');
+    if (gsCard) gsCard.hidden = name !== 'home';
   }
 
   function progressText(stage) {
