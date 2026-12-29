@@ -1775,6 +1775,11 @@
     // GS 체크(감각) 저장(있으면) — 위치 속성(side: 왼쪽/오른쪽/양쪽) 포함
     var gs = collectGs($('#result-root'));
     try { localStorage.setItem(GSKEY_PREFIX + rec.id, JSON.stringify(gs)); } catch (e) {}
+    // 2026-12-29: 새 기록이면 알고걷자 연구소 서버로도 올린다(js/collect.js · 설정 data/collect-config.js).
+    // 설정의 endpoint가 비어 있으면 아무 것도 하지 않고, 실패해도 화면·기기 저장을 막지 않는다(조용히 대기열).
+    if (status === 'added' && window.AGCollect && typeof window.AGCollect.send === 'function') {
+      try { window.AGCollect.send(rec, { gs: gs }); } catch (e) {}
+    }
     return { status: status, rec: rec, count: Math.min(list.length, 30), gpCount: Object.keys(rec.gp || {}).length, gsCount: Object.keys(gs).length };
   }
   function isCurrentResultSaved(res) {

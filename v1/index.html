@@ -12,7 +12,7 @@
   <div class="brand">알고걷자 윤남훈의 보행 연구소</div>
   <h1>통합 보행분석 <span class="badge">v1 시험판</span></h1>
   <p class="sub">옆모습 10초 영상 → <b>알고 걷자 보행점수 100</b> → 3축 짝짓기(<b>정상 보행 패턴 100선</b> · <b>잘못된 보행 패턴 100선</b> · <b>신체감각 100선(임시)</b>) → <b>걸음 판단 100선(AGT)</b> 중 몇 번인지 + 이유 + <b>보행 교정 운동 100선</b>·드릴·핵심 큐 → 운동 후 재영상 → 소감·변화 → 다음 단계 해결책</p>
-  <p class="notice">비의료기기 · 참고용 분석 · 진단이 아닙니다. 영상은 이 브라우저 안에서만 처리되며 서버로 보내지 않습니다.</p>
+  <p class="notice" id="head-notice">비의료기기 · 참고용 분석 · 진단이 아닙니다. 영상은 이 브라우저 안에서 분석되며 서버로 보내지 않습니다.</p>
 </header>
 
 <nav class="tabs" id="tabs">
@@ -37,6 +37,11 @@
       <p class="tiny">영상 맨 앞에서 오른손 주먹을 한 번 보여 주고 걸으면 화면이 그 손을 보고 오른쪽·왼쪽을 잡습니다 — 옆·뒤·앞·통합 모든 방향에서 같습니다.</p>
     </div>
     <p class="lead-line" id="upload-lead"><b>영상만 올리면 결과가 나옵니다.</b> 걷는 모습 10초를 올려 주세요 — 점수·걷기 패턴·오늘 할 운동까지 바로 보여 드립니다. <span class="tiny">(20항목 직접 체크는 결과 화면 안에 접혀 있습니다. 옆에서 봐 주는 사람이 있으면 거기서 고칠 수 있습니다.)</span></p>
+    <div class="lab-notice" id="lab-notice" hidden>
+      <p><b>올리신 영상과 분석 기록은 알고걷자 연구소에 저장되어, 고객님의 보행을 계속 정확하게 분석해 드리는 데 쓰여요.</b></p>
+      <p>한 번 보고 끝이 아니라 오늘부터 몇 년 뒤까지 같은 분의 보행 변화를 계속 같이 지켜보려고 해요. 그래서 올리신 영상과 기록을 저장해 두고 분석에 씁니다 — 운동하고 나서 다시 찍어 올리면 달라진 점을 계속 지켜볼 수 있고, 처음 유형 판단이 바뀔 수도 있어요.</p>
+      <p class="lab-notice-sub">분석 기록(항목 점수·유형·시각)도 영상과 함께 저장됩니다. · <b>촬영 팁:</b> 얼굴이 보이는 게 부담스러우면 안경을 쓰거나 얼굴을 가리고 찍어도 분석에는 괜찮아요.</p>
+    </div>
     <div class="slot-lead" id="slot-lead"><b>네 방향을 각 칸에 담고 한 번에 분석하세요.</b> 칸마다 방향이 고정이라 방향을 다시 고르지 않습니다 — 담긴 영상만 차례로 자동 분석합니다. <span class="tiny">(한두 칸만 담아도 그 방향만 분석합니다)</span></div>
     <div class="slot-grid" id="slot-grid" aria-label="촬영 방향별 영상 칸">
       <div class="slot" data-slot="side-left">
@@ -173,9 +178,11 @@
 <!-- ============ ④ 기록 비교 ============ -->
 <section id="tab-history" class="tab">
   <div class="card">
-    <h2>④ 기록 비교 (이 기기에만 저장)</h2>
+    <h2>④ 기록 비교 <span class="h2-note" id="history-store-note">(이 기기에만 저장)</span></h2>
     <p class="tiny" id="history-desc"><b>지금 기록과 지난 기록을 비교해요</b> — 운동 후 다시 찍어 두 기록을 고르면 <b>점수 변화 · 바뀐 유형 · 좋아진 항목 / 그대로인 항목</b>을 보여 줍니다.</p>
-    <p class="tiny" id="autosave-note">분석이 끝나면 손으로 누르지 않아도 결과가 <b>자동으로 기록에 저장</b>돼요(이 기기에만 · 최근 30개). 방향별 결과가 각각 한 건씩 남고, 통합 결론 A는 방향 기록 네 개를 합쳐 그때그때 계산해요.</p>
+    <p class="tiny" id="autosave-note">분석이 끝나면 손으로 누르지 않아도 결과가 <b>자동으로 기록에 저장</b>돼요(최근 30개). 방향별 결과가 각각 한 건씩 남고, 통합 결론 A는 방향 기록 네 개를 합쳐 그때그때 계산해요.</p>
+    <p class="lab-rerecord" id="lab-rerecord-note"><b>운동하고 나서 다시 찍어 올리면 달라진 점을 계속 지켜볼 수 있어요 — 처음 유형 판단이 바뀔 수도 있어요.</b></p>
+    <p class="tiny" id="lab-notice-history" hidden>여기 기록은 이 기기에 저장되고, 같은 기록이 알고걷자 연구소에도 저장돼요. 저장된 영상과 기록은 고객님의 보행 변화를 계속 지켜보고 분석하는 데 쓰여요.</p>
     <div class="row">
       <label>이전 기록 A <select id="cmp-a"></select></label>
       <label>나중 기록 B <select id="cmp-b"></select></label>
@@ -257,6 +264,8 @@
 <script src="js/engine.js"></script>
 <script src="js/features.js"></script>
 <script src="js/feel.js"></script>
+<script src="data/collect-config.js"></script>
+<script src="js/collect.js"></script>
 <script src="js/agt-lock.js"></script>
 <script src="js/app.js"></script>
 </body>
