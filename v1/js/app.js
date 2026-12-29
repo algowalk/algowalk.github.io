@@ -213,7 +213,10 @@
     if (lr.view === 'combined') an = FEAT.analyzeCombined(lr.frames, opts);
     else { opts.view = lr.view; an = FEAT.analyzeFrames(lr.frames, opts); }
     if (!an.ok) { toast(an.error || '다시 계산하지 못했습니다'); return; }
-    finishAnalysis(an, lr.mode);
+    // 2026-12-29: 같은 분석을 다시 계산하는 것(주먹 확인 등)은 새 기록을 쌓지 않고 같은 결과(resultId)의 기록을 고친다.
+    var cur = state.result, meta = {};
+    if (cur && cur.resultId && cur.view === lr.view) { meta.resultId = cur.resultId; meta.viewKey = cur.viewKey; }
+    finishAnalysis(an, lr.mode, meta);
   }
   function cameraSideInfo(res) {
     var view = res && res.view, an = res && res.analysis;
@@ -350,12 +353,14 @@
         if (note && item.dataset.aiSide) note.textContent = '영상으로 추정: ' + item.dataset.aiSide + ' (근거: ' + (note.dataset.aiBasis || '') + ') → 관찰자 확인 ' + b.dataset.side + '으로 바꿈';
       }
       updateGpSrcLabel(item, cb);
+      syncAutoRecordEdits(); // 걷기 패턴 위치를 바꾸면 자동 저장된 기록에도 바로 반영(2026-12-29)
     });
     root.addEventListener('change', function (e) {
       if (e.target && e.target.id === 'gp-observer-switch') {
         state.gpObserverMode = !!e.target.checked;
         try { localStorage.setItem('agv1.gpObserverMode', state.gpObserverMode ? '1' : ''); } catch (er) {}
         var sec = document.getElementById('gp-section'); if (sec) sec.classList.toggle('observer-on', state.gpObserverMode);
+        syncAutoRecordEdits();
         return;
       }
       var cb = e.target;
@@ -368,6 +373,7 @@
         if (item) item.dataset.sideSource = '';
       }
       updateGpSrcLabel(item, cb);
+      syncAutoRecordEdits(); // 걷기 패턴 체크/해제도 자동 저장된 기록에 바로 반영
     });
   }
   function collectGp(root) {
@@ -527,7 +533,13 @@
     var el = $('#manual-form'); if (el) el.innerHTML = manualFormHtml(manualFixCurView(), state.items || emptyItems());
   }
   function runManualFix() {
-    runBoundary(Object.assign({}, state.items || emptyItems()), manualFixCurView(), 'manual');
+    // 2026-12-29: 같은 방향 결과를 고치는 것이면 방향 칸(viewKey)·카메라 좌우·resultId 를 그대로 이어받는다(새 기록 중복 방지).
+    var mv = manualFixCurView(), cur = state.result, meta = {};
+    if (cur && cur.resultId && cur.view === mv) {
+      meta.resultId = cur.resultId; meta.viewKey = cur.viewKey;
+      if (mv === 'side' && cur.cameraSide) meta.cameraSide = cur.cameraSide;
+    }
+    runBoundary(Object.assign({}, state.items || emptyItems()), mv, 'manual', null, meta);
   }
   function bindManualFix(root) {
     if (!root || root._manualFixBound) return; root._manualFixBound = true;
@@ -819,7 +831,7 @@
     var video = $('#video-preview'); if (video) video.hidden = false;
     var pc = $('#pose-canvas'); if (pc) pc.hidden = true;
     var failBox = $('#model-status .video-fail'); if (failBox) failBox.remove();
-    var done = [], failed = [];
+    var done = [], failed = [], autoAdded = 0;
     for (var idx = 0; idx < keys.length; idx++) {
       var k = keys[idx];
       var head = viewLabel(k) + ' 분석 중 (' + (idx + 1) + '/' + keys.length + ')';
@@ -835,6 +847,9 @@
         });
         state.lastRun = { mode: 'video', view: r.view, frames: r.frames, fps: r.fps, cameraSide: r.cameraSide, mirror: r.mirrorR, slotKey: k };
         var res = finishAnalysis(r.an, 'video', { viewKey: k, silent: true, cameraSide: r.cameraSide });
+        // 화면에 아직 안 그린 방향도 결과가 나오자마자 기록에 조용히 자동 저장한다(통합 결론 A의 재료가 되는 방향 기록들).
+        var asv = res ? autoSaveResult(res, { useDomGp: false, toast: false, syncButtons: false }) : null;
+        if (asv && asv.status === 'added') autoAdded++;
         var sc = res && res.score && res.score.total;
         var scoreTxt = sc ? (sc.status === '보류' ? '보류 (' + sc.judgeable + '/20)' : fmtScore(sc.converted) + '점') : '';
         setSlotStatus(k, 'done', '', scoreTxt);
@@ -851,6 +866,7 @@
       renderIntegrated();
       showResultView(done[done.length - 1]);
       switchTab('result');
+      if (autoAdded > 0) toast('분석 결과 ' + autoAdded + '개를 기록에 자동 저장했습니다 (총 ' + loadRecords().length + '개)');
     } else {
       toast('영상 분석 실패 — 영상 없이 직접 표시할 수 있어요');
     }
@@ -881,11 +897,18 @@
     if (view === 'side' && !res.cameraSide) res.cameraSide = (state.camSideChoice === 'right') ? 'right' : (state.camSideChoice === 'left' ? 'left' : null);
     res.viewKey = meta.viewKey || (res.mode === 'integrated' ? 'integrated' : resultKeyFor(view, res.cameraSide));
     res.cameraSideLabel = cameraSideInfo(res).label;
+    // 2026-12-29: 결과 하나마다 식별자(resultId) — 자동 기록 저장의 중복 방지 열쇠.
+    // 새 분석이면 새 값, 같은 결과를 다시 손보면(주먹 확인·20항목 고치기) meta.resultId 로 같은 값을 이어받는다.
+    res.resultId = meta.resultId || newResultId();
     state.result = res;
     storeResultForView(res.viewKey);
     renderResultTabs();
     renderIntegrated();
-    if (!meta.silent) { renderResult(); switchTab('result'); }
+    if (!meta.silent) {
+      renderResult(); switchTab('result');
+      // 결과가 화면에 나온 뒤 자동 저장 — 손으로 「기록에 저장」을 누르지 않아도 된다(2026-12-29 소장 지시).
+      autoSaveResult(res, { useDomGp: true, toast: true });
+    }
     return res;
   }
 
@@ -1584,6 +1607,7 @@
       '<h3 id="ex-section">오늘의 운동 (보행 교정 운동 100선 연결 <span class="chip draft">(임시)</span> · 카테고리 표시)</h3>' + exHtml +
       '<h3>오늘의 보행 드릴</h3>' + drillHtml +
       '<h3>재관찰 방법</h3><p>' + esc(t.recheck) + '</p>' +
+      '<p class="tiny autosave-line" id="autosave-line">이 결과는 화면에 나오면 기록(④ 기록 비교)에 <b>자동으로 저장</b>됩니다 — 이 기기에만, 최근 30개. 아래 버튼을 누르면 걷기 패턴 위치처럼 고친 내용을 다시 저장합니다.</p>' +
       '<div class="row"><button class="btn primary" id="btn-save">기록에 저장(이 기기에만)</button><button class="btn" id="btn-print">인쇄 / PDF</button><button class="btn" id="btn-again">다시 찍기(①로)</button></div>' +
       '<p class="tiny">이 결과는 영상에서 눈으로 보이는 움직임만 본 참고용 점검입니다. 압력·COP·지면반력·근력은 측정하지 않았고, 통증의 원인이나 질환을 진단하지 않습니다. 기술 시험판 — 기준·판정은 연구 중이며 달라질 수 있습니다.</p>' +
       '</div><h3 class="card" id="normal-refs" style="display:block">관련 「정상 보행 패턴 100선」 (NORMAL-100 · N-001~N-100)</h3>' + wHtml + '</div>';
@@ -1658,6 +1682,7 @@
     var a = $('#btn-again'); if (a) a.addEventListener('click', function () { switchTab('analyze'); });
     var gf = $('#btn-go-feedback'); if (gf) gf.addEventListener('click', goFeedback);
     bindResultButtons();
+    syncSaveButtons(res); // 이미 자동 저장된 결과면 「✓ 기록에 자동 저장됨」으로 보여 준다
   }
   function bindResultButtons() {
     var st = $('#btn-save-today'); if (st) st.addEventListener('click', saveRecord);
@@ -1674,18 +1699,42 @@
   /* ================= ④ 기록 비교 ================= */
   function loadRecords() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } }
   function saveRecords(list) { try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 30))); } catch (e) { toast('저장 실패 — 화면을 캡처해 두세요'); } }
-  function saveRecord() {
-    var res = state.result; if (!res) return;
-    var list = loadRecords();
+  /* 2026-12-29(소장 지시): 결과는 화면에 나올 때 손으로 누르지 않아도 기록(KEY)에 자동 저장된다.
+   *  - 결과마다 resultId(새 분석마다 새 값, 같은 결과를 고치면 유지)를 붙여, 같은 결과를 다시 그려도 한 건만 남긴다.
+   *  - 같은 방향을 다시 분석하면 새 resultId → 새 기록(④에서 지난 기록과 비교 가능). 방향별 결과 보관(RVKEY)의 덮어쓰기와는 따로(기록은 이력).
+   *  - 기록하는 것은 방향 다섯 가지의 분석 결과(통합 영상 B 포함). 통합 결론 A는 방향 결과를 합쳐 그때그때 계산하는 파생 결론이라 따로 기록하지 않는다. */
+  var resultSeq = 0;
+  function newResultId() { resultSeq++; return 'Q' + Date.now().toString(36) + '-' + resultSeq + '-' + Math.random().toString(36).slice(2, 6); }
+  function recordAutoKey(res) {
+    if (!res || !res.resultId) return '';
+    return normalizeResultKey(res.viewKey || resultKeyFor(res.view, res.cameraSide)) + '|' + res.resultId;
+  }
+  function findRecordIndexByKey(list, autoKey) {
+    if (!autoKey) return -1;
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].autoKey === autoKey) return i;
+    return -1;
+  }
+  function autoGpRecord(res) {
+    // 화면(DOM)을 보지 않고 결과만으로 GP 관찰 기록을 만든다 — 화면에 아직 안 그린 방향을 조용히 저장할 때
+    var t = res.representative ? res.representative.type : (res.top[0] ? res.top[0].type : null);
+    var out = {};
+    (t ? gpAutoItems(t, res.analysis) : []).forEach(function (a) {
+      var estSide = (a.side === '왼쪽' || a.side === '오른쪽' || a.side === '양쪽') ? a.side : null;
+      out[a.g.id] = { checked: true, side: estSide, sideSource: 'web', confidence: a.conf, name: a.g.name, category: a.g.category, problem_area: a.g.problem_area, savedAt: new Date().toISOString() };
+    });
+    return out;
+  }
+  function buildRecord(res, useDomGp) {
     var t = res.representative ? res.representative.type : null;
     // GP 관찰 패턴 위치(side) — 관찰·분석(치료사) 기록, 기존 기록 형식에 gp 필드로 추가(하위 호환)
-    var gp = ENG.normalizeGpRecord(collectGpFinal(res));
+    var gp = ENG.normalizeGpRecord(useDomGp ? collectGpFinal(res) : autoGpRecord(res));
     var gpFilledBy = state.gpObserverMode ? '옆에서 봐 주는 사람' : '웹 자동 판정(영상)';
     var camR = cameraSideInfo(res);
     var siR = res.analysis && res.analysis.sideInfo;
-    var rec = {
+    return {
       id: 'R' + Date.now(), date: new Date().toISOString(), mode: res.mode, view: res.view,
       viewKey: res.viewKey || resultKeyFor(res.view, res.cameraSide),
+      resultId: res.resultId || null,
       cameraSide: camR.code === 'left' || camR.code === 'right' ? camR.code : null,
       cameraSideLabel: camR.label, cameraSideEstimated: !!camR.estimated, cameraSideSource: siR ? siR.method : null, cameraSideMismatch: !!(siR && siR.mismatch),
       items: Object.assign({}, state.items), converted: res.score.total.converted, raw: res.score.total.raw, max: res.score.total.max,
@@ -1698,12 +1747,78 @@
       segments: (res.analysis && res.analysis.segmentSummary) ? { text: res.analysis.segmentSummary.text, confidence: res.analysis.segmentSummary.confidence, count: res.analysis.segmentSummary.count, seconds: res.analysis.segmentSummary.seconds } : null,
       segmentsDetail: (res.analysis && res.analysis.segments) ? res.analysis.segments.map(function (s) { return { no: s.no, view: s.view, viewLabel: s.viewLabel, startT: s.startT, endT: s.endT, durSec: s.durSec, frames: s.frames, ok: s.ok, judgeable: s.judgeable, directionText: s.directionText, cameraSees: s.cameraSees }; }) : null
     };
-    list.unshift(rec); saveRecords(list);
+  }
+  function recordNoteText(out) {
+    return (out.gpCount ? ' · 걷기 패턴 ' + out.gpCount + '개' : '') + (out.gsCount ? ' · 감각 ' + out.gsCount + '개' : '');
+  }
+  /* 기록 하나를 넣거나(added) 이미 있는 같은 결과의 기록을 고친다(updated). 같은 결과(resultId)로 여러 건이 쌓이지 않는다. */
+  function upsertRecord(res, opts) {
+    opts = opts || {};
+    if (!res) return null;
+    var list = loadRecords();
+    var rec = buildRecord(res, opts.useDomGp !== false);
+    rec.auto = true;
+    var autoKey = recordAutoKey(res);
+    if (autoKey) rec.autoKey = autoKey;
+    var idx = findRecordIndexByKey(list, autoKey);
+    var status = 'added';
+    if (idx >= 0) {
+      status = 'updated';
+      rec.id = list[idx].id;              // 기록 번호는 그대로 — 운동 후 소감·감각 기록이 이 기록에 붙어 있으므로
+      rec.date = list[idx].date;          // 처음 저장된 시각 유지
+      rec.updatedAt = new Date().toISOString();
+      list[idx] = rec;
+    } else {
+      list.unshift(rec);
+    }
+    saveRecords(list);
     // GS 체크(감각) 저장(있으면) — 위치 속성(side: 왼쪽/오른쪽/양쪽) 포함
     var gs = collectGs($('#result-root'));
     try { localStorage.setItem(GSKEY_PREFIX + rec.id, JSON.stringify(gs)); } catch (e) {}
+    return { status: status, rec: rec, count: Math.min(list.length, 30), gpCount: Object.keys(rec.gp || {}).length, gsCount: Object.keys(gs).length };
+  }
+  function isCurrentResultSaved(res) {
+    var ak = recordAutoKey(res);
+    return !!ak && findRecordIndexByKey(loadRecords(), ak) >= 0;
+  }
+  /* 「기록에 저장」 버튼 문구를 저장 상태에 맞춘다 — 이미 저장돼 있으면 「✓ 기록에 자동 저장됨」 */
+  function syncSaveButtons(res) {
+    var saved = isCurrentResultSaved(res || state.result);
+    var b = $('#btn-save');
+    if (b) { b.textContent = saved ? '✓ 기록에 자동 저장됨(이 기기에만)' : '기록에 저장(이 기기에만)'; b.classList.toggle('is-saved', saved); b.setAttribute('aria-pressed', saved ? 'true' : 'false'); }
+    var st = $('#btn-save-today');
+    if (st) { st.textContent = saved ? '✓ 기록에 저장됨' : '기록에 저장'; st.classList.toggle('is-saved', saved); }
+  }
+  /* 분석이 끝나 결과가 화면에 나오면 자동 호출 — 누르지 않아도 기록에 저장된다 */
+  function autoSaveResult(res, opts) {
+    opts = opts || {};
+    if (!res || !res.resultId) return null;       // 이 기능 전에 저장된 옛 결과(resultId 없음)는 건드리지 않는다
+    var out = upsertRecord(res, opts);
+    if (!out) return null;
+    if (out.status === 'added' || out.status === 'updated') renderHistory();
+    if (opts.toast !== false) {
+      if (out.status === 'added') toast('분석 결과를 기록에 자동 저장했습니다 (' + out.count + '개)' + recordNoteText(out));
+      else if (out.status === 'updated') toast('바뀐 결과를 기록에 자동 저장했습니다 (' + out.count + '개)' + recordNoteText(out));
+    }
+    if (opts.syncButtons !== false) syncSaveButtons(res);
+    return out;
+  }
+  /* 걷기 패턴 위치(관찰 기록)·관찰자 모드처럼 결과 화면에서 고친 내용을 이 결과의 자동 저장 기록에도 바로 반영 */
+  function syncAutoRecordEdits() {
+    var res = state.result; if (!res || !res.resultId) return;
+    if (!isCurrentResultSaved(res)) return;
+    if (upsertRecord(res, { useDomGp: true })) renderHistory();
+  }
+  function saveRecord() {
+    // 버튼을 눌러도 새 기록을 쌓지 않는다 — 같은 결과(resultId)의 기록을 고쳐 저장(걷기 패턴 위치 등 고친 내용 반영).
+    var res = state.result; if (!res) return;
+    if (!res.resultId) res.resultId = newResultId();
+    var out = upsertRecord(res, { useDomGp: true });
+    if (!out) return;
     renderHistory();
-    toast('기록에 저장했습니다 (' + list.length + '개)' + (Object.keys(gp).length ? ' · 걷기 패턴 ' + Object.keys(gp).length + '개' : '') + (Object.keys(gs).length ? ' · 감각 ' + Object.keys(gs).length + '개' : ''));
+    syncSaveButtons(res);
+    if (out.status === 'updated') toast('이미 기록에 자동 저장돼 있어요 — 고친 내용을 다시 저장했습니다 (' + out.count + '개)' + recordNoteText(out));
+    else toast('기록에 저장했습니다 (' + out.count + '개)' + recordNoteText(out));
   }
   /* ---- 운동 후 소감·변화 → 다음 단계 해결책 (④) ---- */
   function loadFeedback() { try { var o = JSON.parse(localStorage.getItem(FBKEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
