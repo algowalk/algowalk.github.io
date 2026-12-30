@@ -92,7 +92,26 @@
     return '일치 특징 ' + hc + '/' + j + ' (판단 특징 ' + j + '개뿐 — 일치율 표기 보류)';
   }
 
-  /** 복합 유형 판정: 대표 / 후보 / 보류 */
+  /* ===== 판정 % · 영상 3단계 문구 (2026-12-29 09:27 소장 확정) =====
+   *  판정 % = 20항목 점수 합(100점 만점) 그대로 % — 1~5점 × 20항목 = 만점 100 → 합계 85점이면 85%.
+   *  판단 불가(0점) 항목은 빼고 만점으로 환산한다(= score().total.converted 와 같은 값).
+   *  100개 유형 몫 나누기·제곱 보정·「유형 조건에 맞은 개수」 방식은 소장이 폐기했으므로 쓰지 않는다.
+   *  「20항목 중 12개 이상이면 판정」 문턱도 폐기 — 화면에서는 %와 아래 3단계 문구를 보여 준다. */
+  function verdictPct(total) {
+    if (!total || !total.judgeable) return null;
+    if (total.converted === null || total.converted === undefined) return null;
+    return Math.round(total.converted * 10) / 10;
+  }
+  /** 영상 3단계 문구 — 20/20 「영상이 충분해요」 · 10~19/20 「영상이 조금 부족해요」 · 10개 미만 「영상이 다시 필요해요」 */
+  function videoStage(judgeable, totalItems) {
+    var total = totalItems || 20;
+    judgeable = Number(judgeable) || 0;
+    if (judgeable >= total) return { key: 'enough', label: '영상이 충분해요' };
+    if (judgeable >= 10) return { key: 'short', label: '영상이 조금 부족해요' };
+    return { key: 'redo', label: '영상이 다시 필요해요' };
+  }
+
+  /** 복합 유형 판정: 대표 / 후보 / 보류 (내부 계산 — 화면의 판정 표시는 verdictPct·videoStage 를 쓴다) */
   function judge(items, types, scoring) {
     types = types || global.AG_AGT.types;
     scoring = scoring || global.AG_SCORING;
@@ -124,7 +143,8 @@
     return {
       status: decided ? '대표' : '보류', reasons: reasons, score: sc, items: items,
       top: top, representative: decided ? top[0] : null, candidates: candidates,
-      margin: margin, ranked: ranked.slice(0, 10)
+      margin: margin, ranked: ranked.slice(0, 10),
+      pct: verdictPct(sc.total), stage: videoStage(sc.total.judgeable, sc.total.totalItems)
     };
   }
 
@@ -568,7 +588,7 @@
       weights: { pattern_fit: 0.40, normal_fit: 0.25, sensation_fit: 0.15, score_fit: 0.20 },
       provisional_sensation: true,
       normal_items_used: Object.keys(rel).length,
-      note: 'pairing_score는 후보 정렬·설명용 보조 지표 — 대표 판정은 기존 규칙(판단가능 ≥12, 일치 가중 ≥4, 1·2위 차 ≥2)을 그대로 따른다.'
+      note: 'pairing_score는 후보 정렬·설명용 보조 지표 — 화면의 판정 표시는 20항목 점수 합%와 영상 3단계 문구를 쓴다.'
     };
   }
 
@@ -684,13 +704,14 @@
     var conf = (j >= 16 && judgeRes.representative && pc >= 5 && checkedCount >= 1) ? '높음'
       : (j >= 12 && (judgeRes.representative || pc >= 4) && checkedCount >= 1) ? '중간'
         : (j >= 12 && (judgeRes.representative || pc >= 4)) ? '낮음' : '낮음';
+    var vp = verdictPct(sc.total);
     var basis = [
-      '판단 항목 ' + j + '/' + sc.total.totalItems + (sc.total.status === '보류' ? ' (종합 보류)' : ' · ' + (sc.total.converted !== null ? sc.total.converted + '점' : '')) + ' · 신뢰도 ' + sc.total.reliability,
-      '패턴 후보 ' + pick.id + ' — ' + simLabel(pick) + (judgeRes.representative ? ' · 대표 판정' : ' · 판정 보류(대표 아님)'),
+      '판정 ' + (vp === null ? '—' : vp + '%') + ' · ' + videoStage(j, sc.total.totalItems).label + ' (' + j + '/' + sc.total.totalItems + ' 항목 판단)',
+      '걸음 판단 후보 ' + pick.id + ' — ' + pick.name,
       '감각 ' + (checkedCount ? (checkedCount + '/' + senses.length + ' 확인됨') : ('미확인(0/' + senses.length + ') — ③ 내가 느낀 걸음 검사에서 답'))
     ];
     var weakTxt = weakAll.length ? weakAll.map(function (x) { return x.name + ' ' + x.value + '점'; }).join(', ') : '두드러진 약점 항목 없음';
-    var headline = '정상 보행 기준에서 ' + weakTxt + '이(가) 어긋나 있고, 패턴 후보는 ' + pick.id + ' 「' + pick.name + '」 (' + simLabel(pick) + '), 감각은 ' + (checkedCount ? (checkedCount + '개 확인됨') : '아직 확인 전') + ' — 확정도 ' + conf + '.';
+    var headline = '정상 보행 기준에서 ' + weakTxt + '이(가) 어긋나 있고, 패턴 후보는 걸음 판단 ' + (t.no !== undefined ? t.no : pick.id) + '번 「' + pick.name + '」, 감각은 ' + (checkedCount ? (checkedCount + '개 확인됨') : '아직 확인 전') + ' — 확정도 ' + conf + '.';
     var items = judgeRes.items || {};
     var pairing = pairingScore(t, pick, items, gsChecked, normalItems, gsQuestions);
     var rank = scenarioRank(judgeRes);
@@ -720,7 +741,7 @@
   function dirLabelOf(k) { return DIR_LABEL[k] || k; }
   function confRank(c) { return CONF_RANK[c] || 1; }
   function A_INTEG_RULE_TEXT() {
-    return '합치는 규칙 — 풋 1·풋 2(뒤꿈치 접촉 위치·발 진행 방향)는 뒷모습·앞모습(주 채점) 값의 평균을 우선하고, 그 값이 없을 때만 옆모습 대략 값의 평균을 씁니다. 그 밖에 여러 방향이 판단한 항목은 판단한 방향 값의 산술평균(반올림), 한 방향만 보는 항목은 그 방향 값입니다. 판단한 방향이 없으면 0(판단 불가)으로 분모에서 빼며, 판단 항목이 12/20 미만이면 종합 보류 — 기존 규칙 그대로입니다.';
+    return '합치는 규칙 — 풋 1·풋 2(뒤꿈치 접촉 위치·발 진행 방향)는 뒷모습·앞모습(주 채점) 값의 평균을 우선하고, 그 값이 없을 때만 옆모습 대략 값의 평균을 씁니다. 그 밖에 여러 방향이 판단한 항목은 판단한 방향 값의 산술평균(반올림), 한 방향만 보는 항목은 그 방향 값입니다. 판단한 방향이 없으면 0(판단 불가)으로 분모에서 뺍니다. 판정 %는 20항목 점수 합을 100점 만점으로 환산한 값 그대로입니다(1~5점 × 20항목 = 100점).';
   }
   function itemConfForDir(snap, code, key) {
     var res = snap && snap.result;
@@ -817,7 +838,7 @@
       var src = A.sources[code] || null;
       var row = { code: code, name: it.name, a: a, b: b, aSource: src, bDetail: bd, status: null, diff: null, magnitude: null, moreCertain: null, aConf: null, bConf: null, note: '' };
       if (a > 0 && b === 0) { row.status = 'a-only'; row.note = 'A만 판단 — 통합 영상 구간에서는 이 항목을 판단하지 못했습니다.'; }
-      else if (a === 0 && b > 0) { row.status = 'b-only'; row.note = 'B만 판단 — 네 방향 영상에서는 이 항목을 판단하지 못했습니다.'; }
+      else if (a === 0 && b > 0) { row.status = 'b-only'; row.note = 'B만 판단 — 전체 방향 영상에서는 이 항목을 판단하지 못했습니다.'; }
       else if (a === b) { row.status = 'same'; row.note = '일치 (' + a + '점)'; }
       else {
         row.status = 'diff'; row.diff = b - a; row.magnitude = Math.abs(b - a);
@@ -846,7 +867,7 @@
       bigDiff: big.map(function (r) { return { code: r.code, name: r.name, a: r.a, b: r.b, diff: r.diff }; }),
       warn: warn,
       warnText: warn ? ('A와 B가 크게 다릅니다 — 5점 척도에서 3점 이상 벌어진 항목 ' + big.length + '개(' + big.map(function (r) { return r.code; }).join(', ') + '). 촬영 방향·길이·구간을 확인하고 두 결과를 함께 봐 주세요.') : '',
-      rule: 'A는 네 방향 결과를 항목별로 합친 값, B는 통합 영상에서 구간별로 판단한 값입니다. A와 B는 점수를 합산하지 않고 따로 병기합니다. 다르면 확실도(방향 주 채점=중간 · 옆 대략=낮음 · 통합 구간 확신)가 높은 쪽을 한 줄 주석으로 표시하고, 한쪽만 판단한 항목은 그대로 표시합니다. 3점 이상 벌어진 항목이 2개 이상이면 경고합니다.'
+      rule: 'A는 전체 방향 결과를 항목별로 합친 값, B는 통합 영상에서 구간별로 판단한 값입니다. A와 B는 점수를 합산하지 않고 따로 병기합니다. 다르면 확실도(방향 주 채점=중간 · 옆 대략=낮음 · 통합 구간 확신)가 높은 쪽을 한 줄 주석으로 표시하고, 한쪽만 판단한 항목은 그대로 표시합니다. 3점 이상 벌어진 항목이 2개 이상이면 경고합니다.'
     };
   }
 
@@ -854,6 +875,7 @@
     round1: round1, itemList: itemList, domainOf: domainOf, score: score, evalType: evalType,
     DIR_KEYS: DIR_KEYS, DIR_LABEL: DIR_LABEL, DUAL_ITEMS: DUAL_ITEMS, integrateDirections: integrateDirections, compareAB: compareAB, bItemDetail: bItemDetail, A_INTEG_RULE_TEXT: A_INTEG_RULE_TEXT,
     judge: judge, validateTypes: validateTypes, SIM_MIN_JUDGED: SIM_MIN_JUDGED, simLabel: simLabel,
+    verdictPct: verdictPct, videoStage: videoStage,
     conclusionReasons: conclusionReasons, nextStep: nextStep, scenarioVector: scenarioVector,
     pairingScore: pairingScore, scenarioRank: scenarioRank,
     FB_CHANGES: FB_CHANGES, FB_TAGS: FB_TAGS, fbChangeLabel: fbChangeLabel, DOMAIN_PRINCIPLES: DOMAIN_PRINCIPLES,

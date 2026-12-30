@@ -42,7 +42,7 @@
       <p>한 번 보고 끝이 아니라 오늘부터 몇 년 뒤까지 같은 분의 보행 변화를 계속 같이 지켜보려고 해요. 그래서 올리신 영상과 기록을 저장해 두고 분석에 씁니다 — 운동하고 나서 다시 찍어 올리면 달라진 점을 계속 지켜볼 수 있고, 처음 유형 판단이 바뀔 수도 있어요.</p>
       <p class="lab-notice-sub">분석 기록(항목 점수·유형·시각)도 영상과 함께 저장됩니다. · <b>촬영 팁:</b> 얼굴이 보이는 게 부담스러우면 안경을 쓰거나 얼굴을 가리고 찍어도 분석에는 괜찮아요.</p>
     </div>
-    <div class="slot-lead" id="slot-lead"><b>네 방향을 각 칸에 담고 한 번에 분석하세요.</b> 칸마다 방향이 고정이라 방향을 다시 고르지 않습니다 — 담긴 영상만 차례로 자동 분석합니다. <span class="tiny">(한두 칸만 담아도 그 방향만 분석합니다)</span></div>
+    <div class="slot-lead" id="slot-lead"><b>전체 방향을 각 칸에 담고 한 번에 분석하세요.</b> 칸마다 방향이 고정이라 방향을 다시 고르지 않습니다 — 담긴 영상만 차례로 자동 분석합니다. <span class="tiny">(한두 칸만 담아도 그 방향만 분석합니다)</span></div>
     <div class="slot-grid" id="slot-grid" aria-label="촬영 방향별 영상 칸">
       <div class="slot" data-slot="side-left">
         <div class="slot-head"><b>왼쪽 옆모습</b><span class="slot-sub">걷는 분의 왼쪽에서 걸어가는 모습</span></div>
@@ -146,7 +146,7 @@
 <!-- ============ ② 지금 영상 결과 보기 ============ -->
 <section id="tab-result" class="tab">
   <div class="rtabs-wrap">
-    <div class="tiny rtabs-title">촬영 방향별 결과 — 방향마다 따로 보관됩니다(한 방향을 다시 분석해도 다른 방향 결과는 그대로 남습니다). 방향을 누르면 그 방향 결과로 내려갑니다 · 바로 아래 「통합 결론 A」는 네 방향을 항목별로 합친 결론, 「A ↔ B 짜맞춤」은 통합 영상 B와 견주는 카드입니다.</div>
+    <div class="tiny rtabs-title">촬영 방향별 결과 — 방향마다 따로 보관됩니다(한 방향을 다시 분석해도 다른 방향 결과는 그대로 남습니다). 방향을 누르면 그 방향 결과로 내려갑니다 · 바로 아래 「통합 결론 A」(전체 방향을 합친 종합 결과)와 「A ↔ B 짜맞춤」(두 결과가 얼마나 같은가 — 통합 영상 B와 견주는 카드)입니다.</div>
     <div class="rtabs" id="result-view-tabs" role="tablist" aria-label="촬영 방향별 결과"></div>
   </div>
   <div id="integrated-root"></div>
@@ -180,7 +180,7 @@
   <div class="card">
     <h2>④ 기록 비교 <span class="h2-note" id="history-store-note">(이 기기에만 저장)</span></h2>
     <p class="tiny" id="history-desc"><b>지금 기록과 지난 기록을 비교해요</b> — 운동 후 다시 찍어 두 기록을 고르면 <b>점수 변화 · 바뀐 유형 · 좋아진 항목 / 그대로인 항목</b>을 보여 줍니다.</p>
-    <p class="tiny" id="autosave-note">분석이 끝나면 손으로 누르지 않아도 결과가 <b>자동으로 기록에 저장</b>돼요(최근 30개). 방향별 결과가 각각 한 건씩 남고, 통합 결론 A는 방향 기록 네 개를 합쳐 그때그때 계산해요.</p>
+    <p class="tiny" id="autosave-note">분석이 끝나면 손으로 누르지 않아도 결과가 <b>자동으로 기록에 저장</b>돼요(최근 30개). 방향별 결과가 각각 한 건씩 남고, 통합 결론 A는 전체 방향 기록을 합쳐 그때그때 계산해요.</p>
     <p class="lab-rerecord" id="lab-rerecord-note"><b>운동하고 나서 다시 찍어 올리면 달라진 점을 계속 지켜볼 수 있어요 — 처음 유형 판단이 바뀔 수도 있어요.</b></p>
     <p class="tiny" id="lab-notice-history" hidden>여기 기록은 이 기기에 저장되고, 같은 기록이 알고걷자 연구소에도 저장돼요. 저장된 영상과 기록은 고객님의 보행 변화를 계속 지켜보고 분석하는 데 쓰여요.</p>
     <div class="row">

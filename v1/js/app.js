@@ -244,6 +244,15 @@
   }
   function emptyItems() { var o = {}; ENG.itemList(SC).forEach(function (it) { o[it.code] = 0; }); return o; }
   function fmtScore(v) { return (v === null || v === undefined) ? '—' : (Math.round(v * 10) / 10).toFixed(1); }
+  /* ===== 판정 % · 영상 3단계 문구 (2026-12-29 09:27 소장 확정) =====
+   *  판정 % = 20항목 점수 합(100점 만점) 그대로 % — 1~5점 × 20항목 = 만점 100 → 합계 85점이면 85%.
+   *  판단 불가(0점) 항목은 빼고 만점으로 환산한다(ENG.verdictPct). 정성 배지(판정/보류)와 판정 신뢰도(높음/중간/낮음)는 화면에서 쓰지 않는다.
+   *  영상 3단계 문구 — 20/20 영상이 충분해요 · 10~19/20 영상이 조금 부족해요 · 10개 미만 영상이 다시 필요해요 (ENG.videoStage). */
+  function fmtPct(v) { return (v === null || v === undefined) ? '—' : (String(Math.round(v * 10) / 10) + '%'); }
+  function pctOfTotal(t) { return ENG.verdictPct(t); }
+  function stageOfTotal(t) { return ENG.videoStage(t ? t.judgeable : 0, t ? t.totalItems : 20); }
+  function judgedLine(t) { if (!t) return ''; return (t.totalItems || 20) + '가지 중 ' + (t.judgeable || 0) + '가지를 봤어요'; }
+  function pctStageLine(t) { var st = stageOfTotal(t); return '판정 ' + fmtPct(pctOfTotal(t)) + ' · ' + st.label + ' (' + judgedLine(t) + ')'; }
 
   /* ================= 신체감각(GS) 위치 속성 공통 ================= */
   function gsItemHtml(q, checked, side) {
@@ -431,15 +440,22 @@
   /* ================= 본인의 보행 느낌 — 감각 팩터(점수 아님) 와 20항목 영상 채점 말 사다리 (2026-12-28) =================
    *  · 영상 채점(보행 점수 100, 5영역×4항목)은 웹이 영상에서 본 것 — 「웹이 영상에서 봄」.
    *  · 본인의 보행 느낌(감각 팩터)은 본인이 걸어 보고 답하는 느낌 — GS(신체감각 100선)와 연결, 점수·등급 없음(개수만 셈). */
-  var AREA_KO = { F: '풋', K: '니', H: '힙', P: '펠비스', A: '암' };
+  /* 2026-12-29 소장 확정(쉬운 말) — 20항목은 한글 부위명 「발 1 · 뒤꿈치가 닿는 곳」 형식 · F1~A1 영문 코드는 3층 접힘(ⓘ·details)에만 */
+  var AREA_KO = { F: '발', K: '무릎', H: '고관절', P: '골반', A: '상체' };
   function areaCodeLabel(code) { var m = String(code || '').match(/^([A-Z])(\d+)$/); return m ? ((AREA_KO[m[1]] || m[1]) + ' ' + parseInt(m[2], 10)) : String(code || ''); }
-  var AREA_LEGEND = '영역 이름: F=풋(발) · K=니(무릎) · H=힙(고관절) · P=펠비스(골반) · A=암(팔·어깨)';
+  var AREA_LEGEND = '영역 이름: F=발 · K=무릎 · H=고관절 · P=골반 · A=상체';
+  /* 5가지 힘 점수 이름 (2026-12-29 소장 확정 — 소비자 말) */
+  var DOMAIN_EASY = {
+    F: '발이 바닥을 받아 나아가는 힘', K: '무릎이 충격을 받아주는 힘', H: '엉덩이가 몸을 받아주는 힘',
+    P: '몸통이 앞으로 넘어가는 흐름', A: '머리·어깨·팔이 따라오는 리듬'
+  };
+  function domainEasyName(code, fallback) { return DOMAIN_EASY[code] || fallback || code; }
   var FEEL_NAMES = {
-    F1: '처음 발이 땅에 닿을 때 위치', F2: '발이 향하는 방향', F3: '발목이 뒤꿈치→중족부→앞축으로 넘어가는 이동', F4: '발끝으로 밀고 나가는 순간',
-    K1: '발이 닿은 뒤 무릎이 받아 주는가', K2: '무릎이 발끝 방향을 향하는가', K3: '좌우 무릎이 받는 리듬이 같은가', K4: '무릎이 대신 버티지 않는가',
-    H1: '몸 중심이 지지발 위로 올라가는가', H2: '고관절(엉덩이)이 몸을 받아 주는가', H3: '뒤로 간 다리가 고관절에서 펴지는가', H4: '좌우에 실리는 시간이 비슷한가',
-    P1: '걸을 때 골반이 안정적으로 유지되는가', P2: '몸 중심이 발 위로 부드럽게 넘어가는가', P3: '골반과 몸통이 이어져 움직이는가', P4: '걸음마다 골반과 몸통이 번갈아 돌아가는가',
-    A1: '머리가 몸 중심 위에 있는가', A2: '어깨 좌우 높이가 같은가', A3: '팔이 좌우 비슷하게 흔들리는가', A4: '상체가 걸음 리듬을 따라오는가'
+    F1: '뒤꿈치가 닿는 곳', F2: '발끝이 향하는 방향', F3: '발바닥에 체중이 지나가는 길', F4: '발이 마지막에 밀고 나가는 방향',
+    K1: '발이 닿은 직후 무릎이 굽혀 받아 주는가', K2: '무릎이 발끝 쪽을 향하는가', K3: '좌우 무릎이 비슷한 리듬으로 움직이는가', K4: '무릎이 대신 버티고 있지 않은가',
+    H1: '체중이 딛는 발 위로 잘 올라가는가', H2: '엉덩이가 몸을 받아 주는가', H3: '다리가 뒤로 자연스럽게 남는가', H4: '좌우로 체중 받는 시간이 비슷한가',
+    P1: '골반이 좌우로 흔들리지 않는가', P2: '중심이 스르륵 넘어가는가', P3: '골반과 몸통이 함께 움직이는가', P4: '골반과 몸통이 리듬에 맞게 돌아가는가',
+    A1: '머리가 한쪽으로 기울지 않는가', A2: '어깨 좌우 높이가 비슷한가', A3: '좌우 팔이 비슷하게 흔들리는가', A4: '상체가 걸음 리듬에 맞게 따라오는가'
   };
   var FEEL_VERB = { F2: '향한다', F3: '지나간다', F4: '밀고 나간다', K1: '받아 준다', K2: '향한다', K3: '이어진다', K4: '받는다', H1: '올라간다', H2: '받아 준다', H3: '펴진다', H4: '비슷하다', P1: '유지된다', P2: '넘어간다', P3: '이어진다', P4: '돌아간다', A1: '있다', A2: '같다', A3: '흔들린다', A4: '따라온다' };
   var F1_TYPES = [
@@ -478,6 +494,7 @@
   function f1Type(key) { return F1_TYPES.filter(function (x) { return x.key === key; })[0] || null; }
   function f1Score(typeKey, degreeIdx) { var t = f1Type(typeKey); if (!t || degreeIdx === null || degreeIdx === undefined || degreeIdx < 0) return 0; return Math.max(1, Math.min(t.upper, Math.round(t.upper - 0.5 * degreeIdx - 0.001))); }
   function feelItemName(code) { return FEEL_NAMES[code] || code; }
+  function easyItemName(code, fallback) { return FEEL_NAMES[code] || fallback || code || ''; }
   state.f1Type = 'lat'; state.f1Degree = null;
 
   function manualViewOptions(sel) {
@@ -513,7 +530,7 @@
       }).join('') + '<button type="button" class="feel-btn zero' + (f2sel === 0 ? ' on' : '') + '" data-code="F2" data-val="0">모르겠음</button>';
       return '<div class="manual-row feel-row f2-row" data-code="F2" data-view-ok="' + inView + '">' + head +
         '<div class="tiny">위에서 본 발 모양을 떠올려 보세요. 옆모습에서도 대략 보입니다(확신도 낮음) — 왼발·오른발 중 더 벌어진 쪽을 고르세요.</div>' +
-        F2_DIAGRAM + '<div class="seg mseg feel-btns f2-btns" role="group" aria-label="풋 2 발 진행 방향 (세 단계)">' + f2opts + '</div></div>';
+        F2_DIAGRAM + '<div class="seg mseg feel-btns f2-btns" role="group" aria-label="발 2 발끝이 향하는 방향 (세 단계)">' + f2opts + '</div></div>';
     }
     var lad = feelLadder(code);
     var f3note = code === 'F3' ? '<div class="tiny f3-feel-link">발바닥에서 체중이 어디로 지나가는지는 <a href="#gs-section" data-goto-feel="next">③ 내가 느낀 걸음 검사</a> 쪽에서 답합니다 — 같은 문항을 두 곳에서 묻지 않습니다.</div>' : '';
@@ -525,7 +542,7 @@
   function manualFormHtml(view, items) {
     var allow = {}; if (view !== 'all') (SC.views[view] || []).forEach(function (c) { allow[c] = true; });
     return SC.domains.map(function (d) {
-      return '<h3>' + esc(d.name) + ' (' + d.max + '점)</h3>' + d.items.map(function (it) { return manualRowHtml(it, view, items, allow); }).join('');
+      return '<h3>' + esc(domainEasyName(d.code, d.name)) + ' (' + d.max + '점)</h3>' + d.items.map(function (it) { return manualRowHtml(it, view, items, allow); }).join('');
     }).join('');
   }
   function manualFixCurView() { var sel = $('#manual-view'); return sel ? sel.value : 'side'; }
@@ -851,7 +868,7 @@
         var asv = res ? autoSaveResult(res, { useDomGp: false, toast: false, syncButtons: false }) : null;
         if (asv && asv.status === 'added') autoAdded++;
         var sc = res && res.score && res.score.total;
-        var scoreTxt = sc ? (sc.status === '보류' ? '보류 (' + sc.judgeable + '/20)' : fmtScore(sc.converted) + '점') : '';
+        var scoreTxt = sc ? fmtPct(ENG.verdictPct(sc)) : '';
         setSlotStatus(k, 'done', '', scoreTxt);
         done.push(k);
       } catch (err) {
@@ -958,7 +975,7 @@
     return VIEW_KEYS.map(function (k) {
       var snap = state.resultsByView && state.resultsByView[k];
       var on = state.activeResultView === k;
-      var st = snap ? (snap.result && snap.result.score ? (snap.result.score.total.status === '보류' ? '보류' : fmtScore(snap.result.score.total.converted) + '점') : '결과 있음') : '아직 없음';
+      var st = snap ? (snap.result && snap.result.score ? fmtPct(ENG.verdictPct(snap.result.score.total)) : '결과 있음') : '아직 없음';
       return '<button type="button" class="rtab' + (on ? ' on' : '') + (snap ? ' has' : ' none') + '" data-rview="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '" title="' + esc(VIEW_LABEL[k] + (VIEW_DESC[k] ? ' — ' + VIEW_DESC[k] : '')) + '"><b>' + esc(VIEW_LABEL[k]) + '</b><small>' + esc(st) + '</small></button>';
     }).join('');
   }
@@ -1042,9 +1059,8 @@
     var A = d.A, resA = d.resA, sc = resA.score;
     var rank = ENG.scenarioRank(resA);
     var sv = ENG.scenarioVector(resA, {}, WALK, GS.questions || [], NORMAL, GP.patterns || []);
-    var held = sc.total.status === '보류';
-    var badge = rank.state === 'decided' ? '<span class="chip ok">판정</span>'
-      : (rank.state === 'likely' ? '<span class="chip warn">1순위 유력 후보</span>' : '<span class="chip draft">보류</span>');
+    var pct = pctOfTotal(sc.total), stg = stageOfTotal(sc.total);
+    var badge = rank.state === 'likely' ? '<span class="chip warn">1순위 유력 후보</span>' : '';
     var tA = resA.representative ? resA.representative.type : (resA.top[0] ? resA.top[0].type : null);
     var gp = tA ? gpAutoItems(tA, null, A.items) : [];
     var confCls = { '높음': 'ok', '중간': 'warn', '낮음': 'draft', '판단 보류': 'draft' };
@@ -1053,16 +1069,15 @@
     }).join('') + '</div>' : '<p class="tiny">통합 결론에 연결된 걷기 패턴이 없습니다.</p>';
     var dirChips = A.dirs.map(function (k) { return '<span class="chip dir-chip dir-' + esc(k) + '">' + esc(viewLabel(k)) + '</span>'; }).join('');
     return '<div class="card integrated" id="integrated-a-card">' +
-      '<div class="concl-kicker">🔗 통합 결론 A — 네 방향 결과를 항목별로 합친 결론 (A ≠ B 합산 · 따로 병기)</div>' +
+      '<div class="concl-kicker">🔗 통합 결론 A — 전체 방향을 합친 종합 결과</div>' +
       '<div class="tiny">합친 방향(' + A.dirCount + '개): ' + dirChips + (A.dirCount === 1 ? ' <span class="tiny">— 방향이 1개뿐이라 통합 결론 A는 이 방향 결과와 같습니다.</span>' : '') + '</div>' +
-      '<div class="integ-score"><div class="score-big' + (held ? ' hold' : '') + '">' + (held ? '보류' : fmtScore(sc.total.converted) + '점') + '</div>' +
-      '<div class="score-sub">원점수 ' + sc.total.raw + '점 / 판단가능 최대 ' + sc.total.max + '점 (' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단, ' + sc.total.missing + '항목 판단 불가) · 판정 신뢰도 <b>' + sc.total.reliability + '</b></div></div>' +
-      (held ? '<p class="tiny hold-line">종합 보류 — 합친 뒤 판단 가능한 항목이 12개에 못 미칩니다(현재 ' + sc.total.judgeable + '/20). 방향을 더 담아 분석해 주세요.</p>' : '') +
-      '<h3>5가지 점수 (5가지 × 20점)</h3>' + domainBars(sc) +
+      '<div class="integ-score"><div class="score-big' + (stg.key === 'redo' ? ' hold' : '') + '">' + fmtPct(pct) + '</div>' +
+      '<div class="score-sub">판정 % — 20항목 점수 합을 100점 만점으로 환산한 값 그대로 (1~5점 × 20항목 = 100점) · 원점수 ' + sc.total.raw + '점 / 판단가능 최대 ' + sc.total.max + '점 (' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단, ' + sc.total.missing + '항목 판단 불가)</div></div>' +
+      '<p class="tiny stage-line" id="integ-stage"><b>' + esc(stg.label) + '</b> — ' + esc(judgedLine(sc.total)) + (sc.total.judgeable < 10 ? '. 전체 방향을 찍어 올리면 20가지를 볼 수 있어요.' : (sc.total.judgeable < sc.total.totalItems ? '. 빠진 방향 영상을 올리면 못 본 항목을 더 볼 수 있어요.' : '')) + '</p>' +
+      '<h3>5가지 힘 점수</h3>' + domainBars(sc) +
       '<h3>걸음 판단 100선(AGT)</h3>' +
-      '<div class="integ-agt">' + badge + ' <b>걸음 판단 ' + esc(rank.no) + '번 · 「' + esc(rank.name) + '」</b> <span class="tiny">' + esc(rank.simLabel) + ' · ' + (resA.matchedCount !== undefined ? '' : '') + '판단 항목 ' + sc.total.judgeable + '/20' + (sv && sv.pairing ? ' · 3축 짝짓기 점수 ' + sv.pairing.score : '') + '</span>' +
-      (tA && tA.plain ? '<div class="concl-plain">' + esc(tA.plain) + '</div>' : '') +
-      (rank.state !== 'decided' ? '<div class="tiny">' + esc((resA.reasons || []).join(' ')) + '</div>' : '') + '</div>' +
+      '<div class="integ-agt">' + badge + ' <b>걸음 판단 ' + esc(rank.no) + '번 · 「' + esc(rank.name) + '」</b> <span class="tiny">' + pctStageLine(sc.total) + (sv && sv.pairing ? ' · 3축 짝짓기 점수 ' + sv.pairing.score : '') + '</span>' +
+      (tA && tA.plain ? '<div class="concl-plain">' + esc(tA.plain) + '</div>' : '') + '</div>' +
       '<h3>잘못된 걷기 패턴(GP) — 통합 결론 A</h3>' + gpHtml +
       integSourceTableHtml(A) +
       '<p class="tiny integ-rule" id="integ-rule">' + esc(A.rule) + '</p>' +
@@ -1072,6 +1087,7 @@
     if (!d) return '';
     if (!d.bSnap) {
       return '<div class="card ab-card" id="ab-compare-card"><div class="concl-kicker">⚖ A ↔ B 짜맞춤 — 통합 결론 A ↔ 통합 영상 B</div>' +
+        '<div class="tiny ab-sub">두 결과가 얼마나 같은가</div>' +
         '<p class="tiny" id="ab-empty">아직 통합 영상(B) 결과가 없습니다. ① 영상 올리기의 「통합」 칸에 왔다 갔다 한 번에 담은 영상을 넣어 분석하면, 통합 결론 A와 통합 영상 B를 항목별로 나란히 견줘 보여 드립니다. (A와 B는 합산하지 않고 따로 병기합니다)</p></div>';
     }
     var cmp = d.cmp;
@@ -1089,11 +1105,12 @@
         '<div class="tiny ab-note">' + esc(r.note) + '</div></div>';
     }).join('');
     return '<div class="card ab-card" id="ab-compare-card">' +
-      '<div class="concl-kicker">⚖ A ↔ B 짜맞춤 — 통합 결론 A(네 방향) ↔ 통합 영상 B — 합산하지 않고 나란히</div>' +
+      '<div class="concl-kicker">⚖ A ↔ B 짜맞춤 — 통합 결론 A(전체 방향) ↔ 통합 영상 B — 합산하지 않고 나란히</div>' +
+      '<div class="tiny ab-sub">두 결과가 얼마나 같은가</div>' +
       (cmp.warn ? '<p class="ab-warn" id="ab-warn">⚠ ' + esc(cmp.warnText) + '</p>' : '<p class="tiny ab-ok" id="ab-ok">' + (cmp.bigDiff.length ? ('큰 차이(3점 이상) 항목 ' + cmp.bigDiff.length + '개 — 경고 기준(2개 이상)에는 못 미칩니다. 두 결과를 함께 봐 주세요.') : 'A와 B가 크게 어긋난 항목은 없습니다(3점 이상 차이 없음).') + '</p>') +
       '<div class="ab-summary" id="ab-summary">' +
       '<span class="chip ok">일치 ' + cmp.counts.same + '</span> <span class="chip warn">다름 ' + cmp.counts.diff + '</span> <span class="chip draft">A만 ' + cmp.counts.aOnly + '</span> <span class="chip draft">B만 ' + cmp.counts.bOnly + '</span>' +
-      '<div class="tiny">A 점수 ' + (aTot.status === '보류' ? '보류' : fmtScore(aTot.converted) + '점') + ' (' + aTot.judgeable + '/20) · B 점수 ' + (bTot.status === '보류' ? '보류' : fmtScore(bTot.converted) + '점') + ' (' + bTot.judgeable + '/20) — 합산하지 않고 따로 병기합니다.</div></div>' +
+      '<div class="tiny">A 점수 ' + fmtPct(pctOfTotal(aTot)) + ' (' + aTot.judgeable + '/20) · B 점수 ' + fmtPct(pctOfTotal(bTot)) + ' (' + bTot.judgeable + '/20) — 합산하지 않고 따로 병기합니다.</div></div>' +
       '<details class="ab-details" id="ab-details"><summary>항목별 A ↔ B 비교 펼치기 (' + cmp.rows.length + '항목 · 일치 ' + cmp.counts.same + ' · 다름 ' + cmp.counts.diff + ' · A만 ' + cmp.counts.aOnly + ' · B만 ' + cmp.counts.bOnly + ')</summary>' +
       '<div id="ab-rows">' + rowsHtml + '</div></details>' +
       '<p class="tiny ab-rule" id="ab-rule">' + esc(cmp.rule) + '</p>' +
@@ -1123,7 +1140,7 @@
     return sc.domains.map(function (d) {
       var pct = d.status === '보류' ? 0 : d.converted;
       var color = d.status === '보류' ? '#9ca3af' : (d.converted >= 80 ? '#15803d' : (d.converted >= 60 ? '#0e8a63' : (d.converted >= 40 ? '#b45309' : '#b91c1c')));
-      return '<div class="domain"><div class="dhead"><span>' + esc(d.name) + '</span><span>' + (d.status === '보류' ? '판단 보류' : d.converted + '점') + ' <small>(' + d.raw + '/' + d.max + ' · ' + d.judgeable + '/4)</small></span></div>' +
+      return '<div class="domain"><div class="dhead"><span>' + esc(domainEasyName(d.code, d.name)) + '</span><span>' + (d.status === '보류' ? '판단 보류' : d.converted + '점') + ' <small>(' + d.raw + '/' + d.max + ' · ' + d.judgeable + '/4)</small></span></div>' +
         '<div class="track"><div class="fill" style="width:' + pct + '%;background:' + color + '"></div></div></div>';
     }).join('');
   }
@@ -1141,7 +1158,7 @@
     });
     return '<table class="tbl"><thead><tr><th>항목</th><th>웹이 영상에서 봄</th><th>근거·관찰 기준</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
-  /* 2026-12-28: 풋 1·풋 2는 왼발·오른발 점수를 따로 적고, 출처(뒤에서 봄 / 옆에서 봄)와 확신도를 나란히 보여 준다 */
+  /* 2026-12-28: 발 1·발 2는 왼발·오른발 점수를 따로 적고, 출처(뒤에서 봄 / 옆에서 봄)와 확신도를 나란히 보여 준다 */
   function lrLineHtml(analysis, code) {
     var d = analysis && analysis.itemLR && analysis.itemLR[code]; if (!d) return '';
     function viewTag(v) { return v === 'rear' ? '뒤에서 봄' : (v === 'front' ? '앞에서 봄' : '옆에서 봄'); }
@@ -1162,7 +1179,7 @@
       var h = lrLineHtml(analysis, code);
       if (h) out.push('<div class="lr-sum-item"><b>' + esc(areaCodeLabel(code) + ' · ' + feelItemName(code)) + '</b> ' + h + '</div>');
     });
-    return out.length ? '<div class="lr-summary" id="lr-summary"><div class="concl-sub">풋 1·풋 2 — 왼발·오른발 점수</div>' + out.join('') + '</div>' : '';
+    return out.length ? '<div class="lr-summary" id="lr-summary"><div class="concl-sub">발 1·발 2 — 왼발·오른발 점수</div>' + out.join('') + '</div>' : '';
   }
   function wrapTbl(root) {
     if (!root) return;
@@ -1184,13 +1201,13 @@
       html += '<div class="area-box"><div class="tiny">가장 가까운 걸음 판단</div><div class="pa">' + esc(agtLabelId(rep.id)) + ' · ' + esc(rep.name) + '</div>' +
         (rep.type.plain ? '<div><b>' + esc(rep.type.plain) + '</b></div>' : '') +
         '<div>' + esc(rep.type.summary) + '</div>' +
-        '<div class="tiny">' + esc(ENG.simLabel(rep)) + ' · 일치 가중 ' + rep.hitWeight + ' · 1·2위 차이 ' + res.margin + ' · 신뢰도 ' + res.score.total.reliability + '</div></div>';
+        '<div class="tiny">' + esc(pctStageLine(res.score.total)) + '</div></div>';
     } else {
-      html += '<div class="area-box" style="background:#f6f6f6;border-color:#ddd"><div class="tiny">판정 보류</div><div class="pa">대표 유형을 정하지 않았습니다</div><div class="tiny">' + esc(res.reasons.join(' ')) + '</div></div>';
+      var top1 = top[0];
+      html += '<div class="area-box" style="background:#f6f6f6;border-color:#ddd"><div class="tiny">가장 가까운 후보</div><div class="pa">' + (top1 ? esc(agtLabelId(top1.id)) + ' · ' + esc(top1.name) : '후보 없음') + '</div><div class="tiny">' + esc(pctStageLine(res.score.total)) + '</div></div>';
     }
     html += '<h3>유사도 1~3순위</h3><table class="tbl"><thead><tr><th class="num">#</th><th>유형</th><th class="num">일치도</th><th class="num">점수</th><th>판정</th></tr></thead><tbody>' + top.map(row).join('') + '</tbody></table>' +
       '<p class="tiny" id="sim-note">※ 판단된 특징이 ' + ENG.SIM_MIN_JUDGED + '개 미만인 유형은 일치율(%) 대신 <b>일치 특징 수</b>로 표시합니다 — 특징 2~3개가 맞았다고 ‘일치율 100%’로 보이는 과장을 막기 위함입니다.</p>';
-    if (top.length > 1 && res.status !== '대표') html += '<p class="tiny">보류 사유: ' + esc(res.reasons.join(' ')) + '</p>';
     return html;
   }
 
@@ -1229,11 +1246,11 @@
     var nrm = sv.normal;
     var domHtml = nrm.domains.map(function (d) {
       var parts = [];
-      if (d.weak.length) parts.push('<span class="sv-weak">어긋남: ' + esc(d.weak.map(function (x) { return x.name + ' ' + x.value + '점'; }).join(', ')) + '</span>');
-      if (d.even.length) parts.push('<span class="sv-even">엇갈림: ' + esc(d.even.map(function (x) { return x.name + ' ' + x.value + '점'; }).join(', ')) + '</span>');
-      if (d.strong.length) parts.push('<span class="sv-strong">기준에 가까움: ' + esc(d.strong.map(function (x) { return x.name + ' ' + x.value + '점'; }).join(', ')) + '</span>');
+      if (d.weak.length) parts.push('<span class="sv-weak">어긋남: ' + esc(d.weak.map(function (x) { return easyItemName(x.code, x.name) + ' ' + x.value + '점'; }).join(', ')) + '</span>');
+      if (d.even.length) parts.push('<span class="sv-even">엇갈림: ' + esc(d.even.map(function (x) { return easyItemName(x.code, x.name) + ' ' + x.value + '점'; }).join(', ')) + '</span>');
+      if (d.strong.length) parts.push('<span class="sv-strong">기준에 가까움: ' + esc(d.strong.map(function (x) { return easyItemName(x.code, x.name) + ' ' + x.value + '점'; }).join(', ')) + '</span>');
       if (!d.judged && !d.status) parts = ['<span class="sv-na">판단 불가 항목만 있음</span>'];
-      return '<li><b>' + esc(d.name) + '</b> ' + (d.status === '보류' ? '판단 보류(영역)' : ('<b>' + d.converted + '점</b>')) + ' <small>(' + d.raw + '/' + d.max + ' · ' + d.judgeable + '/' + d.count + '항목)</small><div class="tiny">' + parts.join(' · ') + '</div></li>';
+      return '<li><b>' + esc(domainEasyName(d.code, d.name)) + '</b> ' + (d.status === '보류' ? '판단 보류(영역)' : ('<b>' + d.converted + '점</b>')) + ' <small>(' + d.raw + '/' + d.max + ' · ' + d.judgeable + '/' + d.count + '항목)</small><div class="tiny">' + parts.join(' · ') + '</div></li>';
     }).join('');
     var refsHtml = (nrm.refs && nrm.refs.length) ? nrm.refs.map(function (r) {
       return '<li class="normal-ref" data-normal-ref="' + esc(r.id) + '"><b>' + esc(r.id) + ' · ' + esc(r.title) + '</b> ' + normalBasisChip(r.basis) +
@@ -1245,7 +1262,7 @@
     }).join('');
     var pat = sv.pattern;
     var patRefsHtml = (pat.refs || []).map(function (g) {
-      return '<li><b>' + esc(gpLabelById(g.id)) + ' · ' + esc(String(g.name || '').replace(/^[A-Z]{1,2}\d{2}\s+/, '')) + '</b>' + (g.score_items && g.score_items.length ? ' <span class="chip phase-chip">' + esc(g.score_items.join('/')) + '</span>' : '') +
+      return '<li><b>' + esc(gpLabelById(g.id)) + ' · ' + esc(String(g.name || '').replace(/^[A-Z]{1,2}\d{2}\s+/, '')) + '</b>' + (g.score_items && g.score_items.length ? ' <span class="chip phase-chip">' + esc(g.score_items.map(function (c) { return areaCodeLabel(c); }).join('/')) + '</span>' : '') +
         (g.definition ? '<div class="tiny">' + esc(g.definition) + '</div>' : '') + '</li>';
     }).join('');
     var senseHtml = sv.sensation.items.map(function (s) {
@@ -1258,14 +1275,13 @@
     return '<div class="card scenario" id="scenario-card">' +
       '<div class="concl-kicker">🧩 3축 짝짓기 상세 — 정상 보행 패턴 100선 ↔ 영상에서 본 걷기 패턴(GP) ↔ 신체감각(GS · 임시) + 보행점수 20항목</div>' +
       '<div class="sv-axis"><div class="sv-axis-title"><span class="sv-no">①</span> 정상 기준 — 정상 보행 패턴 100선 (N-001~N-100) 짝 · 20항목 점수</div>' +
-      '<div class="sv-score">' + (sc.total.status === '보류' ? '종합 보류' : fmtScore(sc.total.converted) + '점') + ' <small>— 원점수 ' + sc.total.raw + '/' + sc.total.max + ' · ' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단 · 신뢰도 ' + sc.total.reliability + '</small></div>' +
+      '<div class="sv-score">' + fmtPct(pctOfTotal(sc.total)) + ' <small>— 판정 % · ' + esc(stageOfTotal(sc.total).label) + ' · 원점수 ' + sc.total.raw + '/' + sc.total.max + ' · ' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단</small></div>' +
       '<ul class="sv-list">' + domHtml + '</ul>' +
       '<div class="tiny"><b>이 걸음 판단과 짝지어진 정상 보행 패턴 100선 (' + (nrm.refs ? nrm.refs.length : 0) + '개)</b> — 정상 기준에서 어디가 어긋났는지 비교합니다.</div><ul class="sv-list sv-principles sv-normal-refs">' + refsHtml + '</ul></div>' +
       '<div class="sv-axis"><div class="sv-axis-title"><span class="sv-no">②</span> 어긋난 패턴 — 영상에서 본 걷기 패턴 100선 짝</div>' +
-      '<div><b>' + esc(agtLabelId(pat.id)) + ' · ' + esc(pat.name) + '</b> <span class="chip ' + (pat.decided ? 'ok' : 'draft') + '">' + (pat.decided ? '대표 판정' : '후보(판정 보류)') + '</span></div>' +
-      '<div class="tiny">' + esc(pat.simLabel) + ' · 보행점수 항목: ' + esc((pat.score_items || []).join(', ')) + '</div>' +
-      (pat.reasons.length ? '<div class="tiny">보류 사유: ' + esc(pat.reasons.join(' ')) + '</div>' : '') +
-      (pat.alternatives.length ? '<div class="tiny">다음 후보: ' + esc(pat.alternatives.map(function (a) { return agtLabelId(a.id) + ' ' + a.name + ' (' + a.simLabel + ')'; }).join(' · ')) + '</div>' : '') +
+      '<div><b>' + esc(agtLabelId(pat.id)) + ' · ' + esc(pat.name) + '</b></div>' +
+      '<div class="tiny">보행점수 항목: ' + esc((pat.score_items || []).map(function (c) { return areaCodeLabel(c); }).join(', ')) + '</div>' +
+      (pat.alternatives.length ? '<div class="tiny">다음 후보: ' + esc(pat.alternatives.map(function (a) { return agtLabelId(a.id) + ' ' + a.name; }).join(' · ')) + '</div>' : '') +
       '<ul class="sv-list sv-pattern-refs">' + patRefsHtml + '</ul></div>' +
       '<div class="sv-axis"><div class="sv-axis-title"><span class="sv-no">③</span> 감각 — 신체감각 100선 (임시) · ' + (sv.sensation.confirmed ? sv.sensation.checkedCount + '/' + sv.sensation.total + ' 확인됨' : '확인 필요') + '</div>' +
       '<ul class="sv-list">' + senseHtml + '</ul>' +
@@ -1284,7 +1300,7 @@
     var gps = (t.patterns || []).map(function (id) { var g = GPBYID[id]; return g ? gpNo(g) + '번 ' + gpPlainName(g) : ''; }).filter(Boolean).slice(0, 3).join(' · ');
     return '<div class="card two-branch" id="two-branch"><div class="tb-col tb-web"><div class="tb-title">🎥 영상에서 본 것 <span class="tiny">(웹이 영상에서 봄)</span></div>' +
       '<div><b>' + esc(agtLabel(rank.no)) + ' · 「' + esc(rank.name) + '」</b>' + (t.plain ? ' — ' + esc(t.plain) : '') + '</div>' +
-      '<div class="tiny">걷기 패턴: ' + esc(gps || '—') + ' · 보행점수(영상 채점): ' + (res.score.total.status === "보류" ? "보류" : fmtScore(res.score.total.converted) + "점") + " · 판단 " + res.score.total.judgeable + "/20</div></div>" +
+      '<div class="tiny">걷기 패턴: ' + esc(gps || '—') + ' · ' + esc(pctStageLine(res.score.total)) + '</div></div>' +
       '<div class="tb-col tb-me"><div class="tb-title">🖐 본인이 느낀 것 <span class="tiny">(내가 느낀 걸음 — 영상 점수와 따로)</span></div>' +
       '<div class="tiny">이 유형에 연결된 느낌 문항 ' + qids.length + '개는 <b>③ 내가 느낀 걸음</b> 검사에서 답해요 — 점수·등급은 매기지 않고 영상 점수와 합산하지 않습니다.</div>' +
       '<div id="tb-feel-body">' + feelSummaryBodyHtml() + '</div>' +
@@ -1427,15 +1443,13 @@
     var sv = ENG.scenarioVector(res, gsMap || {}, WALK, GS.questions || [], NORMAL, GP.patterns || []);
     var decided = rank ? rank.state === 'decided' : !!res.representative;
     var t = res.representative ? res.representative.type : (res.top[0] ? res.top[0].type : null);
-    var badge = rank.state === 'decided' ? '<span class="chip ok">판정</span>'
-      : (rank.state === 'likely' ? '<span class="chip warn">1순위 유력 후보</span>' : '<span class="chip draft">보류</span>');
     var agtLabelNo = agtLabel(rank.no);
     var plainLine = (t && t.plain) ? '<div class="concl-plain" id="concl-plain">' + esc(t.plain) + '</div>' : '';
     var head = rank.state === 'decided'
-      ? '걸음 판단 100선(AGT) 중 <b>' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b> — ' + badge
+      ? '걸음 판단 100선(AGT) 중 <b>' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b>'
       : (rank.state === 'likely'
-        ? '걸음 판단 100선(AGT) 중 <b>1순위 유력 후보 — ' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b> ' + badge + ' <span class="tiny">(판단 항목 ' + sc.total.judgeable + '/20 · ' + esc(rank.simLabel) + ')</span>'
-        : '걸음 판단 100선(AGT) — <b>보류</b> ' + badge + ' <span class="tiny">(판단 항목 ' + sc.total.judgeable + '/20 · 자료 부족)</span><br>1순위 후보: <b>' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b> (' + esc(rank.simLabel) + ')') + plainLine;
+        ? '걸음 판단 100선(AGT) 중 <b>1순위 유력 후보 — ' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b> <span class="chip warn">1순위 유력 후보</span>'
+        : '걸음 판단 100선(AGT) — <b>1순위 후보: ' + esc(agtLabelNo) + ' · 「' + esc(rank.name) + '」</b>') + plainLine;
     var reasonsHtml = cr.reasons.map(function (r, i) {
       var easy = EASY_WHY[r.domain] || { title: r.principle, desc: '' };
       return '<li class="why-item"><b>' + esc(easy.title) + '</b> <details class="why-info"><summary aria-label="무슨 뜻인가요">ⓘ</summary><div class="tiny">' + esc(easy.desc) + ' <span class="why-jargon">(' + esc(r.principle) + ')</span></div></details><div class="why-line">' + esc(r.line.replace(r.principle + ' — ', '')) + '</div></li>';
@@ -1446,15 +1460,15 @@
       var nrefs = (sv.normal.refs || []).slice(0, 3).map(function (r) {
         return '<b>' + esc(r.id) + ' ' + esc(r.title.replace(/^보행\s*\d+선\s*/, '')) + '</b>' + (r.basis === 'inferred' ? ' <span class="chip draft">임시 후보</span>' : '');
       }).join(' · ') + ((sv.normal.refs || []).length > 3 ? ' 외 ' + ((sv.normal.refs || []).length - 3) + '개' : '');
-      var weakTxt = sv.normal.weak.length ? sv.normal.weak.map(function (w) { return esc(w.name) + ' ' + w.value + '점'; }).join(', ') : '두드러진 약점 항목 없음';
+      var weakTxt = sv.normal.weak.length ? sv.normal.weak.map(function (w) { return esc(easyItemName(w.code, w.name)) + ' ' + w.value + '점'; }).join(', ') : '두드러진 약점 항목 없음';
       var patRefs = (sv.pattern.refs || []).slice(0, 3).map(function (g) { return '<b>' + esc(gpLabelById(g.id) + ' ' + gpPlainName(g)) + '</b>'; }).join(' · ');
       var senseTxt = sv.sensation.items.map(function (s) {
         return esc(gsLabelById(s.id)) + ' <span class="chip draft">(임시)</span> ' + esc(s.text) + (s.checked ? ' <span class="chip ok">확인됨' + (s.side ? ' · ' + esc(s.side) : '') + '</span>' : ' <span class="chip draft">확인 필요</span>');
       }).join('<br>');
       axisHtml = '<div class="concl-why">' +
         '<div class="concl-sub">왜 그런가요? — 정상 기준 ↔ 어긋난 패턴 ↔ 감각(임시)</div>' +
-        '<div class="concl-axis-row"><span class="axis-tag n">① 정상 기준</span><div><b>정상 보행 패턴 100선:</b> ' + (nrefs || '연결된 정상선 없음') + '<br><span class="tiny">어긋난 20항목: ' + weakTxt + ' · 종합 보행점수 ' + (sc.total.status === '보류' ? '보류' : fmtScore(sc.total.converted) + '점') + ' (' + sc.total.judgeable + '/20 판단)</span></div></div>' +
-        '<div class="concl-axis-row"><span class="axis-tag p">② 어긋난 패턴</span><div><b>영상에서 본 걷기 패턴:</b> ' + (patRefs || '연결된 패턴 없음') + '<br><span class="tiny">' + esc(agtLabel(rank.no)) + ' — ' + esc(rank.simLabel) + (decided ? ' · 대표 판정' : ' · ' + esc(rank.stateLabel)) + '</span></div></div>' +
+        '<div class="concl-axis-row"><span class="axis-tag n">① 정상 기준</span><div><b>정상 보행 패턴 100선:</b> ' + (nrefs || '연결된 정상선 없음') + '<br><span class="tiny">어긋난 20항목: ' + weakTxt + ' · 판정 ' + fmtPct(pctOfTotal(sc.total)) + ' (' + esc(stageOfTotal(sc.total).label) + ')</span></div></div>' +
+        '<div class="concl-axis-row"><span class="axis-tag p">② 어긋난 패턴</span><div><b>영상에서 본 걷기 패턴:</b> ' + (patRefs || '연결된 패턴 없음') + '<br><span class="tiny">' + esc(agtLabel(rank.no)) + ' · 「' + esc(rank.name) + '」</span></div></div>' +
         '<div class="concl-axis-row"><span class="axis-tag g">③ 감각 <span class="chip draft">(임시)</span></span><div><b>신체감각 100선 (임시):</b><br>' + senseTxt + '</div></div>' +
         '</div>';
     }
@@ -1477,7 +1491,7 @@
       '<div class="concl-kicker">🏁 최종 결론 — 걸음 판단 100선(AGT) (3축 짝짓기: 정상 보행 패턴 100선 · 영상에서 본 걷기 패턴 · 신체감각 100선[임시])</div>' +
       '<div class="concl-head">' + head + '</div>' +
       conclSummaryLines(t) +
-      '<div class="tiny">' + esc(ENG.simLabel({ similarity: cr.chosen.similarity, judgedCount: cr.chosen.judgedCount, hitCount: cr.matchedCount })) + ' · 일치 특징 ' + cr.matchedCount + '개/' + cr.chosen.judgedCount + '개 판단 · 종합 보행점수 ' + (sc.total.status === '보류' ? '보류' : fmtScore(sc.total.converted) + '점') + ' · 판단 신뢰도 ' + sc.total.reliability + (decided ? '' : ' · 보류 사유: ' + esc(res.reasons.join(' '))) + prTxt + '</div>' +
+      '<div class="tiny" id="concl-pct">판정 <b>' + fmtPct(pctOfTotal(sc.total)) + '</b> · <b>' + esc(stageOfTotal(sc.total).label) + '</b> — ' + esc(judgedLine(sc.total)) + prTxt + '</div>' +
       axisHtml +
       '<div class="concl-reasons-wrap"><div class="concl-sub">왜 그렇게 보이나요? — 근거 ' + cr.reasons.length + '가지</div>' +
       (reasonsHtml ? '<ol class="concl-reasons">' + reasonsHtml + '</ol>' : '<p class="tiny">일치한 관찰 특징이 적어 이유를 풀어내기 어렵습니다.</p>') +
@@ -1626,7 +1640,7 @@
       '<div class="tiny">카메라 좌우(걷는 분 기준): <span class="chip cam-chip ' + cam.cls + '">' + esc(cam.label) + '</span>' + (cam.estimated ? ' — 옆 구간은 화면 이동 방향으로 왼쪽/오른쪽 시점을 나눠 계산했습니다.' : '') + '</div>' +
       '<details class="cmb-table-wrap" open><summary>구간 표 보기 (번호·방향·시간·프레임·판단 항목)</summary>' +
       '<table class="tbl cmb-tbl"><thead><tr><th class="num">구간</th><th>방향</th><th class="num">시간</th><th class="num">프레임</th><th class="num">판단 항목</th><th>이동·좌우</th></tr></thead><tbody>' + (segRows || '<tr><td colspan="6">구간 없음</td></tr>') + '</tbody></table></details>' +
-      '<p class="tiny">각 구간에서 그 방향으로 판단 가능한 항목만 계산해 모았습니다. 판단하지 못한 항목은 0(판단불가)으로 분모에서 제외하며, 판단 항목이 12개 미만이면 종합 보류입니다(현재 ' + res.score.total.judgeable + '/20).</p>' +
+      '<p class="tiny">각 구간에서 그 방향으로 판단 가능한 항목만 계산해 모았습니다. 판단하지 못한 항목은 0(판단불가)으로 분모에서 제외합니다. ' + esc(stageOfTotal(res.score.total).label) + ' — 20가지 중 ' + res.score.total.judgeable + '가지를 봤어요.</p>' +
       '</div>';
     return h;
   }
@@ -1653,19 +1667,20 @@
     var root = $('#result-root');
     var camInfo = cameraSideInfo(res);
     var modeTxt = res.mode === 'video' ? '영상 분석' : res.mode === 'synthetic' ? '합성 샘플(시험)' : res.mode === 'manual' ? '수동 체크' : '시나리오';
+    var pct = pctOfTotal(sc.total), stg = stageOfTotal(sc.total);
     var head = '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start">' +
       '<div><div class="tiny">알고 걷자 보행점수 100 · ' + esc(resultDirLabel(res)) + ' · 카메라 좌우: ' + esc(camInfo.label) + ' · ' + modeTxt + '</div>' +
-      '<div class="score-big">' + (sc.total.status === '보류' ? '보류' : fmtScore(sc.total.converted)) + (sc.total.status === '보류' ? '' : '점') + '</div>' +
-      '<div class="score-sub">원점수 ' + sc.total.raw + '점 / 판단가능 최대 ' + sc.total.max + '점 (' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단, ' + sc.total.missing + '항목 판단 불가) — 0점 항목은 감점하지 않고 환산합니다.</div>' +
-      '<div class="score-sub">판단 신뢰도: <b>' + sc.total.reliability + '</b>' + (res.analysis ? ' · 핵심 관절 가시율 ' + Math.round(res.analysis.visibility * 100) + '% · 걸음 ' + res.analysis.events.steps + '회' : '') + '</div></div>' +
+      '<div class="score-big' + (stg.key === 'redo' ? ' hold' : '') + '">' + fmtPct(pct) + '</div>' +
+      '<div class="score-sub">판정 % — 20항목 점수 합을 100점 만점으로 환산한 값 그대로 (1~5점 × 20항목 = 100점) · 원점수 ' + sc.total.raw + '점 / 판단가능 최대 ' + sc.total.max + '점 (' + sc.total.judgeable + '/' + sc.total.totalItems + '항목 판단, ' + sc.total.missing + '항목 판단 불가) — 0점 항목은 감점하지 않고 환산합니다.</div>' +
+      '<div class="score-sub"><b>' + esc(stg.label) + '</b> — ' + esc(judgedLine(sc.total)) + (res.analysis ? ' · 핵심 관절 가시율 ' + Math.round(res.analysis.visibility * 100) + '% · 걸음 ' + res.analysis.events.steps + '회' : '') + '</div></div>' +
       '<span class="chip">참고용 점검</span></div>' +
-      (sc.total.status === '보류' ? '<p class="tiny" style="color:#b45309">종합 점수 보류 — 판단 가능한 항목이 12개에 못 미칩니다(현재 ' + sc.total.judgeable + '/20). 촬영을 다시 해 주세요.</p>' : '') +
+      (stg.key === 'redo' ? '<p class="tiny" style="color:#b45309">영상이 다시 필요해요 — 지금 ' + esc(judgedLine(sc.total)) + '. 전체 방향을 찍어 올리면 20가지를 볼 수 있어요.</p>' : '') +
       ((res.view === 'rear' || res.view === 'front') ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '앞모습(정면)') + ' 영상은 옆모습에서만 볼 수 있는 각도 항목은 빼고(판단 불가), 이 방향에서 볼 수 있는 항목만으로 점수를 냅니다. <details class="info-fold"><summary>어떤 항목을 빼는지 ⓘ</summary><div class="tiny">옆모습 전용 각도 항목(H1·H2·K4·F3·F4·K1·H3)은 판단불가(0)로 두고, 이 방향에서 볼 수 있는 2D 지표(풋 1 뒤꿈치 접촉 위치 F1·발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</div></details></p>' : '') +
-      '<h3>5가지 점수 (5가지 × 20점)</h3>' + domainBars(sc) + lrSummaryHtml(res.analysis) +
+      '<h3>5가지 힘 점수</h3>' + domainBars(sc) + lrSummaryHtml(res.analysis) +
       '<details><summary>20항목 세부 점수·근거 보기</summary>' + itemTable(sc, res.analysis) + '</details></div>';
     var tc = '<div class="card"><h2>걸음 판단 100선(AGT) 판정</h2>' + typeCard(res) +
       '<details><summary>근거 특징 일치·불일치 표 보기</summary>' + evidenceHtml(res) + '</details>' +
-      (res.representative ? '<p class="tiny">대표 유형 조건: 판단가능 ≥ 12/20 · 일치 가중 ≥ 4 · 1·2위 차이 ≥ 2. 연구용 분류입니다. 통증의 원인·질환을 영상으로 단정하지 않습니다.</p>' : '') + '</div>';
+      '<p class="tiny">판정 %는 20항목 점수 합(1~5점 × 20항목 = 100점)을 그대로 %로 쓴 값입니다 — 판단 불가(0점) 항목은 빼고 만점으로 환산합니다. 연구용 분류입니다. 통증의 원인·질환을 영상으로 단정하지 않습니다.</p></div>';
     var fixView = (res.view === 'side' || res.view === 'rear' || res.view === 'front' || res.view === 'all') ? res.view : 'side';
     var fgs = feelGsMap();
     root.innerHTML = mirrorNoticeHtml(res) + handConfirmHtml(res) + camSideNoticeHtml(res) + conclusionHtml(res, fgs) + twoBranchHtml(res, fgs) + scenarioCardHtml(res, fgs) + head + manualFixBoxHtml(fixView) + tc + (t ? typeDetail(t, res) : '');
@@ -1942,7 +1957,7 @@
     if (!t && rec.top1 && AGTBYID[rec.top1.id]) {
       // 판정 보류(대표 유형 없음) 기록도 결과 화면에서 보여 준 1순위 후보의 GS 문항을 그대로 이어 보여 준다.
       t = AGTBYID[rec.top1.id];
-      candNote = '<p class="tiny gs-cand-note">이 기록은 판정 보류(대표 판정 없음)라 ② 지금 영상 결과 보기에서 보여 드린 1순위 후보(' + esc(agtLabel(agtNo(t))) + ' · ' + esc(t.name) + ')의 신체감각 문항을 그대로 이어 보여 드립니다.</p>';
+      candNote = '<p class="tiny gs-cand-note">이 기록은 가장 맞는 유형을 고르지 못한 기록이라 ② 지금 영상 결과 보기에서 보여 드린 1순위 후보(' + esc(agtLabel(agtNo(t))) + ' · ' + esc(t.name) + ')의 신체감각 문항을 그대로 이어 보여 드립니다.</p>';
     }
     var ids = (t && t.sensations) ? t.sensations.slice() : [];
     Object.keys(saved).forEach(function (id) { if (ids.indexOf(id) < 0 && GSBYID[id]) ids.push(id); });
@@ -2225,9 +2240,9 @@
   function updateViewHint() {
     var el = $('#view-hint'); if (!el) return;
     var v = currentViewSel();
-    if (v === 'side') el.textContent = (viewSelRaw() === 'side-right' ? '오른쪽 옆모습' : '왼쪽 옆모습') + ': 옆에서 본 각도 항목 16개(풋 1 뒤꿈치 접촉 위치·풋 2 발 진행 방향은 대략 판단)를 계산합니다. 걸어가는 모습을 옆에서 찍은 영상을 고르세요.';
-    else if (v === 'combined') el.textContent = '통합: 앞·뒤·옆이 섞인 영상을 구간(최소 1.2초·12프레임)으로 나눠 그 구간에서 판단 가능한 항목만 계산합니다. 구간 방향은 영상으로 자동 판별한 추정입니다. 풋 1·풋 2는 뒤·앞 구간 값이 있으면 그 값을 우선합니다.';
-    else el.textContent = (v === 'rear' ? '뒷모습' : '앞모습(정면)') + ': 옆모습 전용 각도 항목(H1·H2·K4·F3·F4·K1·H3)은 판단불가(0)로 두고, 뒤·앞에서 보는 2D 지표(풋 1 뒤꿈치 접촉 위치·풋 2 발 진행 방향·K2·P1·P4·A2)와 전용 접지 검출기로 다시 계산한 항목(K3·H4·P2 등)만 계산합니다. 좌우 각도 착시를 막기 위해 GP AI 좌우 자동 추정도 비웁니다.';
+    if (v === 'side') el.textContent = (viewSelRaw() === 'side-right' ? '오른쪽 옆모습' : '왼쪽 옆모습') + ': 옆에서 본 각도 항목 16개(발 1·발 2는 대략 판단)를 계산합니다. 걸어가는 모습을 옆에서 찍은 영상을 고르세요.';
+    else if (v === 'combined') el.textContent = '통합: 앞·뒤·옆이 섞인 영상을 구간(최소 1.2초·12프레임)으로 나눠 그 구간에서 판단 가능한 항목만 계산합니다. 구간 방향은 영상으로 자동 판별한 추정입니다. 발 1·발 2는 뒤·앞 구간 값이 있으면 그 값을 우선합니다.';
+    else el.textContent = (v === 'rear' ? '뒷모습' : '앞모습(정면)') + ': 옆모습 전용 각도 항목(고관절 1·고관절 2·무릎 4·발 3·발 4·무릎 1·고관절 3)은 판단불가(0)로 두고, 뒤·앞에서 보는 2D 지표(발 1·발 2·무릎 2·골반 1·골반 4·상체 2)와 전용 접지 검출기로 다시 계산한 항목(무릎 3·고관절 4·골반 2 등)만 계산합니다. 좌우 각도 착시를 막기 위해 GP AI 좌우 자동 추정도 비웁니다.';
   }
   if ($('#view-select')) { $('#view-select').addEventListener('change', function () { syncCamSideFromView(); updateViewHint(); updateCamSideUI(); }); updateViewHint(); }
   updateCamSideUI();
