@@ -114,6 +114,7 @@ table.price tr:last-child th, table.price tr:last-child td{border-bottom:0}
     </div>
   </header>
 
+  <!-- 두 갈래 이용 방법 -->
   <section>
     <h2>이용 방법 두 가지</h2>
     <p class="subnote">같은 방문 운동이라도 비용을 내는 방법이 다릅니다.</p>
@@ -124,8 +125,9 @@ table.price tr:last-child th, table.price tr:last-child td{border-bottom:0}
         <p>「재가 장애인을 위한 찾아가는 맞춤형 건강증진 서비스」</p>
         <ul>
           <li>등록 장애인 누구나, 나이 제한 없음</li>
-          <li>기준중위소득 140% 이하</li>
-          <li>월 21만 원 (정부지원 18만 9천 원 + 본인부담 2만 1천 원)</li>
+          <li>기준중위소득 140% 이하(1등급), 160% 이하(2등급)</li>
+          <li>월 21만 원 — 1등급 정부 18만 9천 원 + 본인 2만 1천 원, 2등급 정부 16만 8천 원 + 본인 4만 2천 원</li>
+          <li>주 1회, 회당 90분</li>
         </ul>
         <div class="one">주민센터·복지로에서 신청</div>
       </div>
@@ -135,11 +137,27 @@ table.price tr:last-child th, table.price tr:last-child td{border-bottom:0}
         <p>바우처 대상이 아니어도, 더 자주 하고 싶어도 받을 수 있습니다.</p>
         <ul>
           <li>첫 방문 평가 무료</li>
-          <li>30분·1시간 중에 고름</li>
-          <li>주 1~2회, 시간은 협의</li>
+          <li>30분·60분 중에 선택</li>
+          <li>이동·대기 시간 없이 집에서 1:1 진행</li>
+          <li>주 1~2회, 횟수와 시간은 협의</li>
         </ul>
         <div class="one">가격은 상담 후 안내</div>
       </div>
+    </div>
+  </section>
+
+  <!-- 병원 통원 vs 방문 운동 비교 (다온더케어·똑똑케어 구조 참고) -->
+  <section>
+    <h2>왜 집으로 찾아오나요</h2>
+    <div class="card">
+      <table class="price">
+        <tr><th>구분</th><th style="text-align:right">병원 통원</th><th style="text-align:right">방문 운동</th></tr>
+        <tr><td>이동·주차·대기</td><td class="num" style="color:var(--quiet);font-weight:500">반나절 소요</td><td class="num">0분</td></tr>
+        <tr><td>보호자 동행</td><td class="num" style="color:var(--quiet);font-weight:500">필요</td><td class="num">부담 없음</td></tr>
+        <tr><td>운동 환경</td><td class="num" style="color:var(--quiet);font-weight:500">낯선 기구</td><td class="num">내 집 의자·침대</td></tr>
+        <tr><td>일정 조율</td><td class="num" style="color:var(--quiet);font-weight:500">진료 시간 맞춤</td><td class="num">전화·카톡 협의</td></tr>
+        <tr><td>운동 기록</td><td class="num" style="color:var(--quiet);font-weight:500">구두 안내</td><td class="num">회차별 기록·공유</td></tr>
+      </table>
     </div>
   </section>
 
@@ -171,8 +189,8 @@ table.price tr:last-child th, table.price tr:last-child td{border-bottom:0}
         <p>집 안에 있는 의자·침대·벽을 그대로 써서, 혼자서도 할 수 있는 운동을 가르쳐 드립니다.</p>
       </div>
       <div class="do">
-        <h3>보조 수단 (바우처)</h3>
-        <p>바우처 서비스에는 전기자극·테이핑·마사지 같은 치료 보조가 포함되어 있습니다.</p>
+        <h3>바우처는 90분</h3>
+        <p>주 1회, 회당 90분 동안 재가방문형 1:1로 진행합니다. 12개월 이용 뒤 재판정을 거칩니다.</p>
       </div>
       <div class="do">
         <h3>가족에게 남기기</h3>
@@ -190,7 +208,7 @@ table.price tr:last-child th, table.price tr:last-child td{border-bottom:0}
         <tr><th> └ 본인부담</th><td class="num">21,000원</td></tr>
         <tr><th>방문 운동 (홈트)</th><td class="num">상담 후 안내</td></tr>
       </table>
-      <p class="note">바우처 금액은 전남 지역 기준이며, 사는 곳과 소득에 따라 달라질 수 있습니다. 방문 운동은 첫 평가 무료이고, 거리가 멀면 교통비가 붙을 수 있습니다.</p>
+      <p class="note">바우처 금액은 2026년 하반기 전남 기준이고, 사는 곳과 소득 등급에 따라 달라질 수 있습니다. 이 사업은 전남 모든 시군이 아니라 시행 중인 시군(목포·여수·나주 등 시 지역, 담양·강진·해남·영암·무안·함평·신안 등 군 지역)에서만 신청할 수 있습니다. 방문 운동은 첫 평가 무료이고, 거리가 멀면 교통비가 붙을 수 있습니다.</p>
     </div>
   </section>
 
@@ -208,21 +226,51 @@ table.price tr:last-child th, table.price tr:last-child td{border-bottom:0}
   </section>
 
   <section>
-    <h2>물리치료사 함께하기</h2>
-    <p class="subnote">전남 곳곳에서 함께 방문할 물리치료사를 찾습니다.</p>
+    <h2>방문하는 사람을 먼저 확인합니다</h2>
+    <p class="subnote">집으로 들이는 일이기 때문에 자격과 경력을 확인해 배정합니다.</p>
     <div class="card">
       <div class="do">
-        <h3>하시는 일</h3>
-        <p>사는 지역 가까운 곳의 장애인·어르신 댁으로 찾아가 운동을 지도합니다. 주 1~2회부터 시작하실 수 있습니다.</p>
+        <h3>국가공인 면허·경력 확인</h3>
+        <p>물리치료사 면허 소지자, 임상 경력 3년 이상을 기준으로 함께합니다.</p>
       </div>
       <div class="do">
-        <h3>자격</h3>
-        <p>물리치료사 면허를 가진 분. 임상 경력 3년 이상이면 더 좋고, 운전이 가능하시면 좋습니다.</p>
+        <h3>맞춤 배정</h3>
+        <p>지역, 불편한 부위, 가능한 요일과 시간을 보고 맞는 선생님을 연결합니다.</p>
+      </div>
+      <div class="do">
+        <h3>사전 안내·변경 가능</h3>
+        <p>방문 전에 담당 선생님을 미리 알려 드리고, 잘 맞지 않으면 변경해 드립니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>물리치료사 함께하기</h2>
+    <p class="subnote">전남 22개 시군에서 함께할 전문 물리치료사를 상시 모집합니다.</p>
+    <div class="card">
+      <div class="do">
+        <h3>지원 자격</h3>
+        <p>물리치료사 면허증 소지자, 임상 경력 3년 이상 우대. 평일 주간 활동 가능하시면 좋고, 협의 시 야간·주말도 가능합니다.</p>
+      </div>
+      <div class="do">
+        <h3>활동 조건</h3>
+        <p>사는 지역 가까운 곳의 장애인·어르신 댁으로 방문합니다. 주 1~2회부터 시작할 수 있고, 원거리 교통비·강사료 기준은 상담 시 투명하게 안내합니다.</p>
       </div>
       <div class="do">
         <h3>지원 방법</h3>
-        <p>전화 010-9988-3689 또는 카카오톡 ldit21로 연락 주시면, 이력서 서식과 조건을 보내 드립니다. 서류를 본 뒤 만나 뵙고 정합니다.</p>
+        <p>전화 010-9988-3689 또는 카카오톡 ldit21로 연락 주시면 이력서 제출 방법을 안내해 드립니다. (1차 서류 → 2차 전화·대면 인터뷰 → 최종 선발)</p>
       </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>첫 방문 전 알려주실 것</h2>
+    <div class="card">
+      <ul style="margin:0; padding-left:18px; font-size:15px">
+        <li><b>방문할 주소</b> — 동·호수, 출입 방법, 주차 가능 여부</li>
+        <li><b>희망 일정</b> — 편하신 요일과 시간대</li>
+        <li><b>건강 상태·보호자 연락처</b> — 불편한 부위와 일정 조율할 연락처</li>
+      </ul>
     </div>
   </section>
 
@@ -232,7 +280,7 @@ table.price tr:last-child th, table.price tr:last-child td{border-bottom:0}
       <div class="regions">
         전남 전 지역 — 목포·여수·순천·나주·광양시, 담양·곡성·구례·고흥·보성·화순·장흥·강진·해남·영암·무안·함평·영광·장성·완도·진도·신안군 (22개 시군)
       </div>
-      <p class="note">사는 곳 가까운 물리치료사가 방문합니다. 섬 지역은 배 편에 맞춰 날짜를 정합니다.</p>
+      <p class="note">사는 곳 가까운 물리치료사가 방문합니다. 통합돌봄 방문운동과 섬 지역은 시군 일정에 맞춰 안내드립니다.</p>
     </div>
   </section>
 
