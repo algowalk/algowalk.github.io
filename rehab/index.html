@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>전남방문재활운동연구소</title>
-<meta name="description" content="전남방문재활운동연구소 — 재가 장애인과 어르신의 집으로 찾아가는 재활·운동을 연구하고 운영합니다. 전남 22개 시군.">
+<meta name="description" content="전남방문재활운동연구소 — 재가 장애인과 어르신의 집으로 찾아가는 재활·운동. 지역사회서비스투자사업(바우처)과 자비 방문 운동(홈트) 두 가지로 이용하실 수 있습니다. 전남 22개 시군.">
 <meta name="theme-color" content="#4A3F6B">
 <link rel="icon" href="/algowalk-icon-192.png">
 <style>
@@ -12,12 +12,13 @@
   --ground:#F7F5F1; --card:#FFFFFF; --fill:#F3EFEA; --text:#1E1B24; --quiet:#6A6478;
   --line:#E2DBEC; --lilac:#6C5CA8; --lilac-soft:#EDE8F7; --deep:#4A3F6B;
   --on-deep:#FBF9FD; --on-deep-quiet:#CFC6E6; --radius:20px;
+  --green:#1F7A4D; --green-soft:#E7F3EC;
   --safe:env(safe-area-inset-bottom, 0px);
 }
 @media (prefers-color-scheme: dark){
   :root{--ground:#121118; --card:#1C1A24; --fill:#252231; --text:#F3F1F8; --quiet:#B4AEC4;
     --line:#332E44; --lilac:#B8A8EC; --lilac-soft:#2B2540; --deep:#2A2340;
-    --on-deep:#F6F3FC; --on-deep-quiet:#C0B6DD;}
+    --on-deep:#F6F3FC; --on-deep-quiet:#C0B6DD; --green:#63C892; --green-soft:#1E2A26;}
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -34,16 +35,61 @@ a{color:inherit}
 .hero .tags{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px}
 .hero .tags span{font-size:12.5px; font-weight:600; padding:4px 10px; border-radius:999px;
   background:rgba(255,255,255,.12); color:var(--on-deep)}
-section{margin-top:26px}
+.hero .cta{display:flex; flex-wrap:wrap; gap:8px; margin-top:20px}
+.hero .cta a{flex:1; min-width:140px; text-align:center; text-decoration:none; padding:12px 14px;
+  border-radius:12px; font-size:15px; font-weight:700; background:var(--on-deep); color:var(--deep)}
+.hero .cta a.ghost{background:transparent; color:var(--on-deep); border:1px solid rgba(255,255,255,.45)}
+section{margin-top:28px}
 h2{font-size:17px; margin:0 0 10px; letter-spacing:-.01em}
+.subnote{margin:-4px 0 10px; font-size:13.5px; color:var(--quiet)}
 .card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px}
+.card + .card{margin-top:12px}
+
+/* 두 갈래 안내 */
+.pick{display:grid; gap:12px}
+@media (min-width:640px){ .pick{grid-template-columns:1fr 1fr; align-items:start;} }
+.pick .box{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px}
+.pick .box .k{font-size:12px; font-weight:700; letter-spacing:.02em; color:var(--lilac)}
+.pick .box h3{font-size:17px; margin:4px 0 6px}
+.pick .box p{margin:0; font-size:14.5px; color:var(--quiet)}
+.pick .box ul{margin:10px 0 0; padding-left:18px; font-size:14.5px; color:var(--text)}
+.pick .box li{margin:2px 0}
+.pick .box .one{margin-top:10px; font-weight:700; font-size:15px; color:var(--deep)}
+@media (prefers-color-scheme: dark){ .pick .box .one{color:var(--lilac)} }
+
+/* 서비스 내용 */
 .do{border-top:0}
 .do + .do{border-top:1px solid var(--line); margin-top:14px; padding-top:14px}
-.do .n{display:inline-block; font-size:12px; font-weight:700; color:var(--lilac); margin-bottom:2px}
-.do h3{font-size:16px; margin:2px 0 4px}
+.do h3{font-size:16px; margin:0 0 4px}
 .do p{margin:0; font-size:15px; color:var(--quiet)}
+
+/* 가격표 */
+table.price{width:100%; border-collapse:collapse; font-size:14.5px}
+table.price th, table.price td{padding:8px 6px; border-bottom:1px solid var(--line); text-align:left}
+table.price th{font-size:13px; color:var(--quiet); font-weight:600}
+table.price td.num{text-align:right; font-weight:700; white-space:nowrap}
+table.price tr:last-child th, table.price tr:last-child td{border-bottom:0}
+.note{margin:10px 0 0; font-size:13px; color:var(--quiet)}
+
+/* 절차 */
+.steps{list-style:none; margin:0; padding:0; counter-reset:s}
+.steps li{position:relative; padding:0 0 0 40px; margin:0 0 14px; font-size:15px}
+.steps li:last-child{margin-bottom:0}
+.steps li::before{counter-increment:s; content:counter(s); position:absolute; left:0; top:0;
+  width:26px; height:26px; border-radius:50%; background:var(--lilac-soft); color:var(--lilac);
+  font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center}
+.steps b{display:block; font-size:15.5px}
+.steps span{font-size:14px; color:var(--quiet)}
+
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chips span{font-size:13.5px; padding:6px 12px; border-radius:999px; background:var(--fill); color:var(--text)}
+
 .regions{font-size:14.5px; color:var(--quiet); line-height:1.8}
+.badge{display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:999px;
+  background:var(--green-soft); color:var(--green)}
 .contact a{color:var(--lilac); font-weight:700; text-decoration:none; word-break:break-all}
+.contact p{margin:0 0 8px; font-size:15px}
+.contact p:last-child{margin-bottom:0}
 .back{display:inline-flex; align-items:center; gap:6px; margin-top:28px; font-size:14px;
   color:var(--lilac); text-decoration:none; font-weight:600}
 .foot{margin-top:22px; font-size:12.5px; color:var(--quiet)}
@@ -54,32 +100,128 @@ h2{font-size:17px; margin:0 0 10px; letter-spacing:-.01em}
 
   <header class="hero">
     <div class="lab">알고걷자 · 재활</div>
-    <h1>전남방문재활운동연구소</h1>
-    <p>재가 장애인과 어르신의 집으로 찾아가는 재활·운동을 연구하고 운영합니다.</p>
+    <div class="lab">전남방문재활운동연구소</div>
+    <h1>집으로 찾아가는<br>재활·운동</h1>
+    <p>재가 장애인과 어르신의 집으로 물리치료사가 찾아갑니다. 나라 지원을 받는 바우처와, 자기 비용으로 하는 방문 운동(홈트), 두 가지로 이용하실 수 있습니다.</p>
     <div class="tags">
       <span>방문 재활·운동</span>
       <span>전남 22개 시군</span>
-      <span>물리치료사</span>
+      <span>물리치료사 방문</span>
+    </div>
+    <div class="cta">
+      <a href="tel:010-9988-3689">전화 상담</a>
+      <a class="ghost" href="#contact">카톡 문의</a>
     </div>
   </header>
 
   <section>
-    <h2>하는 일</h2>
+    <h2>이용 방법 두 가지</h2>
+    <p class="subnote">같은 방문 운동이라도 비용을 내는 방법이 다릅니다.</p>
+    <div class="pick">
+      <div class="box">
+        <div class="k">나라 지원</div>
+        <h3>바우처 (지역사회서비스투자사업)</h3>
+        <p>「재가 장애인을 위한 찾아가는 맞춤형 건강증진 서비스」</p>
+        <ul>
+          <li>등록 장애인 누구나, 나이 제한 없음</li>
+          <li>기준중위소득 140% 이하</li>
+          <li>월 21만 원 (정부지원 18만 9천 원 + 본인부담 2만 1천 원)</li>
+        </ul>
+        <div class="one">주민센터·복지로에서 신청</div>
+      </div>
+      <div class="box">
+        <div class="k">자기 비용</div>
+        <h3>방문 운동 (홈트)</h3>
+        <p>바우처 대상이 아니어도, 더 자주 하고 싶어도 받을 수 있습니다.</p>
+        <ul>
+          <li>첫 방문 평가 무료</li>
+          <li>30분·1시간 중에 고름</li>
+          <li>주 1~2회, 시간은 협의</li>
+        </ul>
+        <div class="one">가격은 상담 후 안내</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>이런 분들께</h2>
+    <div class="card">
+      <div class="chips">
+        <span>뇌졸중·편마비</span>
+        <span>파킨슨병</span>
+        <span>척수손상</span>
+        <span>뇌병변·지체 장애</span>
+        <span>수술·골절 뒤 재활</span>
+        <span>걷기가 불안한 어르신</span>
+        <span>낙상이 걱정되는 분</span>
+        <span>집에서만 지내는 분</span>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>무엇을 하나요</h2>
     <div class="card">
       <div class="do">
-        <span class="n">1</span>
-        <h3>찾아가는 방문 재활·운동</h3>
-        <p>물리치료사가 가정으로 방문해 몸 상태를 살피고 맞춤 운동을 함께 합니다.</p>
+        <h3>몸 상태 살피기</h3>
+        <p>관절 범위, 근력, 균형, 걷는 모습을 살펴 지금 어디가 막혀는지 찾습니다.</p>
       </div>
       <div class="do">
-        <span class="n">2</span>
-        <h3>지역사회서비스투자사업 안내</h3>
-        <p>「재가 장애인을 위한 찾아가는 맞춤형 건강증진 서비스」를 준비하고 있습니다.</p>
+        <h3>맞춤 운동 지도</h3>
+        <p>집 안에 있는 의자·침대·벽을 그대로 써서, 혼자서도 할 수 있는 운동을 가르쳐 드립니다.</p>
       </div>
       <div class="do">
-        <span class="n">3</span>
-        <h3>알고 걷자</h3>
-        <p>보행 분석과 걷기 콘텐츠는 <a href="/">알고걷자 윤남훈의 보행 연구소</a>에서 이어집니다.</p>
+        <h3>보조 수단 (바우처)</h3>
+        <p>바우처 서비스에는 전기자극·테이핑·마사지 같은 치료 보조가 포함되어 있습니다.</p>
+      </div>
+      <div class="do">
+        <h3>가족에게 남기기</h3>
+        <p>보호자께 오늘 한 운동과 집에서 도와줄 방법을 적어 드립니다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>가격 안내</h2>
+    <div class="card">
+      <table class="price">
+        <tr><th>바우처 (월)</th><td class="num">210,000원</td></tr>
+        <tr><th> └ 정부지원</th><td class="num">189,000원</td></tr>
+        <tr><th> └ 본인부담</th><td class="num">21,000원</td></tr>
+        <tr><th>방문 운동 (홈트)</th><td class="num">상담 후 안내</td></tr>
+      </table>
+      <p class="note">바우처 금액은 전남 지역 기준이며, 사는 곳과 소득에 따라 달라질 수 있습니다. 방문 운동은 첫 평가 무료이고, 거리가 멀면 교통비가 붙을 수 있습니다.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>이용 절차</h2>
+    <div class="card">
+      <ol class="steps">
+        <li><b>전화·카톡 상담</b><span>어디가 불편한지, 어떤 방법이 맞는지 먼저 듣습니다.</span></li>
+        <li><b>바우처인지 정하기</b><span>바우처는 주민센터·복지로에서 신청하고, 이용권을 받으면 저희를 고르시면 됩니다.</span></li>
+        <li><b>첫 방문 평가</b><span>집에서 몸 상태를 살피고 운동 계획을 세웁니다.</span></li>
+        <li><b>방문 운동</b><span>정해진 요일에 찾아가 함께 운동합니다.</span></li>
+        <li><b>달마다 확인</b><span>달라진 점을 적어 보여 드리고 계획을 고칩니다.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2>물리치료사 함께하기</h2>
+    <p class="subnote">전남 곳곳에서 함께 방문할 물리치료사를 찾습니다.</p>
+    <div class="card">
+      <div class="do">
+        <h3>하시는 일</h3>
+        <p>사는 지역 가까운 곳의 장애인·어르신 댁으로 찾아가 운동을 지도합니다. 주 1~2회부터 시작하실 수 있습니다.</p>
+      </div>
+      <div class="do">
+        <h3>자격</h3>
+        <p>물리치료사 면허를 가진 분. 임상 경력 3년 이상이면 더 좋고, 운전이 가능하시면 좋습니다.</p>
+      </div>
+      <div class="do">
+        <h3>지원 방법</h3>
+        <p>전화 010-9988-3689 또는 카카오톡 ldit21로 연락 주시면, 이력서 서식과 조건을 보내 드립니다. 서류를 본 뒤 만나 뵙고 정합니다.</p>
       </div>
     </div>
   </section>
@@ -90,16 +232,16 @@ h2{font-size:17px; margin:0 0 10px; letter-spacing:-.01em}
       <div class="regions">
         전남 전 지역 — 목포·여수·순천·나주·광양시, 담양·곡성·구례·고흥·보성·화순·장흥·강진·해남·영암·무안·함평·영광·장성·완도·진도·신안군 (22개 시군)
       </div>
+      <p class="note">사는 곳 가까운 물리치료사가 방문합니다. 섬 지역은 배 편에 맞춰 날짜를 정합니다.</p>
     </div>
   </section>
 
-  <section class="contact">
+  <section class="contact" id="contact">
     <h2>문의</h2>
     <div class="card">
-      <!--CONTACT-->
-      <p style="margin:0 0 8px">전화: <a href="tel:010-9988-3689">010-9988-3689</a></p>
-      <p style="margin:0">카카오톡 ID: <strong>ldit21</strong> — 카톡 친구 검색에서 찾아 연락 주세요.</p>
-      <!--/CONTACT-->
+      <p>전화: <a href="tel:010-9988-3689">010-9988-3689</a></p>
+      <p>카카오톡 ID: <strong>ldit21</strong> — 카톡 친구 검색에서 찾아 연락 주세요.</p>
+      <p class="note">받지 못할 때는 문자나 카톡을 남겨 주세요. 꼭 다시 연락 드립니다.</p>
     </div>
   </section>
 
