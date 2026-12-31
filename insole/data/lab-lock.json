@@ -1,0 +1,23 @@
+{
+ "v": 1,
+ "what": "알고걷자 인솔 개발실 잠금 설정",
+ "notice": "이 파일은 알고걷자 인솔 개발실의 잠금 설정입니다. 비밀번호는 SHA-256 해시만 두고 원래 값은 어디에도 저장하지 않습니다. 비밀번호를 바꾸려면 개발본에서 tools/lock_insole.py 를 다시 실행하세요.",
+ "hashAlg": "SHA-256",
+ "hash": "c3982fe940ceec025da80542b6341519187eeb6c154d4cb2e32373577949654e",
+ "kdf": {
+  "name": "PBKDF2",
+  "hash": "SHA-256",
+  "iterations": 250000,
+  "length": 256,
+  "salt": "FQi4OX9ukWZ8QNaKhL2zzg=="
+ },
+ "cipher": {
+  "name": "AES-GCM",
+  "length": 256,
+  "iv": "Tal/lvvpHdY8aY1m"
+ },
+ "cipherFile": "data/lab.enc.js",
+ "cipherBytes": 27835,
+ "plainBytes": 27819,
+ "updatedAt": "2026-12-31"
+}

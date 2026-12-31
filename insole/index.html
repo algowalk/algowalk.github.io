@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>알고걷자 인솔 개발실</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#4A3F6B">
+<link rel="icon" href="/algowalk-icon-192.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <a class="brand" href="https://algowalk.net/">알고걷자 · 보행 연구소</a>
+    <h1>알고걷자 인솔 개발실</h1>
+    <p>발바닥 압력과 아치를 재서 걷기와 인솔을 연구하는 잠긴 방이에요. 비밀번호를 넣으면 열려요.</p>
+  </header>
+
+  <section class="lock-card" id="lockScreen">
+    <h2>잠긴 연구실</h2>
+    <p class="subnote" style="margin:0;color:var(--quiet);font-size:13.5px">이 방은 비밀번호가 있어야 열려요.</p>
+    <label for="lockPw" style="position:absolute;left:-9999px">비밀번호</label>
+    <input class="lock-input" id="lockPw" type="password" inputmode="text" autocomplete="current-password" enterkeyhint="go" placeholder="비밀번호">
+    <label class="remember"><input type="checkbox" id="lockRemember" checked> 이 브라우저에 기억하기 (공용 PC에서는 끄세요)</label>
+    <button class="lock-btn" id="lockBtn" type="button">열기</button>
+    <p class="lock-msg" id="lockMsg" role="status" aria-live="polite"></p>
+  </section>
+
+  <!-- 잠금을 풀면 여기에 본문(data/lab.enc.js 의 암호문을 푼 HTML)이 그려집니다 -->
+  <div id="labRoot" hidden></div>
+
+  <p class="lock-foot" id="lockFooter">이 페이지는 진단·치료가 아닙니다. · <a href="/">보행 연구소 첫 화면</a> · <a href="/v1/">보행 분석 앱</a> · <a href="/rehab/">재활</a></p>
+</div>
+<script src="data/lab.enc.js"></script>
+<script src="js/insole-lock.js"></script>
+</body>
+</html>

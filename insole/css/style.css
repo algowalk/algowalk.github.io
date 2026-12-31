@@ -1,0 +1,118 @@
+/* 알고걷자 인솔 개발실 — style.css (rehab/index.html 과 같은 톤: --ground #F7F5F1 · --deep #4A3F6B · 카드 20px) */
+:root{
+  --ground:#F7F5F1; --card:#FFFFFF; --fill:#F3EFEA; --text:#1E1B24; --quiet:#6A6478;
+  --line:#E2DBEC; --lilac:#6C5CA8; --lilac-soft:#EDE8F7; --deep:#4A3F6B;
+  --on-deep:#FBF9FD; --on-deep-quiet:#CFC6E6; --radius:20px;
+  --green:#1F7A4D; --green-soft:#E7F3EC; --warn:#B45309; --warn-soft:#FDF1DF; --blue:#2F6FED;
+  --safe:env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark){
+  :root{--ground:#121118; --card:#1C1A24; --fill:#252231; --text:#F3F1F8; --quiet:#B4AEC4;
+    --line:#332E44; --lilac:#B8A8EC; --lilac-soft:#2B2540; --deep:#2A2340;
+    --on-deep:#F6F3FC; --on-deep-quiet:#C0B6DD; --green:#63C892; --green-soft:#1E2A26;
+    --warn:#F0B04A; --warn-soft:#33291A; --blue:#6E9BFF;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--ground); color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+  line-height:1.65; -webkit-text-size-adjust:100%}
+a{color:var(--lilac)}
+.wrap{max-width:620px; margin:0 auto; padding:18px 16px calc(40px + var(--safe));}
+@media (min-width:760px){ .wrap{max-width:760px; padding:28px 24px 56px;} }
+[hidden]{display:none !important}
+
+/* ---------- 첫 화면(hero) ---------- */
+.hero{background:var(--deep); color:var(--on-deep); border-radius:var(--radius); padding:24px 20px 26px;}
+.hero .lab{font-size:13px; letter-spacing:.22em; color:var(--on-deep-quiet); font-weight:600}
+.hero h1{font-size:27px; margin:10px 0 0; line-height:1.3; letter-spacing:-.01em}
+.hero p{margin:12px 0 0; font-size:16px; line-height:1.6; color:var(--on-deep)}
+.hero a.brand{color:var(--on-deep-quiet); text-decoration:underline; text-underline-offset:3px; display:inline-block}
+
+/* ---------- 잠금 화면 ---------- */
+.lock-card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:20px 18px; margin-top:14px}
+.lock-card h2{font-size:18px; margin:0 0 4px}
+.lock-input{display:block; width:100%; height:50px; padding:0 14px; margin-top:12px; font:inherit; font-size:17px;
+  border:1.5px solid var(--line); border-radius:14px; background:var(--ground); color:var(--text)}
+.lock-input:focus{outline:none; border-color:var(--lilac); box-shadow:0 0 0 3px var(--lilac-soft)}
+.remember{display:flex; align-items:center; gap:8px; min-height:44px; margin-top:6px; font-size:13.5px; color:var(--quiet); cursor:pointer}
+.remember input{width:20px; height:20px; accent-color:var(--lilac)}
+.lock-btn{display:block; width:100%; min-height:50px; margin-top:6px; border:0; border-radius:14px; background:var(--deep); color:var(--on-deep);
+  font:inherit; font-size:16px; font-weight:700; cursor:pointer}
+.lock-btn:active{transform:scale(.98)}
+.lock-btn[disabled]{opacity:.6}
+.lock-msg{min-height:1.4em; margin:10px 0 0; font-size:14px; font-weight:600; color:var(--warn)}
+.lock-msg.ok{color:var(--green)}
+.lock-foot{margin-top:18px; font-size:12.5px; color:var(--quiet); line-height:1.6}
+
+/* ---------- 본문(복호화 후) ---------- */
+.lab-nav{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+.lab-nav a, .lock-again{display:inline-flex; align-items:center; min-height:42px; padding:0 14px; border-radius:999px; background:var(--card);
+  border:1px solid var(--line); color:var(--text); text-decoration:none; font-size:13.5px; font-weight:600}
+.lab-nav a:active, .lock-again:active{opacity:.7}
+.lock-again{margin-left:auto; cursor:pointer; font-family:inherit; color:var(--quiet)}
+
+section{margin-top:28px}
+h2{font-size:19px; margin:0 0 8px; letter-spacing:-.01em; text-wrap:balance}
+h3{font-size:16px; margin:18px 0 8px}
+h4{font-size:14.5px; margin:16px 0 6px; color:var(--lilac)}
+.subnote{margin:-2px 0 10px; font-size:13.5px; color:var(--quiet)}
+.card{background:var(--card); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px}
+.card + .card{margin-top:12px}
+.card p{margin:0 0 8px; font-size:15px}
+.card p:last-child{margin-bottom:0}
+.note{font-size:12.5px !important; color:var(--quiet); line-height:1.6; margin-top:10px !important}
+.crit{list-style:none; display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; padding:0}
+.crit li{font-size:13.5px; padding:6px 12px; border-radius:999px; background:var(--fill)}
+.crit b.hi{color:var(--blue)} .crit b.mid{color:var(--green)} .crit b.lo{color:var(--warn)}
+.cta-row{margin-top:12px !important}
+.btn-cta{display:inline-flex; align-items:center; min-height:48px; padding:0 18px; border-radius:14px; background:var(--deep); color:var(--on-deep) !important;
+  text-decoration:none; font-size:15px; font-weight:700}
+.btn-cta:active{transform:scale(.98)}
+
+.tblwrap{overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:4px}
+table.tbl{width:100%; border-collapse:collapse; font-size:13.5px; min-width:280px}
+table.tbl th, table.tbl td{padding:7px 6px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+table.tbl th{font-size:12.5px; color:var(--quiet); font-weight:600; white-space:nowrap}
+table.tbl tr:last-child td{border-bottom:0}
+table.tbl td.p{white-space:nowrap; font-weight:700}
+table.tbl td.price{white-space:nowrap}
+table.tbl.record-sheet td{height:34px}
+.low{color:var(--warn)} .mid{color:var(--green)} .hi{color:var(--blue)}
+
+.badge{display:inline-block; font-size:12px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--green-soft); color:var(--green); white-space:nowrap}
+.badge.prep{background:var(--warn-soft); color:var(--warn)}
+
+ol.method, ol.todo{margin:0; padding-left:22px; font-size:14.5px}
+ol.method li, ol.todo li{margin:0 0 8px}
+ol.todo li{margin-bottom:6px}
+details{margin-top:10px}
+summary{cursor:pointer; font-size:13.5px; color:var(--lilac); font-weight:600; min-height:32px; line-height:32px}
+details ul{margin:4px 0 0; padding-left:18px; font-size:13.5px; color:var(--text)}
+details li{margin:4px 0}
+
+.org{border-top:1px solid var(--line); padding-top:12px; margin-top:12px}
+.org:first-child{border-top:0; padding-top:0; margin-top:0}
+.org h3{margin:0 0 4px; font-size:15.5px}
+.org p{margin:0 0 4px; font-size:14px; color:var(--text)}
+
+.cards{display:grid; gap:10px}
+@media (min-width:700px){ .cards{grid-template-columns:1fr 1fr; align-items:start} }
+.trend-card{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:13px 14px}
+.tc-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+.tc-head h3{margin:0; font-size:15.5px}
+.chip-country{flex:none; font-size:11.5px; font-weight:700; padding:2px 8px; border-radius:999px; background:var(--lilac-soft); color:var(--deep)}
+@media (prefers-color-scheme: dark){ .chip-country{color:var(--lilac)} }
+.tc-prod{margin:4px 0 0; font-size:13.5px; font-weight:700; color:var(--text)}
+.tc-desc{margin:4px 0 0; font-size:13px; color:var(--quiet); line-height:1.55}
+.tc-meta{margin:4px 0 0; font-size:12.5px; color:var(--text)}
+.tc-date{margin:4px 0 0; font-size:11.5px; color:var(--quiet)}
+
+.found-list{list-style:none; margin:0; padding:0}
+.found-list li{padding:9px 0; border-bottom:1px solid var(--line); font-size:13.5px; line-height:1.55}
+.found-list li:first-child{padding-top:2px}
+.found-list li:last-child{border-bottom:0}
+.found-list .fd{display:inline-block; font-weight:700; color:var(--lilac); margin-right:6px; font-variant-numeric:tabular-nums}
+
+.empty-note{font-size:14px; color:var(--quiet); margin:0 0 8px !important}
+.foot{margin-top:26px; font-size:12.5px; color:var(--quiet); line-height:1.6}
