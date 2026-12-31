@@ -21,6 +21,7 @@
   <button data-tab="feel">③ 내가 느낀 걸음</button>
   <button data-tab="history">④ 기록 비교</button>
   <button data-tab="data">⑤ 보행 분석 기준 100선</button>
+  <button data-tab="equip">⑥ 측정 기구</button>
 </nav>
 
 <main>
@@ -245,6 +246,38 @@
     <div id="data-list"></div>
   </div>
 </section>
+<!-- ============ ⑥ 측정 기구 ============ -->
+<section id="tab-equip" class="tab">
+  <div class="card fa-intro">
+    <h2>⑥ 측정 기구 — 발자국 아치 지수</h2>
+    <p class="fa-lead"><b>발자국 가운데 1/3의 면적을 발자국 전체 면적으로 나눈 값</b>이에요. 잉크패드에 발을 찍어 흰 종이에 남긴 발자국을 위에서 곧게 사진으로 찍어 올리면, 사진에서 잉크 부분만 골라 뒤꿈치 끝에서 발볼 앞까지를 3등분해 계산해 드려요. <b>0.21 이하이면 높은 아치, 0.21~0.26은 보통, 0.26 이상이면 낮은 아치</b>예요(Cavanagh &amp; Rodgers, 1987). 체중을 실어 선 발자국으로 재는 것이 원래 방법이고, 이 값은 <b>선별용 참고값이며 진단이 아니에요</b>.</p>
+    <ul class="fa-crit">
+      <li><b class="hi">0.21 이하</b> 높은 아치</li>
+      <li><b class="mid">0.21 ~ 0.26</b> 보통</li>
+      <li><b class="lo">0.26 이상</b> 낮은 아치</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>발자국 아치 지수 계산기</h2>
+    <div id="equipRoot"></div>
+  </div>
+  <div class="card" id="equipRecCard">
+    <div class="fa-rec-head"><h2>아치 지수 기록</h2><span class="tiny" id="faRecCount"></span></div>
+    <p class="tiny fa-note">기록은 <b>이 브라우저(이 기기)에만</b> 저장돼요. Pickle 앱의 「발자국 아치 지수」 미니앱과는 저장소가 따로라 기록이 따로 쌓여요 — 같은 계산 코드와 기준값(0.21 / 0.26)을 쓰고, 아래 「기록 주고받기」 코드를 붙여넣으면 서로 옮길 수 있어요.</p>
+    <div id="faCmp" class="fa-cmp" hidden></div>
+    <div id="faRecList" class="fa-rec-list"></div>
+    <p class="tiny" id="faRecEmpty">아직 기록이 없어요. 발자국을 계산하면 여기에 쌓여요.</p>
+    <details class="fa-xfer">
+      <summary>기록 주고받기 — 다른 기기나 Pickle 미니앱으로 옮기기</summary>
+      <textarea id="faXferText" rows="3" placeholder="기록 코드(JSON)를 여기에 붙여넣고 「붙여넣은 기록 불러오기」를 누르세요." aria-label="기록 코드"></textarea>
+      <div class="row">
+        <button type="button" class="btn small" id="faXferExport">내 기록을 코드로 만들기</button>
+        <button type="button" class="btn small" id="faXferImport">붙여넣은 기록 불러오기</button>
+      </div>
+      <p class="tiny" id="faXferMsg" role="status"></p>
+    </details>
+  </div>
+</section>
 </main>
 
 <footer class="foot">
@@ -267,6 +300,8 @@
 <script src="data/collect-config.js"></script>
 <script src="js/collect.js"></script>
 <script src="js/agt-lock.js"></script>
+<script src="js/footprint-arch.js"></script>
+<script src="js/footprint-arch-ui.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

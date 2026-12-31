@@ -416,10 +416,21 @@
     $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
     $$('.tab').forEach(function (s) { s.classList.toggle('on', s.id === 'tab-' + name); });
     if (name === 'feel' && FEEL) FEEL.onShow();
+    if (name === 'equip' && window.FootArchUI && window.FootArchUI.onShow) window.FootArchUI.onShow();
     if (name === 'result') { renderIntegrated(); if (state.result && $('#conclusion-card')) refreshScenarioCard(); else refreshFeelWidgets(); }
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
   $$('#tabs button').forEach(function (b) { b.addEventListener('click', function () { switchTab(b.dataset.tab); }); });
+  /* 2026-12-31: 연구소 첫 화면 「측정 기구」 링크(v1/?tab=equip)로 ⑥ 탭을 바로 연다 */
+  function openTabFromUrl() {
+    var want = null;
+    try { want = new URLSearchParams(location.search).get('tab'); } catch (e) {}
+    if (!want) { var mm = /^#tab-(\w+)$/.exec(location.hash || ''); if (mm) want = mm[1]; }
+    var okTabs = { analyze: 1, result: 1, feel: 1, history: 1, data: 1, equip: 1 };
+    if (want && okTabs[want]) switchTab(want);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openTabFromUrl);
+  else setTimeout(openTabFromUrl, 0);
 
   /* ================= 20항목 직접 표시 — 결과 안 「자동 판정이 틀렸으면 고치기」 · 영상 실패 시 「영상 없이 직접 표시하기」 =================
      영상에서 웹이 자동으로 판정하는 것이 기본이다. 수동 20항목 화면은 상단 탭이 아니라 결과 안 접힌 칸으로만 열린다. */

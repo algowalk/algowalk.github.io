@@ -597,3 +597,93 @@ summary { cursor: pointer; font-size: 13px; color: var(--brand); }
 .lab-notice .lab-notice-sub { font-size: 12px; color: #4a5f53; }
 .h2-note { font-size: 13px; font-weight: 500; color: #56564f; }
 .lab-rerecord { font-size: 14px; background: #eef8f2; border: 1px solid #cfe3d8; border-radius: 8px; padding: 7px 10px; margin: 4px 0 8px; line-height: 1.5; }
+
+/* ===== ⑥ 측정 기구 — 발자국 아치 지수 (2026-12-31) ===== */
+#tab-equip .fa-intro .fa-lead { font-size: 14px; line-height: 1.7; margin: 0 0 8px; color: var(--ink); }
+#tab-equip .fa-crit { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; padding: 0; }
+#tab-equip .fa-crit li { font-size: 12.5px; background: var(--bg); border-radius: 999px; padding: 4px 10px; }
+#tab-equip .fa-crit b.hi { color: #2f6fed; } #tab-equip .fa-crit b.mid { color: var(--ok); } #tab-equip .fa-crit b.lo { color: var(--warn); }
+#tab-equip h2 { font-size: 17px; }
+
+#tab-equip .fa-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+#tab-equip .fa-lbl { font-size: 14px; color: var(--muted); }
+#tab-equip .fa-side { display: inline-flex; background: var(--bg); border-radius: 999px; padding: 4px; gap: 4px; }
+#tab-equip .fa-side-btn { border: 0; background: transparent; min-height: 44px; min-width: 64px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink); cursor: pointer; }
+#tab-equip .fa-side-btn.on { background: var(--brand); color: #fff; }
+#tab-equip .fa-pick { margin: 4px 0 2px; }
+#tab-equip .fa-pick .btn { min-height: 46px; min-width: 132px; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; }
+
+#tab-equip .fa-stage-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 6px; }
+#tab-equip .fa-canvas-wrap { background: #0e0f12; border-radius: 10px; overflow: hidden; max-width: 640px; }
+#tab-equip #faView { display: block; width: 100%; height: auto; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
+#tab-equip .fa-cap { line-height: 1.55; }
+
+#tab-equip .fa-ctl { margin-top: 12px; max-width: 640px; }
+#tab-equip .fa-ctl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 14px; }
+#tab-equip .fa-ctl-head label { font-size: 14px; color: var(--ink); }
+#tab-equip .fa-thrbox { display: inline-flex; align-items: center; gap: 6px; }
+#tab-equip .fa-thrval { font-size: 13px; color: var(--muted); }
+#tab-equip .fa-range { display: block; width: 100%; height: 44px; margin: 0; accent-color: var(--brand); cursor: pointer; }
+#tab-equip .fa-chk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--ink); cursor: pointer; }
+#tab-equip .fa-chk input { width: 20px; height: 20px; accent-color: var(--brand); }
+#tab-equip .fa-mask { display: block; width: 100%; max-width: 640px; height: 180px; object-fit: contain; background: var(--bg); border-radius: 10px; margin: 4px 0 2px; }
+#tab-equip .fa-mask[hidden] { display: none; }
+#tab-equip .fa-live:empty { display: none; }
+#tab-equip .fa-lenrow { align-items: center; margin: 10px 0 4px; }
+#tab-equip .fa-lenrow label { font-size: 14px; color: var(--ink); }
+#tab-equip #faLen { width: 110px; height: 44px; font-size: 16px; text-align: center; border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; background: #fff; color: var(--ink); }
+#tab-equip #faCalc { min-height: 46px; padding: 0 18px; font-size: 15px; }
+#tab-equip .fa-msg { color: var(--warn); font-weight: 600; }
+#tab-equip .fa-msg:empty { display: none; }
+
+#tab-equip .fa-res { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; max-width: 640px; }
+#tab-equip .fa-res.stale .fa-num { opacity: .4; }
+#tab-equip .fa-res-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+#tab-equip .fa-k { font-size: 13px; color: var(--muted); }
+#tab-equip .fa-num { font-size: 50px; font-weight: 800; line-height: 1.05; color: var(--brand); letter-spacing: -.02em; }
+#tab-equip .fa-res-side { text-align: right; }
+#tab-equip .fa-state { display: inline-flex; align-items: center; gap: 7px; font-size: 19px; font-weight: 800; }
+#tab-equip .fa-state i { width: 11px; height: 11px; border-radius: 50%; background: var(--brand); display: inline-block; }
+#tab-equip .fa-state.high i { background: #2f6fed; } #tab-equip .fa-state.normal i { background: var(--ok); } #tab-equip .fa-state.low i { background: var(--warn); }
+#tab-equip .fa-zone { position: relative; margin: 14px 0 2px; padding-top: 12px; }
+#tab-equip .fa-zone-track { display: flex; gap: 3px; height: 10px; }
+#tab-equip .fa-zseg { border-radius: 5px; background: #e9edf2; }
+#tab-equip .fa-zseg.hi { flex: 42 1 0; } #tab-equip .fa-zseg.mid { flex: 10 1 0; } #tab-equip .fa-zseg.lo { flex: 48 1 0; }
+#tab-equip .fa-zseg.hi.on { background: #2f6fed; } #tab-equip .fa-zseg.mid.on { background: var(--ok); } #tab-equip .fa-zseg.lo.on { background: var(--warn); }
+#tab-equip .fa-zpin { position: absolute; top: 1px; left: 0; width: 0; height: 0; margin-left: -7px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 11px solid var(--ink); transition: left .2s; }
+#tab-equip .fa-zlabs { display: flex; gap: 3px; margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+#tab-equip .fa-zlabs .hi { flex: 42 1 0; } #tab-equip .fa-zlabs .mid { flex: 10 1 0; text-align: center; } #tab-equip .fa-zlabs .lo { flex: 48 1 0; text-align: right; }
+#tab-equip .fa-tbl { margin-top: 10px; }
+#tab-equip .fa-tbl td { padding: 6px 4px; }
+#tab-equip .fa-stale { color: var(--warn); font-weight: 600; margin-top: 6px; }
+#tab-equip .fa-saved { color: var(--ok); font-weight: 600; margin-top: 6px; }
+
+#tab-equip .fa-rec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+#tab-equip .fa-note { line-height: 1.6; }
+#tab-equip .fa-cmp { background: var(--bg); border-radius: 10px; padding: 12px 10px 10px; margin: 8px 0; }
+#tab-equip .fa-cmp[hidden] { display: none; }
+#tab-equip .fa-cmp-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; align-items: start; }
+#tab-equip .fa-cmp-cell { text-align: center; min-width: 0; }
+#tab-equip .fa-cmp-val { font-size: 32px; font-weight: 800; line-height: 1.1; color: var(--brand); letter-spacing: -.02em; }
+#tab-equip .fa-cmp-mid { text-align: center; padding-top: 16px; }
+#tab-equip .fa-cmp-diff { font-size: 24px; font-weight: 800; line-height: 1.15; }
+#tab-equip .fa-cmp-date { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tab-equip .fa-cmp-note { text-align: center; font-size: 14px; font-weight: 700; margin-top: 6px; }
+#tab-equip .fa-rec-list { margin-top: 4px; }
+#tab-equip .fa-rec { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+#tab-equip .fa-rec:last-child { border-bottom: 0; }
+#tab-equip .fa-rec-side { flex: none; width: 46px; padding: 3px 0; border-radius: 999px; background: var(--chip); text-align: center; font-size: 12px; font-weight: 700; color: #124b3a; }
+#tab-equip .fa-rec-date { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tab-equip .fa-rec-date small { color: var(--muted); font-size: 12px; }
+#tab-equip .fa-rec-val { flex: none; font-size: 18px; font-weight: 800; }
+#tab-equip .fa-rec-tag { flex: none; width: 54px; text-align: right; font-size: 12px; color: var(--muted); }
+#tab-equip .fa-rec-del { flex: none; min-height: 40px; }
+#tab-equip .fa-xfer { margin-top: 8px; }
+#tab-equip .fa-xfer summary { min-height: 44px; line-height: 44px; }
+#tab-equip .fa-xfer textarea { display: block; width: 100%; min-height: 76px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; resize: vertical; background: #fff; color: var(--ink); }
+#tab-equip .fa-xfer .row { margin-top: 6px; }
+@media (max-width: 430px) {
+  #tab-equip .fa-rec { gap: 6px; font-size: 13px; }
+  #tab-equip .fa-rec-tag { width: 48px; }
+  #tab-equip .fa-rec-del { padding: 5px 7px; }
+}
