@@ -1,6 +1,6 @@
 /* 알고 걷자 보행 연구소 — ③ 내가 느낀 걸음 (20·50·70·100 누적 사다리 · GS-100 원문 기반)
  *  · 데이터: data/ag_feel.js (AG_FEEL) · 원문: data/ag_gs.js (AG_GS)
- *  · 저장: localStorage agfeel.progress.v1 · agfeel.sessions.v1 (이 기기에만)
+ *  · 저장: localStorage agfeel.progress.v1 · agfeel.sessions.v1 (이 기기) — 수집 서버가 켜져 있으면(AGCollect) 검사를 마칠 때 연구소에도 자동 저장
  *  · 점수: 단계 점수 = round( Σ값 ÷ (5 × 응답 수) × 100 ), 응답(보기·정도)만 분자·분모 · 잘 모르겠음/내 말로 적기 제외
  *  · 영상 보행 점수(보행 점수 100)와 합산하지 않는다.
  */
@@ -38,6 +38,10 @@
   function writeJSON(k, v) { try { global.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function fmtDate(d) { try { return new Date(d).toLocaleString('ko-KR', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(d || ''); } }
   function fmtDateShort(d) { try { return new Date(d).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(d || ''); } }
+  /* 연구소 자동 저장(AGCollect)이 켜져 있는지 — 꺼져 있으면 예전처럼 「이 기기에만」이라고 안내한다 */
+  function collectOn() { try { return !!(global.AGCollect && typeof global.AGCollect.enabled === 'function' && global.AGCollect.enabled()); } catch (e) { return false; } }
+  function storageNote() { return collectOn() ? '답과 기록은 이 기기에 저장되고, 검사를 마치면 알고걷자 연구소에도 자동으로 저장돼요.' : '답과 기록은 이 기기에만 저장돼요.'; }
+  function notifyCollected(sess) { try { if (global.AGCollect && typeof global.AGCollect.sendFeel === 'function') global.AGCollect.sendFeel(sess); } catch (e) {} }
   function stageKey(s) { return String(s); }
   function info(stage) { return F.stage_info[stageKey(stage)] || { stage: stage, total: stage, newCount: stage, prev: null, time: '', newTime: '', label: stage + '개', sub: '' }; }
   function stageItems(stage) { return (F.stage_items[stageKey(stage)] || []).slice(); }
@@ -285,6 +289,7 @@
     saveSessions();
     progress.completed[stageKey(stage)] = { at: sess.date, sessionId: sess.id };
     saveProgress();
+    notifyCollected(sess);   // 검사를 마치면 묻지 않고 연구소로도 자동 저장(실패하면 조용히 대기열·서버 꺼져 있으면 아무 것도 안 함)
     return sess;
   }
   function summaryInfo() {
@@ -476,7 +481,7 @@
       return '<div class="feel-cmp-teaser"><b>지난 검사 비교</b> <span class="tiny">검사 기록 1개 · 같은 단계를 한 번 더 하거나 다음 단계로 이어 하면 비교할 수 있어요.</span>' +
         '<button type="button" class="btn small" data-feel="compare">기록 보기</button></div>';
     }
-    return '<div class="feel-cmp-teaser"><b>지난 검사 비교</b> <span class="tiny">아직 검사 기록이 없어요. 검사를 마치면 기록이 이 기기에 남고, 다시 하면 점수 변화를 비교해 드려요.</span></div>';
+    return '<div class="feel-cmp-teaser"><b>지난 검사 비교</b> <span class="tiny">아직 검사 기록이 없어요. 검사를 마치면 기록이 ' + (collectOn() ? '이 기기와 알고걷자 연구소에 남고' : '이 기기에 남고') + ', 다시 하면 점수 변화를 비교해 드려요.</span></div>';
   }
   function renderHome() {
     var root = $('#feel-home'); if (!root) return;
@@ -484,7 +489,7 @@
       '<h2>🖐 내가 느낀 걸음 검사</h2>' +
       '<p class="feel-lead">걸어 보고, 걸음이 어떻게 느껴지는지 표시해 주세요.</p>' +
       '<p class="tiny">질문이 한 화면에 하나씩 나오고, 위쪽 막대에 몇 개째인지와 남은 개수가 나와요.</p>' +
-      '<p class="tiny">영상 없이도 할 수 있어요. 영상 분석을 해 두면 영상에서 본 것과 짝지어 물어봐요. 답과 기록은 이 기기에만 저장돼요.</p>' +
+      '<p class="tiny">영상 없이도 할 수 있어요. 영상 분석을 해 두면 영상에서 본 것과 짝지어 물어봐요. ' + esc(storageNote()) + '</p>' +
       '<p class="tiny">내가 느낀 걸음 점수는 <b>높을수록 걸을 때 몸이 수월하게 느껴진다</b>는 뜻이에요 · 보행의 좋고 나쁨을 매기는 점수가 아니고, <b>영상 보행 점수와 합산하지 않아요</b>.</p>' +
       '</div>';
     if (ui.notice && ui.stage && ui.noticeStage) { /* 잠긴 칸 안내는 카드 안에 표시 */ }

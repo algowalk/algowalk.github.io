@@ -34,6 +34,8 @@
   var KEY = 'agv1.records';
   var FBKEY = 'agv1.feedback';
   var GSKEY_PREFIX = 'agv1.gs.';
+  var GS_STANDALONE_KEY = 'agv1.gs.standalone';   // 영상 기록 없이 따로 체크한 신체감각(GS) 기록 배열
+  var GS_STANDALONE_OPT = '__standalone__';       // #gs-record 선택상자에서 「영상 없이 따로 기록」을 뜻하는 값
   /* 2026-12-28: 방향별 결과 보관 — 한 방향을 다시 분석해도 다른 방향 결과는 덮어쓰지 않는다 */
   var RVKEY = 'agv1.resultsByView';
   var RACTIVE = 'agv1.activeResultView';
@@ -1924,31 +1926,69 @@
     return '<br><span class="tiny gp-obs-line"><b>관찰 기록(GP 위치)</b> <span class="gp-owner-badge">영상에서 본 것(관찰 기록)</span> ' + chips + '</span>';
   }
 
-  /* ---- 신체감각 기록(④) — 위치 속성(side)과 함께 localStorage 저장 ---- */
+  /* ---- 신체감각 기록 — 위치 속성(side)과 함께 localStorage 저장 (영상 기록 붙임 · 영상 없이 따로) ---- */
   function loadGsRecord(recId) { try { var o = JSON.parse(localStorage.getItem(GSKEY_PREFIX + recId) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
   function saveGsRecord(recId, obj) { try { localStorage.setItem(GSKEY_PREFIX + recId, JSON.stringify(obj)); return true; } catch (e) { return false; } }
+  /* 영상 기록 없이 따로 체크한 신체감각(GS) 기록 — 영상 기록 목록(agv1.records)과 섞이지 않는 별도 배열 */
+  function loadStandaloneGsList() { try { var a = JSON.parse(localStorage.getItem(GS_STANDALONE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function saveStandaloneGsList(list) { try { localStorage.setItem(GS_STANDALONE_KEY, JSON.stringify(list.slice(0, 100))); return true; } catch (e) { return false; } }
+  function newStandaloneGsId() { return 'GS' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6); }
+  function gsCollectOn() { try { return !!(window.AGCollect && typeof window.AGCollect.enabled === 'function' && window.AGCollect.enabled()); } catch (e) { return false; } }
+  function sendGsToLab(rec) { try { if (window.AGCollect && typeof window.AGCollect.sendGs === 'function' && rec) window.AGCollect.sendGs(rec); } catch (e) {} }
+  function fmtGsDate(d) { try { return new Date(d).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return String(d || ''); } }
+  function gsChipsHtml(saved) {
+    return Object.keys(saved || {}).map(function (id) {
+      var s = saved[id]; var q = GSBYID[id] || {};
+      var txt = q.text || (s && s.text) || id;
+      var side = s && typeof s === 'object' ? s.side : null;
+      return '<span class="chip">' + esc(gsLabelById(id) + ' · ' + txt) + (side ? ' · ' + esc(side) : ' <span class="tiny">(위치 미선택)</span>') + '</span>';
+    }).join('');
+  }
   function renderGsSavedList(recId) {
     var root = $('#gs-saved-list'); if (!root) return;
-    var list = loadRecords(); var rows = [];
-    list.forEach(function (rec) {
-      if (recId && rec.id !== recId) return;
-      var saved = loadGsRecord(rec.id);
-      var ks = Object.keys(saved); if (!ks.length) return;
-      var chips = ks.map(function (id) {
-        var s = saved[id]; var q = GSBYID[id] || {};
-        var txt = q.text || (s && s.text) || id;
-        var side = s && typeof s === 'object' ? s.side : null;
-        return '<span class="chip">' + esc(gsLabelById(id) + ' · ' + txt) + (side ? ' · ' + esc(side) : ' <span class="tiny">(위치 미선택)</span>') + '</span>';
-      }).join('');
-      rows.push('<div class="gs-saved"><b>저장된 감각 기록 ' + ks.length + '개</b> (' + new Date(rec.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ')<br>' + chips + '</div>');
-    });
+    var rows = [];
+    var standaloneMode = recId === GS_STANDALONE_OPT;
+    if (!recId || standaloneMode) {
+      loadStandaloneGsList().forEach(function (rec) {
+        var ks = Object.keys((rec && rec.items) || {}); if (!ks.length) return;
+        rows.push('<div class="gs-saved gs-saved-standalone"><b>영상 없이 따로 저장한 감각 기록 ' + ks.length + '개</b> (' + esc(fmtGsDate(rec.date)) + ')<br>' + gsChipsHtml(rec.items) + '</div>');
+      });
+    }
+    if (!standaloneMode) {
+      var list = loadRecords();
+      list.forEach(function (rec) {
+        if (recId && rec.id !== recId) return;
+        var saved = loadGsRecord(rec.id);
+        var ks = Object.keys(saved); if (!ks.length) return;
+        rows.push('<div class="gs-saved"><b>저장된 감각 기록 ' + ks.length + '개</b> (' + esc(fmtGsDate(rec.date)) + ')<br>' + gsChipsHtml(saved) + '</div>');
+      });
+    }
     root.innerHTML = rows.join('') || '<p class="tiny">저장된 감각 기록이 없습니다.</p>';
+  }
+  /* 영상 없이 따로: 신체감각 100선(GS-001~100) 전체 체크리스트 — 최근 저장본을 불러와 보여 준다 */
+  function renderGsStandalone() {
+    var root = $('#gs-history-root'); if (!root) return;
+    var list = loadStandaloneGsList();
+    var last = list[0] || null;
+    var saved = (last && last.items) || {};
+    var head = '<p class="tiny gs-standalone-note">영상 없이 <b>신체감각 100선(GS-001~100)</b>을 바로 체크합니다. 체크한 항목은 위치(왼쪽·오른쪽·양쪽)를 고르고 아래 「감각 기록 저장」을 누르면 ' +
+      (gsCollectOn() ? '이 기기에 저장되고 알고걷자 연구소에도 자동으로 올라갑니다.' : '이 기기에 저장됩니다.') +
+      (last ? ' (최근 저장본 ' + esc(fmtGsDate(last.date)) + ' 불러옴)' : '') + '</p>';
+    root.innerHTML = head + GS.questions.map(function (q) {
+      var s = saved[q.id];
+      var checked = s ? (typeof s === 'boolean' ? s : !!s.checked) : false;
+      var side = (s && typeof s === 'object') ? (s.side || null) : null;
+      return gsItemHtml(q, checked, side);
+    }).join('');
+    updateGsSafety($('#gs-card'));
+    renderGsSavedList(GS_STANDALONE_OPT);
   }
   function renderGsHistory(recId) {
     var root = $('#gs-history-root'); if (!root) return;
+    if (!recId || recId === GS_STANDALONE_OPT) { renderGsStandalone(); return; }
     var list = loadRecords(); var rec = list.filter(function (x) { return x.id === recId; })[0];
     if (!rec) {
-      root.innerHTML = '<p class="tiny">저장된 기록이 없습니다 — ② 지금 영상 결과 보기에서 기록에 저장하세요.</p>';
+      root.innerHTML = '<p class="tiny">저장된 기록이 없습니다 — ② 지금 영상 결과 보기에서 기록에 저장하거나 위에서 「영상 없이 따로 기록」을 골라 주세요.</p>';
       updateGsSafety($('#gs-card')); renderGsSavedList(); return;
     }
     var saved = loadGsRecord(rec.id);
@@ -1978,13 +2018,37 @@
   }
   $('#gs-record').addEventListener('change', function () { renderGsHistory(this.value); });
   $('#btn-gs-save').addEventListener('click', function () {
-    var id = $('#gs-record').value;
-    if (!id) { toast('먼저 ② 지금 영상 결과 보기에서 기록을 저장해 주세요'); return; }
+    var id = $('#gs-record').value || GS_STANDALONE_OPT;
     var gs = collectGs($('#gs-history-root'));
+    var n = Object.keys(gs).length;
+    if (!n) { toast('체크한 감각 항목이 없어요 — 먼저 체크해 주세요'); return; }
+    var labNote = gsCollectOn() ? ' — 연구소에도 자동으로 올립니다' : '';
+    if (id === GS_STANDALONE_OPT) {
+      var rec = { id: newStandaloneGsId(), kind: 'gs', date: new Date().toISOString(), items: gs };
+      var slist = loadStandaloneGsList(); slist.unshift(rec);
+      if (!saveStandaloneGsList(slist)) { toast('감각 기록 저장 실패 — 기기 저장공간을 확인해 주세요'); return; }
+      sendGsToLab(rec);   // 연구소 자동 저장(서버 주소가 비어 있으면 아무 것도 안 함, 실패는 조용히 대기열)
+      renderGsStandalone();
+      toast('감각 기록을 저장했습니다 (느낌 ' + n + '개)' + labNote);
+      return;
+    }
     if (!saveGsRecord(id, gs)) { toast('감각 기록 저장 실패 — 기기 저장공간을 확인해 주세요'); return; }
+    sendGsToLab({ id: newStandaloneGsId(), kind: 'gs', date: new Date().toISOString(), recordId: id, items: gs });
     renderGsHistory(id);
-    toast('감각 기록을 저장했습니다 (느낌 ' + Object.keys(gs).length + '개)');
+    toast('감각 기록을 저장했습니다 (느낌 ' + n + '개)' + labNote);
   });
+  /* #gs-record 선택상자 채우기 — 맨 위 「영상 없이 따로 기록」 기본 · 아래에 영상 기록들 */
+  function renderGsCardSelect() {
+    var gsel = $('#gs-record'); if (!gsel) return;
+    var list = loadRecords();
+    var gprev = gsel.value;
+    gsel.innerHTML = '<option value="' + GS_STANDALONE_OPT + '">영상 없이 따로 기록 (신체감각 100선 바로 체크)</option>' + list.map(function (r) {
+      return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(recordViewLabel(r)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt ? agtLabelId(r.agt) : '보류') + '</option>';
+    }).join('');
+    if (gprev && (gprev === GS_STANDALONE_OPT || list.some(function (r) { return r.id === gprev; }))) gsel.value = gprev;
+    else gsel.value = GS_STANDALONE_OPT;
+    renderGsHistory(gsel.value);
+  }
 
   function recordViewKey(r) {
     if (!r) return 'all';
@@ -2027,17 +2091,8 @@
       if (list.length) { loadDraftForRecord(fbsel.value); showNextStep(fbsel.value); }
       else { state.fb = { change: null, tags: [], memo: '' }; renderFeedbackControls(); $('#nextstep-root').innerHTML = ''; }
     }
-    // 신체감각 기록 선택상자(④)
-    var gsel = $('#gs-record');
-    if (gsel) {
-      var gprev = gsel.value;
-      gsel.innerHTML = list.length ? list.map(function (r) {
-        return '<option value="' + r.id + '">' + new Date(r.date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' · [' + esc(recordViewLabel(r)) + '] · ' + (r.converted === null ? '보류' : fmtScore(r.converted) + '점') + ' · ' + (r.agt ? agtLabelId(r.agt) : '보류') + '</option>';
-      }).join('') : '<option value="">저장된 기록이 없습니다 — ② 지금 영상 결과 보기에서 기록에 저장하세요</option>';
-      if (list.length && gprev && list.some(function (r) { return r.id === gprev; })) gsel.value = gprev;
-      else if (list.length) gsel.value = list[0].id;
-      renderGsHistory(list.length ? gsel.value : null);
-    }
+    // 신체감각 기록 선택상자(③ #gs-card) — 「영상 없이 따로 기록」 기본 + 영상 기록들
+    renderGsCardSelect();
     var root = $('#history-list');
     if (!list.length) { root.innerHTML = '<p class="tiny">저장된 기록이 없습니다.</p>'; return; }
     // 같은 날짜(같은 묶음) 기록은 한 묶음으로 보여 주고, 각 기록에는 촬영 방향 배지를 붙인다.
@@ -2297,12 +2352,13 @@
   if (LOCKED) {
     enterLockedMode();
     renderDataList('gp');
+    renderGsCardSelect();
   } else {
     renderHistory();
     initResultViews();
     renderDataList('gp');
   }
-  window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, gsCatName: gsCatName, isSafetyQ: isSafetyQ, collectGp: collectGp, typeDetail: typeDetail, gpItemHtml: gpItemHtml, showResultView: showResultView, storeResultForView: storeResultForView, resultViewTabHtml: resultViewTabHtml, loadResultsByView: loadResultsByView, viewLabel: viewLabel, samplingConfig: { targetFps: SAMPLE_FPS, maxFrames: MAX_SAMPLE_FRAMES }, FEEL: FEEL, feelGsMap: feelGsMap, feelSummaryBodyHtml: feelSummaryBodyHtml,
+  window.__AG_APP__ = { state: state, runBoundary: runBoundary, compare: compare, SCENARIOS: SCENARIOS, FEAT: FEAT, ENG: ENG, showNextStep: showNextStep, nextStepObj: nextStepObj, nextStepHtml: nextStepHtml, renderHistory: renderHistory, collectGs: collectGs, renderGsHistory: renderGsHistory, loadGsRecord: loadGsRecord, loadStandaloneGsList: loadStandaloneGsList, renderGsStandalone: renderGsStandalone, renderGsCardSelect: renderGsCardSelect, gsCatName: gsCatName, isSafetyQ: isSafetyQ, collectGp: collectGp, typeDetail: typeDetail, gpItemHtml: gpItemHtml, showResultView: showResultView, storeResultForView: storeResultForView, resultViewTabHtml: resultViewTabHtml, loadResultsByView: loadResultsByView, viewLabel: viewLabel, samplingConfig: { targetFps: SAMPLE_FPS, maxFrames: MAX_SAMPLE_FRAMES }, FEEL: FEEL, feelGsMap: feelGsMap, feelSummaryBodyHtml: feelSummaryBodyHtml,
     VIEW_KEYS: VIEW_KEYS, INT_KEYS: INT_KEYS, SLOT_KEYS: SLOT_KEYS, normalizeResultKey: normalizeResultKey, resultKeyFor: resultKeyFor, setSlotFile: setSlotFile, updateAllSlotUI: updateAllSlotUI, analyzeSlots: analyzeSlots, analyzeSlotFile: analyzeSlotFile, detectClock: DETECT_CLOCK, integratedData: integratedData, renderIntegrated: renderIntegrated, recordViewKey: recordViewKey, recordDirChip: recordDirChip };
   updateAllSlotUI();
   }
