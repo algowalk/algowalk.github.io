@@ -3,6 +3,6 @@
  * Cloudflare 가입·R2·Worker 배포가 끝나면 아래 두 값을 채웁니다(키는 공개 업로드 키 — 비밀 값 아님).
  */
 window.GAIT_COLLECT_CONFIG = {
-  endpoint: '',   // 예: 'https://algowalk-gait-api.<계정>.workers.dev'
-  key: ''         // Worker에 넣은 UPLOAD_KEY
+  endpoint: 'https://algowalk-gait-api.xhxhcc45677.workers.dev',
+  key: 'b92f90a6b936ad41deebea35d4bcc5ce'
 };
