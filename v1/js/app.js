@@ -74,7 +74,7 @@
   function exLabelById(id, abbr) { return exLabel({ id: id }, abbr); }
   function gpLabelById(id, abbr) { return gpLabel(idNo(id), abbr); }
 
-  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown', gpObserverMode: false, mirrorChoice: 'normal', mirrorTouched: false, handConfirm: null, handBy: 'self', lastRun: null, slots: {} };
+  var state = { items: null, view: 'side', mode: null, analysis: null, result: null, currentRecord: null, comparing: null, fb: { change: null, tags: [], memo: '' }, exFilter: '', resultsByView: {}, activeResultView: null, camSideChoice: 'unknown', gpObserverMode: false, mirrorChoice: 'normal', mirrorTouched: false, handConfirm: null, handBy: 'self', lastRun: null, slots: {}, f2Dir: '' };
   try { state.gpObserverMode = localStorage.getItem('agv1.gpObserverMode') === '1'; } catch (e) {}
 
   /* ================= 걸음 판단 100선(AGT) 비밀번호 잠금 (2026-12-29) =================
@@ -432,7 +432,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', openTabFromUrl);
   else setTimeout(openTabFromUrl, 0);
 
-  /* ================= 20항목 직접 표시 — 결과 안 「자동 판정이 틀렸으면 고치기」 · 영상 실패 시 「영상 없이 직접 표시하기」 =================
+  /* ================= 20항목 직접 표시 — 결과 안 「직접 확인 · 관찰 기록」 · 영상 실패 시 「영상 없이 직접 표시하기」 =================
      영상에서 웹이 자동으로 판정하는 것이 기본이다. 수동 20항목 화면은 상단 탭이 아니라 결과 안 접힌 칸으로만 열린다. */
   var SCENARIOS = [
     { key: 'ag001', name: 'AG-001 사례(뒤모습·65.3점)',
@@ -475,13 +475,16 @@
     '<circle cx="95" cy="10" r="5" fill="#0b6e4f"/><text x="70" y="8" font-size="10" fill="#124b3a">가운데 ②</text>' +
     '<circle cx="95" cy="40" r="6" fill="#b45309"/><text x="104" y="44" font-size="10" fill="#8a5a00">중심 ③</text>' +
     '<circle cx="166" cy="40" r="5" fill="#b91c1c"/><text x="156" y="72" font-size="10" fill="#7f1d1d">내측 ④</text></svg></div>';
-  /* 풋 2 세 단계 도해 — 위에서 본 발 두 개(일자 · 약간 팔자 · 많이 팔자) */
+  /* 풋 2 도해 — 위에서 본 발 셋(안쪽 말림 · 일자 · 바깥 벌어짐). 2027-01-02 안 C: 점수는 5단계, 방향은 따로 표기 */
   var F2_DIAGRAM = (function () {
     function pair(cx, deg, label) {
       return '<g transform="translate(' + cx + ',36)"><ellipse cx="-8" cy="-13" rx="4.2" ry="10.5" transform="rotate(' + (-deg) + ' -8 0)" fill="#e8f5ee" stroke="#0b6e4f" stroke-width="1.4"/><ellipse cx="8" cy="-13" rx="4.2" ry="10.5" transform="rotate(' + deg + ' 8 0)" fill="#e8f5ee" stroke="#0b6e4f" stroke-width="1.4"/><text x="-16" y="11" font-size="8.5" fill="#14532d">' + label + '</text></g>';
     }
-    return '<div class="f2-diagram" aria-label="위에서 본 발 세 단계: 일자·약간 팔자·많이 팔자"><svg viewBox="0 0 210 52" width="210" height="52" role="img">' + pair(34, 0, '① 일자') + pair(104, 12, '② 약간 팔자') + pair(174, 28, '③ 많이 팔자') + '</svg></div>';
+    return '<div class="f2-diagram" aria-label="위에서 본 발 세 모양: 안쪽 말림·일자·바깥 벌어짐"><svg viewBox="0 0 210 52" width="210" height="52" role="img">' + pair(34, -10, '안쪽 말림') + pair(104, 0, '일자(0°)') + pair(174, 14, '바깥 벌어짐') + '</svg></div>';
   })();
+  /* F2 벗어난 정도 5단계 말 — 2027-01-02 안 C(방향은 옆에 따로). 5점 구간은 0~12° 바깥(잠정) */
+  var F2_LADDER = ['평균 범위 안', '조금 벗어남', '꽤 벗어남', '많이 벗어남', '크게 벗어남'];
+  function f2DirWord(d) { return d === 'in' ? '안쪽' : (d === 'out' ? '바깥' : ''); }
   function feelLadder(code) {
     if (code === 'F1') return ['뒤꿈치 테두리 외측이 먼저 닿는다', '뒤꿈치 테두리 가운데가 먼저 닿는다', '뒤꿈치 원의 중심이 먼저 닿는다', '뒤꿈치 테두리 내측이 먼저 닿는다', '발 전체·앞축부터 닿는다'];
     var v = FEEL_VERB[code] || '된다';
@@ -491,9 +494,15 @@
   }
   function feelWord(code, val) {
     if (!val) return '모르겠음';
-    // 2026-12-28(소장 확정): 풋 2 발 진행 방향은 세 단계 — 일자 / 약간 바깥으로 벌어짐(약간 팔자) / 많이 바깥으로 벌어짐(많이 팔자)
-    if (code === 'F2') return val >= 5 ? '일자다' : (val === 4 ? '거의 일자다(약간 바깥)' : (val === 3 ? '약간 바깥으로 벌어졌다(약간 팔자)' : (val === 2 ? '꽤 바깥으로 벌어졌다' : '많이 바깥으로 벌어졌다(많이 팔자)')));
+    // 2027-01-02 안 C: 풋 2 발 진행 방향은 5~1점 5단계(벗어난 정도) — 안쪽/바깥 방향은 점수 옆에 따로 표기한다(점수 말에 방향을 섞지 않는다).
+    if (code === 'F2') return F2_LADDER[5 - val] || '';
     var l = feelLadder(code); return l[5 - val] || '';
+  }
+  function feelStateText(code, v) {
+    if (!v) return '아직 고르지 않음 (모르겠음)';
+    var w = feelWord(code, v);
+    if (code === 'F2' && state.f2Dir) w = f2DirWord(state.f2Dir) + ' · ' + w;
+    return w + ' · ' + v + '점(원래 척도)';
   }
   function feelItemName(code) { return FEEL_NAMES[code] || code; }
   function easyItemName(code, fallback) { return FEEL_NAMES[code] || fallback || code || ''; }
@@ -509,15 +518,19 @@
     var code = it.code;
     var head = '<div class="name"><b>' + esc(areaCodeLabel(code)) + ' · ' + esc(feelItemName(code)) + '</b>' + (inView ? '' : ' <span class="chip draft">이 방향 판단 불가</span>') +
       ' <details class="why-info feel-i"><summary aria-label="항목 코드와 원래 기준">ⓘ</summary><div class="tiny">' + esc(code) + ' · ' + esc(AREA_LEGEND) + ' · 원래 항목명: ' + esc(it.name) + ' · 원래 기준: ' + esc(it.criterion) + '</div></details>' +
-      '<div class="tiny feel-state" data-feel-state="' + code + '">' + (v0 ? esc(feelWord(code, v0) + ' · ' + v0 + '점(원래 척도)') : '아직 고르지 않음 (모르겠음)') + '</div></div>';
+      '<div class="tiny feel-state" data-feel-state="' + code + '">' + (v0 ? esc(feelStateText(code, v0)) : '아직 고르지 않음 (모르겠음)') + '</div></div>';
     if (code === 'F2') {
-      var f2sel = v0;
-      var f2opts = [[5, '일자다'], [3, '약간 바깥으로 벌어졌다 (약간 팔자)'], [1, '많이 바깥으로 벌어졌다 (많이 팔자)']].map(function (o) {
-        return '<button type="button" class="feel-btn f2b' + (f2sel === o[0] ? ' on' : '') + '" data-code="F2" data-val="' + o[0] + '">' + esc(o[1]) + '</button>';
+      var f2sel = v0, f2dir = state.f2Dir || '';
+      var f2opts = [5, 4, 3, 2, 1].map(function (v) {
+        return '<button type="button" class="feel-btn f2b' + (f2sel === v ? ' on' : '') + '" data-code="F2" data-val="' + v + '">' + esc(F2_LADDER[5 - v]) + '</button>';
       }).join('') + '<button type="button" class="feel-btn zero' + (f2sel === 0 ? ' on' : '') + '" data-code="F2" data-val="0">모르겠음</button>';
+      var f2dirs = [['out', '바깥으로 벌어짐(팔자)'], ['in', '안쪽으로 말림(안짱)']].map(function (o) {
+        return '<button type="button" class="feel-btn f2d' + (f2dir === o[0] ? ' on' : '') + '" data-f2dir="' + o[0] + '">' + esc(o[1]) + '</button>';
+      }).join('') + '<button type="button" class="feel-btn zero f2d' + (f2dir === '' ? ' on' : '') + '" data-f2dir="">모르겠음</button>';
       return '<div class="manual-row feel-row f2-row" data-code="F2" data-view-ok="' + inView + '">' + head +
-        '<div class="tiny">위에서 본 발 모양을 떠올려 보세요. 옆모습에서도 대략 보입니다(확신도 낮음) — 왼발·오른발 중 더 벌어진 쪽을 고르세요.</div>' +
-        F2_DIAGRAM + '<div class="seg mseg feel-btns f2-btns" role="group" aria-label="발 2 발끝이 향하는 방향 (세 단계)">' + f2opts + '</div></div>';
+        '<div class="tiny">뒷모습·앞모습 영상에서 보는 항목입니다(옆모습은 제외 — 깊이 추정 오차). 발끝이 평균 범위(0~12° 바깥)에서 얼마나 벗어났는지 고르고, 어느 쪽으로 벗어났는지(안쪽/바깥)를 따로 고르세요. <span class="f2-review-tag">참고 기준 — 5~1점 경계와 안쪽·바깥 폭은 문헌 근거가 아직 없어 ‘검토 중’ 2번 잠정 기준입니다.</span></div>' +
+        F2_DIAGRAM + '<div class="seg mseg feel-btns f2-btns" role="group" aria-label="발 2 발끝이 향하는 방향 (벗어난 정도 5단계)">' + f2opts + '</div>' +
+        '<div class="seg mseg feel-btns f2-dirs" role="group" aria-label="발 2 어느 쪽으로 벗어났나 (방향)">' + f2dirs + '</div></div>';
     }
     var lad = feelLadder(code);
     var f1note = code === 'F1' ? '<div class="tiny">발이 처음 땅에 닿는 순간, 뒤꿈치를 원으로 보았을 때 어느 곳이 먼저 닿는지 고르세요. ① 외측이 정상이고, 순서는 가운데 · 원의 중심 · 내측이며, 발 전체·앞축부터 닿으면 가장 나쁩니다. <span class="f1-review-tag">참고 기준 — 점수는 이 순서로 매기되, 원의 중심과 내측의 순서는 아직 문헌 근거가 없어 ‘검토 중’ 1번으로 두고 나중 조사 뒤 조정합니다.</span></div>' + F1_DIAGRAM : '';
@@ -532,7 +545,7 @@
     return SC.domains.map(function (d) {
       return '<h3>' + esc(domainEasyName(d.code, d.name)) + ' (' + d.max + '점)</h3>' + d.items.map(function (it) { return manualRowHtml(it, view, items, allow); }).join('');
     }).join('') +
-      '<div class="tiny f3-plate-note"><b>참고 · 발바닥 압력</b><br>실제 발바닥 압력은 영상으로 보이지 않아 압력판으로 따로 확인해야 합니다. 종이 발자국으로 아치 지수(발 가운데 1/3의 접촉 면적 비율)를 볼 수 있고, 그걸로 아치가 무너졌는지 높은지와 압력이 쏠릴 만한 곳을 어느 정도 유추해 볼 수는 있습니다(실제 측정은 아님). 연구소에 압력판이 준비되면 방문 첫 측정은 무료로 해 드립니다.<br><b>검토 중 1번(F1)</b> — 이 항목도 점수는 그대로 매깁니다. 다만 뒤꿈치 원의 중심과 내측 중 어느 쪽이 더 나쁜지는 문헌 근거가 아직 없어, 지금 순서(중심 3·내측 2)는 소장 판단으로 둔 잠정 기준이며 더 조사한 뒤 조정합니다.</div>';
+      '<div class="tiny f3-plate-note"><b>참고 · 발바닥 압력</b><br>실제 발바닥 압력은 영상으로 보이지 않아 압력판으로 따로 확인해야 합니다. 종이 발자국으로 아치 지수(발 가운데 1/3의 접촉 면적 비율)를 볼 수 있고, 그걸로 아치가 무너졌는지 높은지와 압력이 쏠릴 만한 곳을 어느 정도 유추해 볼 수는 있습니다(실제 측정은 아님). 연구소에 압력판이 준비되면 방문 첫 측정은 무료로 해 드립니다.<br><b>검토 중 1번(F1)</b> — 이 항목도 점수는 그대로 매깁니다. 다만 뒤꿈치 원의 중심과 내측 중 어느 쪽이 더 나쁜지는 문헌 근거가 아직 없어, 지금 순서(중심 3·내측 2)는 소장 판단으로 둔 잠정 기준이며 더 조사한 뒤 조정합니다.<br><b>검토 중 2번(F2)</b> — 발 진행 방향의 5~1점 경계와 안쪽·바깥 폭도 아직 문헌 합의가 없어 잠정 기준입니다. 정상 성인 평균 약 5~7° 바깥, 정상 범위 약 −3~+20°(0°도 정상 범위 안)이며, 5점은 0~12° 바깥으로 두었습니다. 방향은 점수와 따로 표기하고 옆모습 영상에서는 채점하지 않습니다.</div>';
   }
   function manualFixCurView() { var sel = $('#manual-view'); return sel ? sel.value : 'side'; }
   function redrawManualFix() {
@@ -552,7 +565,7 @@
     root.addEventListener('click', function (e) {
       var t = e.target;
       if (t && t.id === 'btn-manual-run') { runManualFix(); return; }
-      if (t && t.id === 'btn-manual-reset') { state.items = emptyItems(); redrawManualFix(); return; }
+      if (t && t.id === 'btn-manual-reset') { state.items = emptyItems(); state.f2Dir = ''; redrawManualFix(); return; }
       if (t && t.id === 'btn-manual-only') { openManualOnly(); return; }
       if (t && t.id === 'btn-hand-yes') { state.handConfirm = 'yes'; rerunLast(); return; }
       if (t && t.id === 'btn-hand-no') { state.handConfirm = 'no'; rerunLast(); return; }
@@ -563,7 +576,16 @@
         state.items[b.dataset.code] = v;
         $$('button', b.parentNode).forEach(function (x) { x.classList.toggle('on', Number(x.dataset.val) === v); });
         var stEl = root.querySelector('[data-feel-state="' + b.dataset.code + '"]');
-        if (stEl) stEl.textContent = v ? (feelWord(b.dataset.code, v) + ' · ' + v + '점(원래 척도)') : '아직 고르지 않음 (모르겠음)';
+        if (stEl) stEl.textContent = feelStateText(b.dataset.code, v);
+        return;
+      }
+      var db = t && t.closest ? t.closest('.f2d[data-f2dir]') : null;
+      if (db && root.contains(db)) {
+        state.f2Dir = db.dataset.f2dir || '';
+        $$('.f2d', db.parentNode).forEach(function (x) { x.classList.toggle('on', (x.dataset.f2dir || '') === state.f2Dir); });
+        var stEl2 = root.querySelector('[data-feel-state="F2"]');
+        if (stEl2) stEl2.textContent = feelStateText('F2', (state.items && state.items.F2) || 0);
+        return;
       }
     });
     root.addEventListener('change', function (e) {
@@ -576,7 +598,7 @@
     });
   }
   function manualFixBoxHtml(fixView) {
-    return '<details class="card fix-box" id="manual-fix"><summary>자동 판정이 틀렸으면 고치기 — 20항목 직접 표시 (영상 채점용)</summary>' +
+    return '<details class="card fix-box" id="manual-fix"><summary>직접 확인 · 관찰 기록 — 20항목 직접 표시 (영상 채점용)</summary>' +
       '<p class="tiny">위 결과는 <b>웹이 영상에서 본 것</b>입니다. 이 20항목은 <b>보행 점수 100(영상 채점)</b>을 고치는 칸입니다. 본인이 걸어 보고 느낀 것(감각 팩터)은 결과 아래 「본인의 보행 느낌」에서 따로 표시합니다 — 점수와 섞지 않습니다.</p>' +
       '<div class="row"><label>촬영 방향 <select id="manual-view">' + manualViewOptions(fixView) + '</select></label><button type="button" class="btn small" id="btn-manual-reset">초기화(모두 0)</button></div>' +
       '<div id="manual-form">' + manualFormHtml(fixView, state.items) + '</div>' +
@@ -889,6 +911,7 @@
     res.cameraSide = (analysis && analysis.cameraSide) || meta.cameraSide || null;
     if (view === 'side' && !res.cameraSide) res.cameraSide = (state.camSideChoice === 'right') ? 'right' : (state.camSideChoice === 'left' ? 'left' : null);
     res.viewKey = meta.viewKey || (res.mode === 'integrated' ? 'integrated' : resultKeyFor(view, res.cameraSide));
+    res.f2Dir = (view !== 'side' && state.f2Dir) ? state.f2Dir : null; // F2 방향(수동 선택: 'in'/'out') — 점수와 따로 붙는 방향 표기
     res.cameraSideLabel = cameraSideInfo(res).label;
     // 2026-12-29: 결과 하나마다 식별자(resultId) — 자동 기록 저장의 중복 방지 열쇠.
     // 새 분석이면 새 값, 같은 결과를 다시 손보면(주먹 확인·20항목 고치기) meta.resultId 로 같은 값을 이어받는다.
@@ -1651,7 +1674,7 @@
       '<div class="score-sub"><b>' + esc(stg.label) + '</b> — ' + esc(judgedLine(sc.total)) + (res.analysis ? ' · 핵심 관절 가시율 ' + Math.round(res.analysis.visibility * 100) + '% · 걸음 ' + res.analysis.events.steps + '회' : '') + '</div></div>' +
       '<span class="chip">참고용 점검</span></div>' +
       (stg.key === 'redo' ? '<p class="tiny" style="color:#b45309">영상이 다시 필요해요 — 지금 ' + esc(judgedLine(sc.total)) + '. 전체 방향을 찍어 올리면 20가지를 볼 수 있어요.</p>' : '') +
-      ((res.view === 'rear' || res.view === 'front') ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '앞모습(정면)') + ' 영상은 옆모습에서만 볼 수 있는 각도 항목은 빼고(판단 불가), 이 방향에서 볼 수 있는 항목만으로 점수를 냅니다. <details class="info-fold"><summary>어떤 항목을 빼는지 ⓘ</summary><div class="tiny">옆모습 전용 각도 항목(H1·H2·K4·F3·F4·K1·H3)은 판단불가(0)로 두고, 이 방향에서 볼 수 있는 2D 지표(풋 1 뒤꿈치 접촉 위치 F1·발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</div></details></p>' : '') +
+      ((res.view === 'rear' || res.view === 'front') ? '<p class="tiny" id="view-limit-note">' + (res.view === 'rear' ? '뒷모습' : '앞모습(정면)') + ' 영상은 옆모습에서만 볼 수 있는 각도 항목은 빼고(판단 불가), 이 방향에서 볼 수 있는 항목만으로 점수를 냅니다. <details class="info-fold"><summary>어떤 항목을 빼는지 ⓘ</summary><div class="tiny">옆모습 전용 각도 항목(H1·H2·K4·F3·F4·K1·H3)은 판단불가(0)로 두고, 이 방향에서 볼 수 있는 2D 지표(풋 1 뒤꿈치 접촉 위치 F1·발 진행 방향 F2·무릎 정렬 K2·골반 좌우 흔들림 P1·회전 리듬 P4·어깨 높이 A2 + 접지 검출기로 다시 계산한 K3·H4·P2 등)로 계산한 판단 가능 항목만으로 환산합니다.</div></details></p>' : (res.view === 'side' ? '<p class="tiny" id="view-limit-note-side">옆모습 영상에서는 <b>발 2 · 발끝이 향하는 방향(F2)</b>을 채점하지 않습니다(판단 불가) — 옆모습의 깊이 추정은 오차가 커서 2027-01-02 제외했고, 뒷모습·앞모습 영상에서만 봅니다.</p>' : '')) +
       '<h3>5가지 힘 점수</h3>' + domainBars(sc) + lrSummaryHtml(res.analysis) +
       '<details><summary>20항목 세부 점수·근거 보기</summary>' + itemTable(sc, res.analysis) + '</details></div>';
     var tc = '<div class="card"><h2>걸음 판단 100선(AGT) 판정</h2>' + typeCard(res) +
@@ -1726,6 +1749,7 @@
       id: 'R' + Date.now(), date: new Date().toISOString(), mode: res.mode, view: res.view,
       viewKey: res.viewKey || resultKeyFor(res.view, res.cameraSide),
       resultId: res.resultId || null,
+      f2Dir: res.f2Dir || null,
       cameraSide: camR.code === 'left' || camR.code === 'right' ? camR.code : null,
       cameraSideLabel: camR.label, cameraSideEstimated: !!camR.estimated, cameraSideSource: siR ? siR.method : null, cameraSideMismatch: !!(siR && siR.mismatch),
       items: Object.assign({}, state.items), converted: res.score.total.converted, raw: res.score.total.raw, max: res.score.total.max,

@@ -13,12 +13,12 @@
   // 시상면(옆모습) 각도 기하(hipFlex·footPitch·kneeFlex)로 계산하는 항목.
   // 뒷모습·정면에서는 무릎의 좌우 위치·발끝의 원근 때문에 각도가 착시가 되므로 판단불가(0)로 둔다.
   // 2026-12-28(소장 확정): F1(뒤꿈치 접촉 위치)은 좌우 폭 항목이라 뒤·앞에서 주로 보고(주 채점), 옆에서도 대략 본다.
-  //   F2(발 진행 방향)는 뒤·앞이 주 채점이고 옆에서도 세 단계(일자/약간 팔자/많이 팔자)로 대략 판단한다.
+  // 2027-01-02(소장 결정 · 안 C): F2(발 진행 방향)는 뒷모습·앞모습에서만 채점한다 — 옆모습은 깊이(z) 추정 오차가 커서 제외.
   var SAGITTAL_ONLY = { F3: 1, F4: 1, K1: 1, H1: 1, H2: 1, H3: 1, K4: 1 };
   // 뒷모습·정면 2D 지표의 가드(표본 부족)로 판단 불가(0)가 될 때의 안내 문구. 상수 점수 금지.
   var NO_METRIC_REASON = {
     F1: '뒤꿈치 접촉 위치(뒷면·정면) — 어깨폭·접지 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
-    F2: '발 진행 방향(뒷면·정면) — 지지기 발 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
+    F2: '발 진행 방향(뒷면·정면만 채점) — 지지기 발 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
     K2: '무릎 정렬(뒷면·정면) — 지지기 무릎 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
     P1: '골반 좌우 흔들림(뒷면·정면) — 걸음·표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
     P4: '회전 리듬(뒷면·정면) — 걸음 주기 표본이 부족해 판단 불가(0). ② 수동 체크에서 관찰자가 직접 입력하세요.',
@@ -450,14 +450,15 @@
     if (v >= cuts[0]) return 5; if (v >= cuts[1]) return 4; if (v >= cuts[2]) return 3; if (v >= cuts[3]) return 2; return 1;
   }
 
-  /* ---------- 2026-12-28 F1·F2 방향 교정 (소장 확정) ----------
+  /* ---------- 2026-12-28 F1·F2 방향 교정 (소장 확정) · 2027-01-02 F2 잠정 기준(안 C) ----------
    *  F1(뒤꿈치 접촉 위치) — 뒤꿈치를 원으로 보았을 때 테두리 외측/가운데/내측/중앙 중 어디가 먼저 닿는가.
    *    좌우 폭 방향 항목이라 뒷모습·정면이 주 채점, 옆모습은 「대략 판단 · 확신도 낮음」 보조.
    *    뒤·앞(2D): 접지 직후 뒤꿈치 관절점이 발목선(종아리 축)보다 바깥쪽으로 벗어난 거리 ÷ 어깨폭. + 바깥(외측) / − 안쪽·중앙.
    *      기준값은 실제 영상 보정 전 임시값이다. 왼발·오른발 점수를 따로 낸다.
-   *  F2(발 진행 방향) — 옆모습에서도 세 단계(일자 / 약간 바깥으로 벌어짐 / 많이 바깥으로 벌어짐)로 대략 판단.
-   *    옆(2D): 발바닥이 바닥에 평평한 지지 구간에서 발끝-뒤꿈치의 깊이(z) 차이 대 좌우(x) 길이의 각(도).
-   *      발끝이 몸 바깥으로 돌아간 팔자발일수록 이 각이 커진다. 확신도 낮음. */
+   *  F2(발 진행 방향) — 2027-01-02 안 C: F1처럼 5~1점 5단계로 통일하고, 안쪽/바깥 방향은 점수와 따로 표기한다.
+   *    뒷모습·앞모습에서만 채점(옆모습 제외 — MediaPipe 깊이(z) 추정이라 오차가 크다). 잠정 기준 「검토 중」 2번.
+   *    지표(ratio) = (발끝이 뒤꿈치보다 몸 바깥쪽으로 벌어진 x 거리) ÷ 어깨폭. + 바깥(toe-out) / − 안쪽(toe-in).
+   *    점수 경계는 각도(°)로 정하고, 비율을 어림 각도로 환산해 쓴다(발 25cm·어깨폭 40cm 가정 — 보고서 6-2절). */
   // F1 지표(ratio) = 접지 직후 뒤꿈치 관절점이 발목선보다 몸 바깥쪽으로 벗어난 거리 ÷ 어깨폭.
   //   접지 때 발뒤꿈치는 살짝 안쪽으로 기울어 **바깥(외측) 테두리**가 먼저 닿는다(정상) → ratio가 작을수록(음수, 안쪽 쏠림) 외측 테두리,
   //   0 근처는 뒤꿈치 중앙·내측, 클수록(양수) 내측 테두리·앞꿈치 쪽. 실제 영상 보정 전 임시값.
@@ -469,42 +470,42 @@
     return F1_HEEL_LABELS[5 - s] || '';
   }
   function f1HeelScore(ratio) { return levelScore(ratio, F1_OUT_CUTS, true); }
-  // 옆모습 F2 세 단계 — MediaPipe 깊이(z) 추정이라 오차가 크다(실영상 '발끝 약간 바깥'이 35~40도로 측정) → 확신도 낮음
-  var F2_SIDE_CUTS = [25, 45]; // ≤25° 일자 · 25~45° 약간 팔자 · >45° 많이 팔자
-  function f2SideLevel(degv) {
-    if (degv === null || degv === undefined || isNaN(degv)) return { score: 0, label: '판단 불가' };
-    if (degv <= F2_SIDE_CUTS[0]) return { score: 5, label: '일자' };
-    if (degv <= F2_SIDE_CUTS[1]) return { score: 3, label: '약간 바깥으로 벌어짐(약간 팔자)' };
-    return { score: 1, label: '많이 바깥으로 벌어짐(많이 팔자)' };
+  /* ---------- 2027-01-02 F2 「발 진행 방향」 잠정 기준 (안 C, 소장 결정) ----------
+   *  확인된 문헌(2027-01-02-정상-발-진행각-조사보고서.md): 정상 성인 평균 약 5~7° 바깥(Neumann 교과서),
+   *    측정 연구 평균 3.3~13.7°·표준편차 4~7°(Cibulka 2016 · Hudson 2016 · Lösel 1996 · Seber 2000 등),
+   *    정상 범위(2SD) −3~+20°(Staheli 1985) · −8~+16.4°(Lösel 1996) · 건강 성인 실측 −9.7~+14.3°(Cibulka 2016).
+   *    0°(11자)도 정상 범위 안이고, 성인에서 '과도한 toe-out / toe-in'의 합의된 컷오프는 못 찾았다.
+   *  그래서 4~1점 경계와 안쪽·바깥 폭은 문헌 기준이 아니라 소장 판단 잠정값이다(「검토 중」 2번).
+   *  5점 구간 0°~12° 바깥: 0°가 정상 범위 안이고, 교과서 평균 5~7°와 측정 연구 평균 범위(3.3~13.7°) 대부분을
+   *    덮으면서 정상 상한(2SD, 16~20°)보다 안쪽이라 여유를 둔 폭이다(문헌상 정상인 사람의 과잉 감점을 줄임).
+   *  4~1점 경계(잠정): 바깥 12·20·30·40°, 안쪽 4·9·16° — 정상 상한/하한 부근(20°·−3~−4°·−8~−9°)에 맞추고,
+   *    그 밖의 경계는 문헌값이 없어 균등에 가깝게 나눈 임의 폭이다. 안쪽과 바깥을 같은 무게로 본 근거도 아직 없다. */
+  var F2_OUT_DEG_CUTS = [12, 20, 30, 40]; // 바깥(toe-out): ≤12 5점 · ≤20 4점 · ≤30 3점 · ≤40 2점 · >40 1점
+  var F2_IN_DEG_CUTS = [4, 9, 16];        // 안쪽(toe-in): |각| ≤4 4점 · ≤9 3점 · ≤16 2점 · >16 1점 (안쪽은 5점 없음 — 5점 구간은 0~12° 바깥)
+  var F2_FOOT_CM = 25, F2_SHOULDER_CM = 40; // 비율→각도 어림 환산 가정(보고서 6-2절, 실제 영상 보정값 아님)
+  var F2_DIR_REVIEW_NOTE = '참고 기준 — 이 5~1점 경계와 안쪽·바깥 폭은 문헌 합의가 아직 없어 ‘검토 중’ 2번 잠정 기준입니다(정상 성인 평균 약 5~7° 바깥 · 정상 범위 약 −3~+20°, 0°도 정상 범위 안).';
+  var F2_SIDE_EXCLUDED_REASON = '발 진행 방향(F2)은 옆모습에서 채점하지 않습니다 — 옆모습의 깊이(z) 추정은 오차가 커서(실영상에서 ‘발끝 약간 바깥’이 35~40°로 측정) 2027-01-02 소장 결정으로 제외했습니다. 뒷모습·앞모습 영상으로만 봅니다.';
+  /** ratio(어깨폭 대비) → 어림 각도(도). 발 25cm·어깨폭 40cm 가정 θ = asin(1.6·ratio). */
+  function f2RatioToDeg(r) {
+    if (r === null || r === undefined || isNaN(r)) return null;
+    return deg(Math.asin(clamp(r * (F2_SHOULDER_CM / F2_FOOT_CM), -1, 1)));
   }
-  /** 옆모습 F2 — 발바닥이 평평한 지지 구간에서 발끝-뒤꿈치의 z(깊이) 각. perL/perR: collectSide 결과 */
-  function computeSideF2(series, perL, perR) {
-    function sideVal(side, per) {
-      var vals = [];
-      per.forEach(function (p) {
-        for (var i = p.c; i <= p.to; i++) {
-          var leg = series[i].legs[side];
-          if (leg.vis < 0.5) continue;
-          if (leg.toe && leg.toe.visibility !== undefined && leg.toe.visibility < 0.5) continue;
-          if (Math.abs(leg.footPitch) > 8) continue; // 평평한 구간만
-          var dx = Math.abs(leg.toe.x - leg.heel.x), dz = Math.abs((leg.toe.z || 0) - (leg.heel.z || 0));
-          if (dx < 1e-4) continue;
-          vals.push(Math.atan2(dz, dx) * 180 / Math.PI);
-        }
-      });
-      return vals.length >= 2 ? mean(vals) : null;
-    }
-    var dL = sideVal('L', perL), dR = sideVal('R', perR);
-    var sL = dL === null ? null : f2SideLevel(dL), sR = dR === null ? null : f2SideLevel(dR);
-    var ones = [sL, sR].filter(function (x) { return x !== null; });
-    if (!ones.length) return { ok: false, L: null, R: null, deg: null, score: 0, label: '', reason: '옆모습에서 발바닥이 평평한 지지 구간 표본이 부족해 발 진행 방향을 판단 불가(0)' };
-    var deg = mean([dL, dR].filter(function (x) { return x !== null; }));
-    var score = f2SideLevel(deg).score;
-    return {
-      ok: true, L: dL === null ? null : { deg: round1(dL), score: sL.score, label: sL.label }, R: dR === null ? null : { deg: round1(dR), score: sR.score, label: sR.label },
-      deg: round1(deg), score: score, label: f2SideLevel(deg).label
-    };
+  /** 각도(도) → ratio(어깨폭 대비). 위 환산의 역. */
+  function f2DegToRatio(d) { return Math.sin(rad(d)) * F2_FOOT_CM / F2_SHOULDER_CM; }
+  function f2DirLabel(d) { if (d === null || d === undefined || isNaN(d)) return ''; return d < 0 ? '안쪽' : '바깥'; }
+  /** 각도(도) → 5~1점. + 바깥(toe-out) / − 안쪽(toe-in). 방향은 점수와 따로 붙인다. */
+  function f2ScoreFromDeg(d) {
+    if (d === null || d === undefined || isNaN(d)) return 0;
+    if (d >= 0) return levelScore(d, F2_OUT_DEG_CUTS, true); // ≤12 5 · ≤20 4 · ≤30 3 · ≤40 2 · 그 밖 1
+    var a = -d;
+    if (a <= F2_IN_DEG_CUTS[0]) return 4;
+    if (a <= F2_IN_DEG_CUTS[1]) return 3;
+    if (a <= F2_IN_DEG_CUTS[2]) return 2;
+    return 1;
   }
+  function f2Score(r) { return f2ScoreFromDeg(f2RatioToDeg(r)); }
+  var F2_BAND_WORDS = ['', '크게 벗어남', '많이 벗어남', '꽤 벗어남', '조금 벗어남', '평균 범위 안'];
+  function f2BandWord(score) { return F2_BAND_WORDS[score] || ''; }
   /* ---------- 2026-12-28 주먹 쥔 손 장면 검출 ----------
    *  촬영 안내: 영상 맨 앞에서 오른손 주먹을 한 번 보여 주면 좌우를 확실히 맞춘다.
    *  영상 앞 4초 안에서 손이 어깨 높이 이상으로 들어 올려졌으며(보여 주는 자세) 손가락 관절점이 보이면
@@ -734,7 +735,7 @@
 
     function avgPer(field) { return mean(allPer.map(function (p) { return p[field]; })); }
     function setItem(code, val, reason, metric) {
-      if (!viewSet[code]) { res.items[code] = 0; res.evidence[code] = { score: 0, reason: '이 촬영 방향(' + view + ')에서는 판단 불가 — 추가 영상 필요' }; return; }
+      if (!viewSet[code]) { res.items[code] = 0; res.evidence[code] = { score: 0, reason: (code === 'F2' && view === 'side') ? F2_SIDE_EXCLUDED_REASON : '이 촬영 방향(' + view + ')에서는 판단 불가 — 추가 영상 필요' }; return; }
       if (view !== 'side' && SAGITTAL_ONLY[code]) {
         res.items[code] = 0;
         res.evidence[code] = { score: 0, reason: (VIEW_NAME[view] || view) + '에서는 시상면(옆모습) 전용 각도 지표를 쓸 수 없어 판단 불가(0) — 옆모습 영상 필요' };
@@ -784,36 +785,31 @@
       } else setItem('F1', 0, f1i.reason, null);
     } else setItem('F1', 0, NO_METRIC_REASON.F1, null);
 
-    // F2 발 진행 방향 — 뒷모습·정면: (발끝이 뒤꿈치보다 바깥쪽으로 벌어진 x 거리) ÷ 어깨폭, 지지기 평균. + toe-out / − toe-in
-    //   옆모습(2026-12-28 교정): 발끝 벌어짐을 세 단계(일자 / 약간 팔자 / 많이 팔자)로 대략 판단 · 확신도 낮음. 뒤·앞 값이 있으면 그 값을 우선.
+    // F2 발 진행 방향 — 뒷모습·정면만 채점(2027-01-02 안 C: 옆모습 제외). 5~1점 5단계 + 방향(안쪽/바깥)은 점수 옆에 따로 표기 · 잠정 기준(검토 중 2번).
+    //   지표: (발끝이 뒤꿈치보다 바깥쪽으로 벌어진 x 거리) ÷ 어깨폭, 지지기 평균. + 바깥(toe-out) / − 안쪽(toe-in).
+    //   점수 경계는 각도(°) 기준을 비율로 환산해 적용한다(f2RatioToDeg).
     if (rear) {
       var f2i = rear.items.F2;
       if (f2i.ok) {
         res.metrics.toeOutRatioPct = Math.round(f2i.ratio * 1000) / 10;
-        function f2HeadScore(r) { return r === null ? 0 : (r < 0 ? levelScore(-r, [0.02, 0.05, 0.09, 0.14], true) : levelScore(r, [0.15, 0.22, 0.30, 0.40], true)); }
-        var f2sL = f2HeadScore(f2i.ratioL), f2sR = f2HeadScore(f2i.ratioR);
-        var f2Score = (f2sL > 0 && f2sR > 0) ? clamp(Math.round((f2sL + f2sR) / 2), 1, 5) : (f2i.ratio < 0 ? levelScore(-f2i.ratio, [0.02, 0.05, 0.09, 0.14], true) : levelScore(f2i.ratio, [0.15, 0.22, 0.30, 0.40], true));
+        var f2deg = f2RatioToDeg(f2i.ratio);
+        res.metrics.footProgressionEstDeg = round1(f2deg);
+        var f2degL = f2i.ratioL === null ? null : f2RatioToDeg(f2i.ratioL), f2degR = f2i.ratioR === null ? null : f2RatioToDeg(f2i.ratioR);
+        var f2sL = f2degL === null ? 0 : f2ScoreFromDeg(f2degL), f2sR = f2degR === null ? 0 : f2ScoreFromDeg(f2degR);
+        var f2Score = (f2sL > 0 && f2sR > 0) ? clamp(Math.round((f2sL + f2sR) / 2), 1, 5) : f2ScoreFromDeg(f2deg);
         var f2pctL = f2i.ratioL === null ? null : Math.round(f2i.ratioL * 1000) / 10, f2pctR = f2i.ratioR === null ? null : Math.round(f2i.ratioR * 1000) / 10;
-        setItem('F2', f2Score, '발끝-뒤꿈치 바깥 벌어짐 어깨폭 대비 ' + res.metrics.toeOutRatioPct + '% — ' + (f2i.ratio < 0 ? '안쪽(toe-in) 말림' : '바깥(toe-out) 벌어짐') + ' 방향 (양발·지지기 평균 · 지지 프레임 ' + f2i.n + ') · 왼발 ' + (f2pctL === null ? '판단불가' : f2pctL + '% ' + f2sL + '점') + ' · 오른발 ' + (f2pctR === null ? '판단불가' : f2pctR + '% ' + f2sR + '점'), res.metrics.toeOutRatioPct);
+        var f2dirTxt = f2i.ratio < 0 ? '안쪽(toe-in) 말림' : '바깥(toe-out) 벌어짐';
+        res.metrics.footProgressionDir = f2i.ratio < 0 ? '안쪽' : '바깥';
+        setItem('F2', f2Score, '발끝-뒤꿈치 바깥 벌어짐 어깨폭 대비 ' + res.metrics.toeOutRatioPct + '% ≈ 약 ' + round1(f2deg) + '° ' + f2dirTxt + ' (발 25cm·어깨폭 40cm 가정 어림 · 양발·지지기 평균 · 지지 프레임 ' + f2i.n + ') · 왼발 ' + (f2pctL === null ? '판단불가' : f2pctL + '% ≈ ' + round1(f2degL) + '° ' + f2DirLabel(f2degL) + ' ' + f2sL + '점') + ' · 오른발 ' + (f2pctR === null ? '판단불가' : f2pctR + '% ≈ ' + round1(f2degR) + '° ' + f2DirLabel(f2degR) + ' ' + f2sR + '점') + ' · ' + F2_DIR_REVIEW_NOTE, res.metrics.toeOutRatioPct);
         if (res.items.F2 > 0) {
-          res.evidence.F2.confidence = '중간'; res.evidence.F2.source = view;
-          res.itemLR.F2 = { view: view, confidence: '중간',
-            L: f2i.ratioL === null ? null : { score: f2sL, value: f2pctL, label: f2i.ratioL < 0 ? '안쪽 말림' : '바깥 벌어짐' },
-            R: f2i.ratioR === null ? null : { score: f2sR, value: f2pctR, label: f2i.ratioR < 0 ? '안쪽 말림' : '바깥 벌어짐' } };
+          res.evidence.F2.confidence = '중간'; res.evidence.F2.source = view; res.evidence.F2.review = '검토 중 2번(F2) 잠정 기준';
+          res.evidence.F2.direction = f2DirLabel(f2deg);
+          res.itemLR.F2 = { view: view, confidence: '중간', direction: f2DirLabel(f2deg), estDeg: round1(f2deg),
+            L: f2i.ratioL === null ? null : { score: f2sL, value: round1(f2degL), label: f2DirLabel(f2degL) + ' 약 ' + round1(f2degL) + '°' },
+            R: f2i.ratioR === null ? null : { score: f2sR, value: round1(f2degR), label: f2DirLabel(f2degR) + ' 약 ' + round1(f2degR) + '°' } };
         }
       } else setItem('F2', 0, f2i.reason, null);
-    } else {
-      var sf2 = computeSideF2(series, perL, perR);
-      if (sf2.ok) {
-        setItem('F2', sf2.score, '옆에서 본 대략 판단(확신도 낮음) — 발끝 벌어짐 약 ' + sf2.deg + '° → ' + sf2.label + (sf2.L ? ' (왼발 ' + sf2.L.deg + '° ' + sf2.L.label + ')' : '') + (sf2.R ? ' · 오른발 ' + sf2.R.deg + '° ' + sf2.R.label : ''), sf2.deg);
-        if (res.items.F2 > 0) {
-          res.evidence.F2.confidence = '낮음'; res.evidence.F2.source = 'side'; res.evidence.F2.approx = true;
-          res.itemLR.F2 = { view: 'side', confidence: '낮음', label: sf2.label, value: sf2.deg,
-            L: sf2.L ? { score: sf2.L.score, value: sf2.L.deg, label: sf2.L.label } : null,
-            R: sf2.R ? { score: sf2.R.score, value: sf2.R.deg, label: sf2.R.label } : null };
-        }
-      } else setItem('F2', 0, sf2.reason, null);
-    }
+    } else setItem('F2', 0, F2_SIDE_EXCLUDED_REASON, null);
 
     // F3 발 굴림 흐름 — 접지→토오프까지 발목의 전방 이동 거리와 발 각도 전환
     var travel = allPer.map(function (p, k) {
@@ -1320,7 +1316,7 @@
       var parts = segs.filter(function (s) { return s.ok && s._an.items[c] > 0; }).map(function (s) { return { no: s.no, view: s.viewLabel, viewKey: s.view, score: s._an.items[c], reason: s._an.evidence[c].reason, metric: s._an.evidence[c].metric, lr: s.itemLR ? s.itemLR[c] : null, ev: s._an.evidence[c] }; });
       if (!parts.length) return;
       // 2026-12-28(소장 확정): F1(뒤꿈치 접촉 위치)·F2(발 진행 방향)는 뒷모습·정면 값이 있으면 그 값을 우선하고, 옆모습 값은 「대략」으로 나란히 남긴다.
-      if (c === 'F1' || c === 'F2') {
+      if (c === 'F1' || c === 'F2') { // F2는 2027-01-02부터 옆모습에서 채점하지 않아(옆 viewSet 제외) prim(뒤·앞)만 남는다
         var prim = parts.filter(function (p) { return p.viewKey === 'rear' || p.viewKey === 'front'; });
         var sideP = parts.filter(function (p) { return p.viewKey === 'side'; });
         var rp = prim.filter(function (p) { return p.viewKey === 'rear'; });
@@ -1394,8 +1390,10 @@
     buildSeries: buildSeries, detectContacts: detectContacts, detectRearContacts: detectRearContacts, mergeRearContacts: mergeRearContacts, analyzeFrames: analyzeFrames,
     analyzeCombined: analyzeCombined, frameViewSignals: frameViewSignals, segDirection: segDirection,
     unmirrorFrames: unmirrorFrames, flipPoseX: flipPoseX, estimateMirror: estimateMirror, mirrorNote: mirrorNote,
-    bandPass: bandPass, median: median, computeRearMetrics: computeRearMetrics, computeSideF2: computeSideF2,
-    f1HeelScore: f1HeelScore, f1HeelLabel: f1HeelLabel, f2SideLevel: f2SideLevel, detectFistScene: detectFistScene, F1_OUT_CUTS: F1_OUT_CUTS, F2_SIDE_CUTS: F2_SIDE_CUTS,
+    bandPass: bandPass, median: median, computeRearMetrics: computeRearMetrics,
+    f1HeelScore: f1HeelScore, f1HeelLabel: f1HeelLabel, detectFistScene: detectFistScene, F1_OUT_CUTS: F1_OUT_CUTS,
+    f2RatioToDeg: f2RatioToDeg, f2DegToRatio: f2DegToRatio, f2ScoreFromDeg: f2ScoreFromDeg, f2Score: f2Score, f2DirLabel: f2DirLabel, f2BandWord: f2BandWord,
+    F2_OUT_DEG_CUTS: F2_OUT_DEG_CUTS, F2_IN_DEG_CUTS: F2_IN_DEG_CUTS, F2_DIR_REVIEW_NOTE: F2_DIR_REVIEW_NOTE, F2_SIDE_EXCLUDED_REASON: F2_SIDE_EXCLUDED_REASON,
     makeSyntheticGait: makeSyntheticGait, makeSyntheticRearGait: makeSyntheticRearGait, makeSyntheticCombined: makeSyntheticCombined, levelScore: levelScore,
     VIEW_NAME: VIEW_NAME, SAGITTAL_ONLY: SAGITTAL_ONLY, NO_METRIC_REASON: NO_METRIC_REASON,
     COMBINED_MIN_FRAMES: COMBINED_MIN_FRAMES, COMBINED_MIN_SEC: COMBINED_MIN_SEC
