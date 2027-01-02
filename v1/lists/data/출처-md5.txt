@@ -1,0 +1,6 @@
+# v1/lists/data — 목록 데이터 출처 (2027-01-02)
+# ag_gs.js · ag_gp.js : work/algowalk-web/v1/data/ 에서 그대로 복사(내용 수정 0). md5는 원본과 같음.
+# ag_em.js : reports/2026-12-30-감정-100선-원문-작성-작업본.md 의 문장 100개를 그대로 옮겨 만든 가안 초안(새로 지은 문장 없음).
+d6bf6690e0d4fa0fdefe21593712cb50  ag_gs.js
+4a1bbc07d3b4aca0a75fab90a46e2b04  ag_gp.js
+0f8eb088ce970e00bc90845bc2c46ff0  ag_em.js

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>세 목록 100선 — 신체감각·잘못된 보행 패턴·감정 (가안) | 알고걷자 윤남훈의 보행 연구소</title>
+<meta name="theme-color" content="#0b6e4f">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/lists.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">알고걷자 윤남훈의 보행 연구소 · <a class="back-link" href="../">통합 보행분석 v1</a></div>
+  <h1>세 목록 100선 <span class="badge">가안</span></h1>
+  <p class="sub"><b class="t-gs">신체감각 100선(GS)</b> · <b class="t-gp">잘못된 보행 패턴 100선(GP)</b> · <b class="t-em">감정 100선(EM)</b> — 열어 보고, 문장을 눌러 고릅니다.</p>
+  <p class="notice">비의료기기 · 참고용 · 진단이 아닙니다. 고른 항목은 이 기기 브라우저(localStorage)에만 저장됩니다.</p>
+</header>
+
+<nav class="tabs" id="tabs" role="tablist" aria-label="목록 고르기">
+  <button type="button" role="tab" data-list="gs" class="on" aria-selected="true"><b>① 신체감각</b><small>GS 100 · 임시</small></button>
+  <button type="button" role="tab" data-list="gp" aria-selected="false"><b>② 보행 패턴</b><small>GP 100</small></button>
+  <button type="button" role="tab" data-list="em" aria-selected="false"><b>③ 감정</b><small>EM 100 · 초안</small></button>
+</nav>
+
+<main id="main">
+  <div id="list-root">
+    <noscript><p class="card">이 페이지는 목록을 보여 주는 자바스크립트가 필요합니다. 브라우저에서 자바스크립트를 켜 주세요.</p></noscript>
+  </div>
+</main>
+
+<footer class="foot">
+  <p class="tiny">가안 목록 페이지 · 문장은 소장님 원문 작성 작업본을 그대로 옮긴 초안이며, 고쳐 주시면 그 문장이 원문이 됩니다. · 진단이 아닙니다.</p>
+  <p class="tiny">고른 항목은 서버로 보내지 않고 이 기기 브라우저에만 남습니다. · <a href="../">통합 보행분석 v1으로 돌아가기</a></p>
+</footer>
+
+<div class="pickbar" id="pickbar" hidden>
+  <span class="pb-count" id="pb-count">고른 항목 <b>0</b>개</span>
+  <button type="button" class="pb-btn" id="pb-view">모아 보기</button>
+  <button type="button" class="pb-btn pb-copy" id="pb-copy">복사</button>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="data/ag_gs.js"></script>
+<script src="data/ag_gp.js"></script>
+<script src="data/ag_em.js"></script>
+<script src="js/lists-app.js"></script>
+</body>
+</html>
