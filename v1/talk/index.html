@@ -32,6 +32,19 @@
 <main id="chat" class="chat" aria-live="polite"></main>
 
 <div class="composer" id="composer">
+  <!-- 음성 대화 — 듣기(마이크) · 읽어 주기 · 속도 · 자동으로 계속 듣기 -->
+  <div class="voicebar" id="voicebar" data-mic="off">
+    <div class="vb-row">
+      <button type="button" class="vb-mic" id="btn-mic" data-state="off" aria-pressed="false" aria-label="마이크를 켜고 말로 답하기">🎤 <span id="mic-label">말하기</span></button>
+      <button type="button" class="vb-chip" id="btn-tts" aria-pressed="true" aria-label="읽어 주기 켜기/끄기">🔊 읽어 주기 켬</button>
+      <label class="vb-rate" for="sel-rate">속도 <select id="sel-rate" aria-label="읽기 속도"><option value="0.9">0.9×</option><option value="1" selected>1.0×</option><option value="1.2">1.2×</option></select></label>
+    </div>
+    <div class="vb-row vb-row2">
+      <button type="button" class="vb-chip vb-replay" id="btn-replay" data-mode="unlock">🔊 말로 듣기</button>
+      <label class="vb-auto" for="chk-auto"><input type="checkbox" id="chk-auto"> 자동으로 계속 듣기</label>
+    </div>
+    <p class="vb-status" id="voice-status" role="status" aria-live="polite" hidden></p>
+  </div>
   <form id="compose-form" autocomplete="off">
     <label class="sr-only" for="compose-input">궁금한 것 물어보기</label>
     <input id="compose-input" type="text" maxlength="200" placeholder="궁금한 걸 물어보세요 (보기로 답해도 돼요)" enterkeyhint="send">
@@ -82,6 +95,7 @@
 <script src="data/ag_ex.js"></script>
 <script src="data/ag_scoring.js"></script>
 <script src="js/talk-engine.js"></script>
+<script src="js/talk-voice.js"></script>
 <script src="js/talk-app.js"></script>
 </body>
 </html>
