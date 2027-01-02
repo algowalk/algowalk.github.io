@@ -280,7 +280,7 @@
   ];
   var FB_TAGS = ['힘이 잘 들어옴', '발 접지가 안정적', '균형이 잡힘', '어디에 힘줄지 헷갈림', '허리·무릎 부담'];
   var AREA_MAP = {
-    '발·발목 접지': ['발·발목 접지'], '무릎': ['무릎', '발·발목 접지'],
+    '발 접지': ['발 접지'], '무릎': ['무릎', '발 접지'],
     '고관절': ['고관절', '골반'], '골반': ['골반', '고관절'],
     '허리·체간': ['허리·체간', '골반'], '목·머리': ['목·머리', '상지·팔스윙'],
     '상지·팔스윙': ['상지·팔스윙', '목·머리'], '전신·리듬': ['허리·체간', '골반', '고관절']
@@ -424,7 +424,7 @@
   // 채점 항목 코드 → 영상 좌우 비교 지표(analysis.sideCompare) 대응표
   var SIDE_METRIC = {
     F1: { key: 'heelPitch', label: '접지 때 뒤꿈치 들림', unit: '°', worse: 'low', absMin: 3, relMin: 0.25 },
-    F3: { key: 'footRoll', label: '발바닥 압력 전환 폭', unit: '°', worse: 'low', relMin: 0.2 },
+    F3: { key: 'footRoll', label: '발 굴림 전환 폭', unit: '°', worse: 'low', relMin: 0.2 },
     F4: { key: 'toeOffPitch', label: '토오프 발끝 아래 방향', unit: '°', worse: 'low', absMin: 3, relMin: 0.2 },
     K1: { key: 'kneeLoad', label: '초기 지지 무릎 굽힘', unit: '°', worse: 'range', lo: 8, hi: 20, absMin: 3 },
     K4: { key: 'kneeHyperExt', label: '무릎 과신전', unit: '°', worse: 'high', absMin: 2 },

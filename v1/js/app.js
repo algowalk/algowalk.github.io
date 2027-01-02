@@ -462,26 +462,19 @@
   };
   function domainEasyName(code, fallback) { return DOMAIN_EASY[code] || fallback || code; }
   var FEEL_NAMES = {
-    F1: '뒤꿈치가 닿는 곳', F2: '발끝이 향하는 방향', F3: '발바닥에 체중이 지나가는 길', F4: '발이 마지막에 밀고 나가는 방향',
+    F1: '뒤꿈치가 닿는 곳', F2: '발끝이 향하는 방향', F3: '발이 뒤꿈치에서 앞쪽으로 넘어가는 흐름', F4: '발이 마지막에 밀고 나가는 방향',
     K1: '발이 닿은 직후 무릎이 굽혀 받아 주는가', K2: '무릎이 발끝 쪽을 향하는가', K3: '좌우 무릎이 비슷한 리듬으로 움직이는가', K4: '무릎이 대신 버티고 있지 않은가',
     H1: '체중이 딛는 발 위로 잘 올라가는가', H2: '엉덩이가 몸을 받아 주는가', H3: '다리가 뒤로 자연스럽게 남는가', H4: '좌우로 체중 받는 시간이 비슷한가',
     P1: '골반이 좌우로 흔들리지 않는가', P2: '중심이 스르륵 넘어가는가', P3: '골반과 몸통이 함께 움직이는가', P4: '골반과 몸통이 리듬에 맞게 돌아가는가',
     A1: '머리가 한쪽으로 기울지 않는가', A2: '어깨 좌우 높이가 비슷한가', A3: '좌우 팔이 비슷하게 흔들리는가', A4: '상체가 걸음 리듬에 맞게 따라오는가'
   };
-  var FEEL_VERB = { F2: '향한다', F3: '지나간다', F4: '밀고 나간다', K1: '받아 준다', K2: '향한다', K3: '이어진다', K4: '받는다', H1: '올라간다', H2: '받아 준다', H3: '펴진다', H4: '비슷하다', P1: '유지된다', P2: '넘어간다', P3: '이어진다', P4: '돌아간다', A1: '있다', A2: '같다', A3: '흔들린다', A4: '따라온다' };
-  var F1_TYPES = [
-    { key: 'lat', label: '① 뒤꿈치 테두리 외측이 닿는다 (정상)', upper: 5 },
-    { key: 'mid', label: '② 뒤꿈치 테두리 가운데가 닿는다', upper: 4 },
-    { key: 'med', label: '③ 뒤꿈치 테두리 내측이 닿는다', upper: 3 },
-    { key: 'center', label: '④ 뒤꿈치 중앙(원의 중심)이 닿는다', upper: 2 }
-  ];
+  var FEEL_VERB = { F2: '향한다', F3: '넘어간다', F4: '밀고 나간다', K1: '받아 준다', K2: '향한다', K3: '이어진다', K4: '받는다', H1: '올라간다', H2: '받아 준다', H3: '펴진다', H4: '비슷하다', P1: '유지된다', P2: '넘어간다', P3: '이어진다', P4: '돌아간다', A1: '있다', A2: '같다', A3: '흔들린다', A4: '따라온다' };
   var F1_DIAGRAM = '<div class="f1-diagram" aria-label="뒤꿈치 원 도해: 테두리 외측·가운데·내측, 중심"><svg viewBox="0 0 190 78" width="190" height="78" role="img">' +
     '<ellipse cx="95" cy="40" rx="78" ry="30" fill="#f6fbf9" stroke="#0b6e4f" stroke-width="2"/>' +
     '<circle cx="24" cy="40" r="5" fill="#15803d"/><text x="8" y="72" font-size="10" fill="#14532d">외측 ①</text>' +
     '<circle cx="95" cy="10" r="5" fill="#0b6e4f"/><text x="70" y="8" font-size="10" fill="#124b3a">가운데 ②</text>' +
-    '<circle cx="166" cy="40" r="5" fill="#b45309"/><text x="156" y="72" font-size="10" fill="#8a5a00">내측 ③</text>' +
-    '<circle cx="95" cy="40" r="6" fill="#b91c1c"/><text x="104" y="44" font-size="10" fill="#7f1d1d">중앙 ④</text></svg></div>';
-  var F1_DEGREE = ['아주 잘 된다', '잘 된다', '좀 덜 된다', '많이 덜 된다', '아주 안 된다'];
+    '<circle cx="95" cy="40" r="6" fill="#b45309"/><text x="104" y="44" font-size="10" fill="#8a5a00">중심 ③</text>' +
+    '<circle cx="166" cy="40" r="5" fill="#b91c1c"/><text x="156" y="72" font-size="10" fill="#7f1d1d">내측 ④</text></svg></div>';
   /* 풋 2 세 단계 도해 — 위에서 본 발 두 개(일자 · 약간 팔자 · 많이 팔자) */
   var F2_DIAGRAM = (function () {
     function pair(cx, deg, label) {
@@ -490,7 +483,7 @@
     return '<div class="f2-diagram" aria-label="위에서 본 발 세 단계: 일자·약간 팔자·많이 팔자"><svg viewBox="0 0 210 52" width="210" height="52" role="img">' + pair(34, 0, '① 일자') + pair(104, 12, '② 약간 팔자') + pair(174, 28, '③ 많이 팔자') + '</svg></div>';
   })();
   function feelLadder(code) {
-    if (code === 'F1') return ['뒤꿈치 바깥쪽이 분명하게 먼저 닿는다', '뒤꿈치가 잘 닿는다', '뒤꿈치가 넓게 뭉개져 닿는다', '발 전체가 툭 떨어진다', '앞꿈치부터 닿는다'];
+    if (code === 'F1') return ['뒤꿈치 테두리 외측이 먼저 닿는다', '뒤꿈치 테두리 가운데가 먼저 닿는다', '뒤꿈치 원의 중심이 먼저 닿는다', '뒤꿈치 테두리 내측이 먼저 닿는다', '발 전체·앞축부터 닿는다'];
     var v = FEEL_VERB[code] || '된다';
     if (v === '있다') return ['아주 잘 지킨다', '잘 지킨다', '좀 덜 지킨다', '많이 덜 지킨다', '거의 못 지킨다'];
     if (v === '같다') return ['아주 잘 같다', '잘 같다', '좀 덜 같다', '많이 덜 같다', '거의 안 같다'];
@@ -502,11 +495,8 @@
     if (code === 'F2') return val >= 5 ? '일자다' : (val === 4 ? '거의 일자다(약간 바깥)' : (val === 3 ? '약간 바깥으로 벌어졌다(약간 팔자)' : (val === 2 ? '꽤 바깥으로 벌어졌다' : '많이 바깥으로 벌어졌다(많이 팔자)')));
     var l = feelLadder(code); return l[5 - val] || '';
   }
-  function f1Type(key) { return F1_TYPES.filter(function (x) { return x.key === key; })[0] || null; }
-  function f1Score(typeKey, degreeIdx) { var t = f1Type(typeKey); if (!t || degreeIdx === null || degreeIdx === undefined || degreeIdx < 0) return 0; return Math.max(1, Math.min(t.upper, Math.round(t.upper - 0.5 * degreeIdx - 0.001))); }
   function feelItemName(code) { return FEEL_NAMES[code] || code; }
   function easyItemName(code, fallback) { return FEEL_NAMES[code] || fallback || code || ''; }
-  state.f1Type = 'lat'; state.f1Degree = null;
 
   function manualViewOptions(sel) {
     return [['side', '옆모습'], ['rear', '뒷모습'], ['front', '정면'], ['all', '방향 제한 없음(20항목 모두)']].map(function (o) {
@@ -520,20 +510,6 @@
     var head = '<div class="name"><b>' + esc(areaCodeLabel(code)) + ' · ' + esc(feelItemName(code)) + '</b>' + (inView ? '' : ' <span class="chip draft">이 방향 판단 불가</span>') +
       ' <details class="why-info feel-i"><summary aria-label="항목 코드와 원래 기준">ⓘ</summary><div class="tiny">' + esc(code) + ' · ' + esc(AREA_LEGEND) + ' · 원래 항목명: ' + esc(it.name) + ' · 원래 기준: ' + esc(it.criterion) + '</div></details>' +
       '<div class="tiny feel-state" data-feel-state="' + code + '">' + (v0 ? esc(feelWord(code, v0) + ' · ' + v0 + '점(원래 척도)') : '아직 고르지 않음 (모르겠음)') + '</div></div>';
-    if (code === 'F1') {
-      var tSel = state.f1Type || 'lat', dSel = state.f1Degree;
-      var types = F1_TYPES.map(function (t) {
-        return '<button type="button" class="f1t' + (tSel === t.key ? ' on' : '') + '" data-f1t="' + t.key + '">' + esc(t.label) + ' <small>최고 ' + t.upper + '점</small></button>';
-      }).join('');
-      var degs = F1_DEGREE.map(function (w, i) {
-        return '<button type="button" class="f1d' + (dSel === i ? ' on' : '') + '" data-f1d="' + i + '">' + esc(w) + '</button>';
-      }).join('') + '<button type="button" class="f1d zero' + (dSel === null ? ' on' : '') + '" data-f1d="-1">모르겠음</button>';
-      return '<div class="manual-row feel-row f1-row" data-code="F1" data-view-ok="' + inView + '">' + head +
-        '<div class="tiny">발이 처음 땅에 닿는 순간을 보세요. 뒤꿈치를 원으로 보았을 때 어느 곳이 먼저 닿는지 고르고, 얼마나 분명히 그렇게 닿는지 고르세요. (④보다 더 나쁜 경우: 발 전체가 한꺼번에 닿거나 앞축부터 닿는 경우 → 가장 나쁨)</div>' +
-        F1_DIAGRAM + '<div class="f1-types" role="group" aria-label="F1 접촉 유형 (좋은 순서)">' + types + '</div>' +
-        '<div class="f1-degs" role="group" aria-label="F1 얼마나 잘 되나">' + degs + '</div>' +
-        '<details class="tiny f1-rule"><summary>점수 규칙 ⓘ</summary><div>유형별 최고 점수 상한: ① 테두리 외측 5 · ② 테두리 가운데 4 · ③ 테두리 내측 3 · ④ 뒤꿈치 중앙 2 (④를 넘어선 발 전체·앞축은 1). 고른 ‘얼마나 잘 되나’ 단계만큼 반 단계씩 내려가고(아주 잘=내림 0, 잘=0.5, 좀 덜=1, 많이 덜=1.5, 아주 안=2), 내림한 값을 1~상한 사이 정수로 계산합니다. 원래 척도: 5 매우 양호 · 4 약간 문제 · 3 중등도 문제 · 2 명확한 문제 · 1 심한 문제 · 0 판단 불가. 소장님 확인 전까지 유형·정도만 저장하고 점수에는 이 규칙대로 반영합니다.</div></details></div>';
-    }
     if (code === 'F2') {
       var f2sel = v0;
       var f2opts = [[5, '일자다'], [3, '약간 바깥으로 벌어졌다 (약간 팔자)'], [1, '많이 바깥으로 벌어졌다 (많이 팔자)']].map(function (o) {
@@ -544,17 +520,19 @@
         F2_DIAGRAM + '<div class="seg mseg feel-btns f2-btns" role="group" aria-label="발 2 발끝이 향하는 방향 (세 단계)">' + f2opts + '</div></div>';
     }
     var lad = feelLadder(code);
+    var f1note = code === 'F1' ? '<div class="tiny">발이 처음 땅에 닿는 순간, 뒤꿈치를 원으로 보았을 때 어느 곳이 먼저 닿는지 고르세요. ① 외측이 정상이고, 순서는 가운데 · 원의 중심 · 내측이며, 발 전체·앞축부터 닿으면 가장 나쁩니다. <span class="f1-review-tag">참고 기준 — 점수는 이 순서로 매기되, 원의 중심과 내측의 순서는 아직 문헌 근거가 없어 ‘검토 중’ 1번으로 두고 나중 조사 뒤 조정합니다.</span></div>' + F1_DIAGRAM : '';
     var f3note = code === 'F3' ? '<div class="tiny f3-feel-link">발바닥에서 체중이 어디로 지나가는지는 <a href="#gs-section" data-goto-feel="next">③ 내가 느낀 걸음 검사</a> 쪽에서 답합니다 — 같은 문항을 두 곳에서 묻지 않습니다.</div>' : '';
     var btns = [5, 4, 3, 2, 1].map(function (v) {
       return '<button type="button" class="feel-btn' + (v0 === v ? ' on' : '') + '" data-code="' + code + '" data-val="' + v + '">' + esc(lad[5 - v]) + '</button>';
     }).join('') + '<button type="button" class="feel-btn zero' + (v0 === 0 ? ' on' : '') + '" data-code="' + code + '" data-val="0">모르겠음</button>';
-    return '<div class="manual-row feel-row" data-code="' + code + '" data-view-ok="' + inView + '">' + head + f3note + '<div class="seg mseg feel-btns" role="group" aria-label="' + esc(feelItemName(code)) + '">' + btns + '</div></div>';
+    return '<div class="manual-row feel-row" data-code="' + code + '" data-view-ok="' + inView + '">' + head + f1note + f3note + '<div class="seg mseg feel-btns" role="group" aria-label="' + esc(feelItemName(code)) + '">' + btns + '</div></div>';
   }
   function manualFormHtml(view, items) {
     var allow = {}; if (view !== 'all') (SC.views[view] || []).forEach(function (c) { allow[c] = true; });
     return SC.domains.map(function (d) {
       return '<h3>' + esc(domainEasyName(d.code, d.name)) + ' (' + d.max + '점)</h3>' + d.items.map(function (it) { return manualRowHtml(it, view, items, allow); }).join('');
-    }).join('');
+    }).join('') +
+      '<div class="tiny f3-plate-note"><b>참고 · 발바닥 압력</b><br>실제 발바닥 압력은 영상으로 보이지 않아 압력판으로 따로 확인해야 합니다. 종이 발자국으로 아치 지수(발 가운데 1/3의 접촉 면적 비율)를 볼 수 있고, 그걸로 아치가 무너졌는지 높은지와 압력이 쏠릴 만한 곳을 어느 정도 유추해 볼 수는 있습니다(실제 측정은 아님). 연구소에 압력판이 준비되면 방문 첫 측정은 무료로 해 드립니다.<br><b>검토 중 1번(F1)</b> — 이 항목도 점수는 그대로 매깁니다. 다만 뒤꿈치 원의 중심과 내측 중 어느 쪽이 더 나쁜지는 문헌 근거가 아직 없어, 지금 순서(중심 3·내측 2)는 소장 판단으로 둔 잠정 기준이며 더 조사한 뒤 조정합니다.</div>';
   }
   function manualFixCurView() { var sel = $('#manual-view'); return sel ? sel.value : 'side'; }
   function redrawManualFix() {
@@ -578,19 +556,6 @@
       if (t && t.id === 'btn-manual-only') { openManualOnly(); return; }
       if (t && t.id === 'btn-hand-yes') { state.handConfirm = 'yes'; rerunLast(); return; }
       if (t && t.id === 'btn-hand-no') { state.handConfirm = 'no'; rerunLast(); return; }
-      var f1t = t && t.closest ? t.closest('.f1t[data-f1t]') : null;
-      if (f1t && root.contains(f1t)) {
-        state.f1Type = f1t.dataset.f1t;
-        if (state.f1Degree !== null) state.items.F1 = f1Score(state.f1Type, state.f1Degree);
-        redrawManualFix(); return;
-      }
-      var f1d = t && t.closest ? t.closest('.f1d[data-f1d]') : null;
-      if (f1d && root.contains(f1d)) {
-        var di = Number(f1d.dataset.f1d);
-        state.f1Degree = di < 0 ? null : di;
-        state.items.F1 = di < 0 ? 0 : f1Score(state.f1Type || 'lat', di);
-        redrawManualFix(); return;
-      }
       var b = t && t.closest ? t.closest('.mseg button[data-code]') : null;
       if (b && root.contains(b)) {
         state.items = state.items || emptyItems();

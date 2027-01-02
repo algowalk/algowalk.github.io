@@ -815,7 +815,7 @@
       } else setItem('F2', 0, sf2.reason, null);
     }
 
-    // F3 발바닥 압력 이동 — 접지→토오프까지 발목의 전방 이동 거리와 발 각도 전환
+    // F3 발 굴림 흐름 — 접지→토오프까지 발목의 전방 이동 거리와 발 각도 전환
     var travel = allPer.map(function (p, k) {
       var side = k < perL.length ? 'L' : 'R';
       var c = p.c, to = p.to;
@@ -826,7 +826,7 @@
     var roll = mean(travel.map(function (x) { return x.dp; }));
     res.metrics.pressureRollDeg = Math.round(roll * 10) / 10;
     var sF3 = levelScore(roll, [18, 12, 7, 3]);
-    setItem('F3', sF3, '접지~토오프 사이 발 각도 전환 폭 ' + res.metrics.pressureRollDeg + '° (클수록 압력 이동이 이어짐)', res.metrics.pressureRollDeg);
+    setItem('F3', sF3, '접지~토오프 사이 발 각도 전환 폭 ' + res.metrics.pressureRollDeg + '° (클수록 발 굴림이 이어짐)', res.metrics.pressureRollDeg);
 
     // F4 토오프 방향 — 토오프 순간 발끝이 아래로(저측굴) 향하는가
     var pitchTo = -avgPer('pitchToeOff');
