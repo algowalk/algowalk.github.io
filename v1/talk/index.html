@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>대화로 하는 보행분석 (1차 시안) — 알고걷자 윤남훈의 보행 연구소</title>
+<meta name="theme-color" content="#0b6e4f">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/talk.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-row">
+    <div class="brand">알고걷자 윤남훈의 보행 연구소 · <a class="back-link" href="../">통합 보행분석 v1</a></div>
+    <button type="button" class="gear" id="btn-settings" aria-label="설정 — AI 열쇠와 모델">⚙ 설정</button>
+  </div>
+  <h1>대화로 하는 보행분석 <span class="badge">1차 시안</span></h1>
+  <div class="badges">
+    <span class="badge soft" id="mode-badge">규칙 기반</span>
+    <span class="badge soft" id="stage-badge">시안 단계 · AI 열쇠 라이브 호출 미검증</span>
+  </div>
+  <p class="notice">비의료기기 · 참고용 · 진단이 아닙니다. 답은 이 기기 브라우저에만 저장돼요.</p>
+  <p class="notice proto-note" id="proto-note">1차 시안이에요 — 실제 Gemini 열쇠로 보내는 라이브 호출은 아직 확인하지 못했고, 가짜 응답(mock)으로만 시험했어요.</p>
+</header>
+
+<div class="statusbar" id="statusbar" aria-live="polite">
+  <div class="sb-text"><b id="sb-step">질문 0 / 20</b> <span id="sb-extra">시작 전</span></div>
+  <div class="sb-track"><i id="sb-bar"></i></div>
+</div>
+
+<main id="chat" class="chat" aria-live="polite"></main>
+
+<div class="composer" id="composer">
+  <form id="compose-form" autocomplete="off">
+    <label class="sr-only" for="compose-input">궁금한 것 물어보기</label>
+    <input id="compose-input" type="text" maxlength="200" placeholder="궁금한 걸 물어보세요 (보기로 답해도 돼요)" enterkeyhint="send">
+    <button class="send" type="submit" id="compose-send">보내기</button>
+  </form>
+  <p class="composer-note" id="composer-note">규칙 기반으로 동작해요 · ⚙ 설정에서 AI 열쇠를 넣으면 자유 질문에 AI가 답해요</p>
+</div>
+
+<!-- 설정 — AI 열쇠(한 번만 넣으면 이 브라우저에 저장) · 모델 -->
+<dialog id="settings-dialog" class="sheet" aria-labelledby="set-title">
+  <div class="sheet-head">
+    <h2 id="set-title">설정 — AI 열쇠와 모델</h2>
+    <button type="button" class="sheet-close" id="btn-settings-close" aria-label="닫기">✕</button>
+  </div>
+  <p class="tiny">AI 열쇠를 넣으면 자유 질문에 AI가 답해요. 열쇠가 없으면 지금처럼 <b>규칙 기반</b>으로 동작해요.</p>
+
+  <div class="set-block">
+    <label class="set-label" for="set-key">내 AI 열쇠 (API 키)</label>
+    <input type="password" id="set-key" class="set-input" placeholder="AIza… 붙여넣기" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text">
+    <p class="tiny set-guide">열쇠는 <b>Google AI Studio</b>(<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>)에서 무료로 받을 수 있어요.</p>
+    <div class="row">
+      <button type="button" class="btn primary" id="set-key-save">열쇠 저장</button>
+      <button type="button" class="btn" id="set-key-clear">저장된 열쇠 지우기</button>
+    </div>
+    <div class="set-status tiny" id="set-key-status" role="status">저장된 열쇠 없음 — 규칙 기반으로 동작해요.</div>
+    <p class="tiny">열쇠는 이 폰 브라우저(localStorage · <code>agtalk.v1.aiKey</code>)에만 저장돼요. 서버로 보내지 않고, 저장한 뒤에는 화면에 다시 보여 주지 않아요. 공용 기기라면 「저장된 열쇠 지우기」를 눌러 주세요.</p>
+    <p class="tiny">※ 지금은 1차 시안이라 실제 AI 열쇠로 보내는 라이브 호출은 아직 확인하지 못했어요(가짜 응답으로만 시험).</p>
+  </div>
+
+  <div class="set-block">
+    <label class="set-label" for="set-model">AI 모델</label>
+    <select id="set-model" class="set-input">
+      <option value="gemini-3.5-flash-lite">Flash-Lite (기본 · 가장 저렴 · Gemini 3.5)</option>
+      <option value="gemini-3.8-flash">Flash (조금 더 똑똑 · Gemini 3.8)</option>
+    </select>
+    <p class="tiny">AI에게 물어보면 지금까지의 답·점수·짝짓기 결과가 Google Gemini로 보내져요. 무료 등급은 입력 내용이 모델 학습에 쓰일 수 있어요.</p>
+  </div>
+
+  <div class="set-block">
+    <button type="button" class="btn" id="btn-settings-done">닫기</button>
+  </div>
+</dialog>
+
+<script src="data/ag_feel.js"></script>
+<script src="data/ag_gs.js"></script>
+<script src="data/ag_normal.js"></script>
+<script src="data/ag_gp.js"></script>
+<script src="data/ag_ex.js"></script>
+<script src="data/ag_scoring.js"></script>
+<script src="js/talk-engine.js"></script>
+<script src="js/talk-app.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+a200c74c828efffa77456df5b4ca1c5a  ag_feel.js
+d6bf6690e0d4fa0fdefe21593712cb50  ag_gs.js
+e091f41d59f9907cee6e1a8f3ed3c426  ag_normal.js
+4a1bbc07d3b4aca0a75fab90a46e2b04  ag_gp.js
+f8c07fbfd9998b7d60b6b99aa66fb042  ag_ex.js
+78a17c33ce18d49722362ba7b21c78ab  ag_scoring.js
